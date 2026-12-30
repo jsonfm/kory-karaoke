@@ -69,7 +69,7 @@ function Welcome(props: { session: Session }) {
   return (
     <section class="tv-hero">
       <p class="tv-brand">
-        Kory Karaoke en <strong class="tv-name">{tvName()}</strong>
+        <img src="logo.svg" alt="Kory Karaoke" /> en <strong class="tv-name">{tvName()}</strong>
       </p>
       <RoomQr roomId={roomId()} />
       <h1>Escanea y entra</h1>

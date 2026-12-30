@@ -37,6 +37,7 @@ function Ended() {
 function Searching() {
   return (
     <section class="phone-message">
+      <img class="phone-logo" src="logo.svg" alt="Kory Karaoke" />
       <div role="status">
         <h1>Buscando la TV…</h1>
         <p>Deja abierto el karaoke en la pantalla grande.</p>

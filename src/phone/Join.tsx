@@ -20,6 +20,7 @@ export default function Join() {
     <main class="phone">
       <Backdrop song={null} />
       <section class="phone-message">
+        <img class="phone-logo" src="logo.svg" alt="Kory Karaoke" />
         <Show when={lastRoom}>
           <a class="join-back" href={`#${lastRoom}`}>Volver a {lastTv()?.name ?? 'la TV'}</a>
         </Show>

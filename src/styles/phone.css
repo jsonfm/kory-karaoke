@@ -11,6 +11,7 @@
 .phone-message p { margin-top: 10px; font-size: 18px; color: var(--soft); }
 .phone-message .phone-error { color: var(--ink); }
 
+.phone-logo { align-self: flex-start; height: 104px; margin-bottom: 36px; }
 .phone-link { align-self: flex-start; margin-top: 24px; padding: 12px 0; font-size: 17px; font-weight: 600; color: inherit; }
 .join-back { margin-bottom: 40px; padding: 16px 24px; border-radius: 28px; font-size: 18px; font-weight: 700; text-align: center; text-decoration: none; color: var(--ink); background: #fff; }
 .tv-list li { margin-top: 12px; }

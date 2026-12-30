@@ -16,6 +16,7 @@ export default function EnterPin(props: { link: TvLink }) {
 
   return (
     <form class="phone-message enter-pin" onSubmit={enter}>
+      <img class="phone-logo" src="logo.svg" alt="Kory Karaoke" />
       <h1>Entrar a {tvInfo()?.name}</h1>
       <p>{tvInfo()?.origin}</p>
       <label for="singer-name">Tu nombre</label>
