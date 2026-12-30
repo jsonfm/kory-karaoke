@@ -1,7 +1,7 @@
 import type { EffectsLevel } from '../shared/protocol';
 import { createProgram } from '../shared/webgl';
 
-const PARTICLES: Record<EffectsLevel, number> = { off: 0, medium: 150, high: 700 };
+const PARTICLES: Record<EffectsLevel, number> = { off: 0, medium: 60, high: 130 };
 const MAX_PARTICLES = PARTICLES.high;
 
 // The GPU computes the positions: the TV's CPU only sends the time
@@ -9,26 +9,23 @@ const VERTEX = `
 attribute vec4 seed;
 uniform float time;
 varying vec3 color;
-varying float glow;
 void main() {
   float life = fract(seed.x + time * (0.04 + seed.y * 0.10));
   float x = seed.z * 2.0 - 1.0 + sin(time * (0.4 + seed.w) + seed.x * 6.28) * 0.12;
   gl_Position = vec4(x, life * 2.3 - 1.15, 0.0, 1.0);
-  gl_PointSize = 14.0 + seed.w * 50.0;
-  glow = sin(life * 3.1416);
-  color = seed.y < 0.5
-    ? mix(vec3(1.0, 0.25, 0.55), vec3(1.0, 0.78, 0.25), seed.y * 2.0)
-    : mix(vec3(0.2, 0.85, 1.0), vec3(0.6, 0.4, 1.0), seed.y * 2.0 - 1.0);
+  gl_PointSize = 8.0 + seed.w * 20.0;
+  color = seed.y < 0.25 ? vec3(1.0, 0.36, 0.45)
+    : seed.y < 0.5 ? vec3(1.0, 0.82, 0.25)
+    : seed.y < 0.75 ? vec3(0.26, 0.83, 1.0)
+    : vec3(0.44, 0.89, 0.49);
 }`;
 
 const FRAGMENT = `
 precision mediump float;
 varying vec3 color;
-varying float glow;
 void main() {
   float distance = length(gl_PointCoord - 0.5) * 2.0;
-  float light = pow(max(0.0, 1.0 - distance), 2.2) * glow * 0.8;
-  gl_FragColor = vec4(color * light, light * 0.35);
+  gl_FragColor = vec4(color, 1.0) * (1.0 - smoothstep(0.88, 1.0, distance));
 }`;
 
 export type FrameStats = { fps: number; worstFrameMs: number };

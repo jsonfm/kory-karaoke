@@ -1,10 +1,13 @@
 import { createEffect, on, onCleanup, onMount } from 'solid-js';
-import type { Singer } from '../shared/protocol';
-import type { Heard } from './microphone';
+import type { Singer } from './protocol';
 import { measureFrame, motion } from './motion';
 
-const INK = '#15100f';
-const GOLD = '#ffd23f';
+/** One frame of a voice. `level` goes from 0 to 1, and `pitch` is a MIDI note. */
+export type Heard = { level: number; pitch: number | null };
+
+export const INK = '#15100f';
+/** The power, and Kory when nobody lends a color. */
+export const GOLD = '#ffd23f';
 /** The microphone's frame rate: each echo moves out by one step per frame heard. */
 const ECHO_MS = 40;
 const ECHO_STEP = 0.1;

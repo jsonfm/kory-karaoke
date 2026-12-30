@@ -1,7 +1,7 @@
 import { Show } from 'solid-js';
 import Icon from '../shared/Icon';
+import Kory from '../shared/Kory';
 import { joinNames } from '../shared/text';
-import Kory from './Kory';
 import type { TvLink } from './tvLink';
 
 export const colorOf = (link: TvLink) => link.tv.me?.color ?? link.tv.color;

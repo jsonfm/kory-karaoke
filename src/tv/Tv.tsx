@@ -1,7 +1,7 @@
 import { For, Show, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
-import Backdrop from '../shared/Backdrop';
 import { createLibrary } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
+import { songColor } from '../shared/songColor';
 import Catalog from './Catalog';
 import { startEffects } from './effects';
 import { canFullscreen, fullscreen, toggleFullscreen } from './fullscreen';
@@ -11,7 +11,6 @@ import { createSession, type Session } from './session';
 import { Results, SongIntro, WaitingScreen } from './SongScreens';
 import Stage from './Stage';
 
-const COLOR_CHANGE_MS = 9000;
 const INTRO_SECONDS = 7;
 const LYRICS_LEAD_SECONDS = 5;
 const POINTER_IDLE_MS = 3000;
@@ -118,11 +117,9 @@ export default function Tv() {
   const { state, phones, chart, voices, singing } = session;
   const { songs } = library;
   const [catalogOpen, setCatalogOpen] = createSignal(false);
-  const [colorTurn, setColorTurn] = createSignal(1);
   const pointerActive = createPointerActivity();
   listenToPresses(session);
 
-  const backdropSong = () => state.song ?? songs()[colorTurn() % songs().length] ?? null;
   const introVisible = () =>
     state.time < INTRO_SECONDS && (chart()?.phrases[0].start ?? Infinity) / 1000 - state.time > LYRICS_LEAD_SECONDS;
 
@@ -135,23 +132,24 @@ export default function Tv() {
     onCleanup(effects.stop);
     session.start(videoElement, effects);
 
-    // The lights celebrate results and powers, even when they are off over the video
+    // The confetti celebrates results and powers, even when it is off over the video
     createEffect(() => {
       const powered = singing() && state.singers.some((singer) => singer.powered);
       effects.setLevel(state.finished ? 'high' : powered && state.effects === 'off' ? 'medium' : state.effects);
     });
   });
 
-  const colorTimer = setInterval(() => setColorTurn((turn) => turn + 1), COLOR_CHANGE_MS);
-  onCleanup(() => clearInterval(colorTimer));
-
   return (
-    <main class="tv" classList={{ idle: singing() && state.time >= INTRO_SECONDS && !pointerActive() }}>
+    <main
+      class="tv"
+      classList={{ idle: singing() && state.time >= INTRO_SECONDS && !pointerActive() }}
+      style={{ '--song': songColor(state.song) }}
+    >
       <div class="tv-video">
         <div ref={videoElement} />
       </div>
       <Show when={!singing()}>
-        <Backdrop song={backdropSong()} />
+        <div class="tv-field" />
       </Show>
       <canvas ref={canvas} class="tv-effects" />
 
@@ -165,7 +163,7 @@ export default function Tv() {
         )}
       </Show>
 
-      <Show when={state.finished && state.song}>{(song) => <Results song={song()} state={state} />}</Show>
+      <Show when={state.finished}><Results state={state} /></Show>
       <Show when={!singing() && !state.finished && state.song}>
         {(song) => <WaitingScreen song={song()} state={state} videoReady={session.videoReady()} connected={phones().length > 0} />}
       </Show>

@@ -1,3 +1,4 @@
+import type { Heard } from '../shared/Kory';
 import { createSignal, onCleanup } from 'solid-js';
 import { detectPitch, volume } from './pitch';
 
@@ -16,7 +17,6 @@ const OPEN_KEY = 'karaoke.microphone-open';
 type Capture = { stop(): void };
 
 /** `level` goes from 0 to 1. `pitch` is a MIDI note, or null when the sound is not a note that can score. */
-export type Heard = { level: number; pitch: number | null };
 const NOTHING: Heard = { level: 0, pitch: null };
 
 /** In decibels, because a voice held away from the phone barely moves a linear scale. */

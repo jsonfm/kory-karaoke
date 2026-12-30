@@ -2,7 +2,7 @@ import { For, Show, onCleanup } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 import { findTvs, type NearbyTv } from '../shared/discovery';
 import { STORAGE_KEYS } from '../shared/storageKeys';
-import { paintPage } from './songColor';
+import { paintPage } from './paintPage';
 
 /** Room codes never contain an "i", so this address cannot clash with one. */
 export const JOIN_HASH = '#unirme';

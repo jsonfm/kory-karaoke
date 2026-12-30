@@ -1,5 +1,5 @@
 import { Show } from 'solid-js';
-import Kory from './Kory';
+import Kory from '../shared/Kory';
 import { colorOf, microphoneSwitch, whoSings } from './MicrophoneButton';
 import type { TvLink } from './tvLink';
 

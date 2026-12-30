@@ -1,10 +1,10 @@
 import { Show, createEffect, createSignal, on } from 'solid-js';
 import type { Song } from '../game/songs';
 import Icon from '../shared/Icon';
+import Kory from '../shared/Kory';
 import { MAX_SINGERS } from '../shared/protocol';
 import Score from '../shared/Score';
 import { longestWord, ratingWord } from '../shared/text';
-import Kory from './Kory';
 import { colorOf } from './MicrophoneButton';
 import PlayButton from './PlayButton';
 import type { TvLink } from './tvLink';

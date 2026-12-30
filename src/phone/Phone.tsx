@@ -11,6 +11,7 @@ import { JOIN_HASH } from './Join';
 import { MicrophoneIcon } from './MicrophoneButton';
 import MotionSetting from './MotionSetting';
 import MyResult from './MyResult';
+import { paintPage } from './paintPage';
 import People from './People';
 import PlayButton from './PlayButton';
 import Player from './Player';
@@ -18,7 +19,6 @@ import Settings from './Settings';
 import Sing from './Sing';
 import SingOrCheer from './SingOrCheer';
 import SongBrowser from './SongBrowser';
-import { paintPage } from './songColor';
 import { createTvLink, type TvLink } from './tvLink';
 
 function Ended() {

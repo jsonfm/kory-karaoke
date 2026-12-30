@@ -1,5 +1,5 @@
 import { For } from 'solid-js';
-import { chooseMotion, motion, motionChoice, type MotionChoice } from './motion';
+import { chooseMotion, motion, motionChoice, type MotionChoice } from '../shared/motion';
 
 const LABELS: Record<MotionChoice, string> = { auto: 'Auto', high: 'Alta', medium: 'Media', low: 'Baja' };
 

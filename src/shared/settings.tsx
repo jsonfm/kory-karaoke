@@ -3,9 +3,9 @@ import type { Library } from './createLibrary';
 import type { EffectsLevel, HostControls } from './protocol';
 
 const LEVELS: { level: EffectsLevel; label: string }[] = [
-  { level: 'off', label: 'Apagadas' },
-  { level: 'medium', label: 'Pocas' },
-  { level: 'high', label: 'Muchas' },
+  { level: 'off', label: 'Nada' },
+  { level: 'medium', label: 'Poco' },
+  { level: 'high', label: 'Mucho' },
 ];
 
 function Confirm(props: { label: string; question: string; detail: string; action: string; onConfirm(): void }) {
@@ -90,12 +90,12 @@ export function MicrophoneDelay(props: { controls: HostControls }) {
   );
 }
 
-export function Lights(props: { controls: HostControls }) {
+export function Confetti(props: { controls: HostControls }) {
   const { tv, send } = props.controls;
   return (
     <section>
-      <h2 id="lights">Luces sobre el video</h2>
-      <div class="segments" role="group" aria-labelledby="lights">
+      <h2 id="confetti">Confeti sobre el video</h2>
+      <div class="segments" role="group" aria-labelledby="confetti">
         <For each={LEVELS}>
           {({ level, label }) => (
             <button aria-pressed={tv.state.effects === level} onClick={() => send({ type: 'effects', level })}>

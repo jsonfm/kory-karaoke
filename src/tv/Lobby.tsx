@@ -71,12 +71,14 @@ function Welcome(props: { session: Session }) {
       <p class="tv-brand">
         <img src="logo.svg" alt="Kory Karaoke" /> en <strong class="tv-name">{tvName()}</strong>
       </p>
-      <RoomQr roomId={roomId()} />
+      <div class="tv-entry">
+        <RoomQr roomId={roomId()} />
+        <p class="tv-pin">
+          PIN <strong>{pin()}</strong>
+        </p>
+      </div>
       <h1>Escanea y entra</h1>
       <p role="status">{message()}</p>
-      <p class="tv-pin">
-        PIN <strong>{pin()}</strong>
-      </p>
       <p class="tv-code">
         O abre {phoneUrl().replace(/\/$/, '')} y elige <strong class="tv-name">{tvName()}</strong>
       </p>
