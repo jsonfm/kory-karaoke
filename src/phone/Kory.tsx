@@ -27,7 +27,7 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const strength = (level: number) => clamp((level - QUIET) / (LOUD - QUIET));
 
 /** The character that sings with you: a ball, like the one that bounces over the words. The mouth follows the volume, the ball rises with the high notes, and gold fills it with power. */
-export default function Kory(props: { heard: () => Heard; me: Singer | null; asleep: boolean }) {
+export default function Kory(props: { heard: () => Heard; me: Singer | null; color: string; asleep: boolean }) {
   let canvas!: HTMLCanvasElement;
   let echoes: Heard[] = [];
   let heardAt = 0;
@@ -111,7 +111,7 @@ export default function Kory(props: { heard: () => Heard; me: Singer | null; asl
       const rise = 0.32 * lift + 0.28 * jump + 0.02 * Math.sin(time * 1.7);
       const tall = 1 + Math.min(0.14, Math.max(-0.14, 0.025 * liftSpeed)) - (ready ? 0.12 * (1 - jump) ** 2 : 0) - (mood === 'miss' ? 0.08 : 0);
       const full = powered || gold > 0.98;
-      const color = full ? GOLD : (props.me?.color ?? '#fff');
+      const color = full ? GOLD : props.color;
 
       context.clearRect(0, 0, width, height);
       context.save();

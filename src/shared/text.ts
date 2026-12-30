@@ -19,3 +19,6 @@ export const joinNames = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
 
 export const turnSingers = (names: string[]) => (names.length ? joinNames(names) : 'Abierta a todos');
+
+/** Letters in the longest word, which sets how large a text can be before it breaks a word. */
+export const longestWord = (text: string) => Math.max(...text.split(' ').map((word) => word.length));

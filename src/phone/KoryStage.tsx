@@ -1,0 +1,31 @@
+import { Show } from 'solid-js';
+import Kory from './Kory';
+import { colorOf, microphoneSwitch, whoSings } from './MicrophoneButton';
+import type { TvLink } from './tvLink';
+
+/** Kory rising from the bottom of the player: tapped to sing, and the one who says what is going on. */
+export default function KoryStage(props: { link: TvLink; onSing(): void }) {
+  const { tv, microphone } = props.link;
+  const { open, heard, error } = microphone;
+  const { title, hint, inSong, press } = microphoneSwitch(props.link, props.onSing);
+  const alert = () => tv.state.error ?? error();
+  const says = () => {
+    if (alert()) return alert();
+    if (!tv.canSing) return whoSings(props.link);
+    return open() && inSong() ? null : hint();
+  };
+  const kory = () => <Kory heard={heard} me={tv.me} color={colorOf(props.link)} asleep={!open()} />;
+  return (
+    <div class="kory-stage">
+      <Show when={tv.canSing} fallback={kory()}>
+        <button onClick={press}>
+          {kory()}
+          <strong>{title()}</strong>
+        </button>
+      </Show>
+      <Show when={says()}>
+        <p role={alert() ? 'alert' : 'status'}>{says()}</p>
+      </Show>
+    </div>
+  );
+}

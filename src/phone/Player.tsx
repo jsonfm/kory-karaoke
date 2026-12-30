@@ -3,10 +3,12 @@ import type { Song } from '../game/songs';
 import Artwork from '../shared/Artwork';
 import Icon from '../shared/Icon';
 import { saveShift } from '../shared/library';
-import { formatTime } from '../shared/text';
+import { formatTime, longestWord } from '../shared/text';
+import KoryStage from './KoryStage';
+import { colorOf } from './MicrophoneButton';
 import MyResult from './MyResult';
 import PlayButton from './PlayButton';
-import SingOrCheer from './SingOrCheer';
+import Reactions from './Reactions';
 import type { TvLink } from './tvLink';
 
 const SKIP_SECONDS = 10;
@@ -87,20 +89,20 @@ function AfterSong(props: { link: TvLink }) {
 export default function Player(props: { link: TvLink; song: Song; onSing(): void; onClose(): void }) {
   const { tv, send } = props.link;
   return (
-    <section class="player">
-      <button class="player-close" aria-label="Minimizar" onClick={props.onClose}>
-        <Icon name="down" />
-      </button>
-      <div class="player-art" classList={{ paused: !tv.state.playing }}>
+    <section class="player" style={{ '--color': colorOf(props.link) }}>
+      <header>
+        <button aria-label="Minimizar" onClick={props.onClose}>
+          <Icon name="down" />
+        </button>
+        <button onClick={() => send({ type: 'exit' })}>Salir de la canción</button>
+      </header>
+      <div class="player-song">
         <Artwork song={props.song} large />
+        <div>
+          <h1 style={{ '--letters': longestWord(props.song.title) }}>{props.song.title}</h1>
+          <p>{props.song.artist}</p>
+        </div>
       </div>
-      <div class="player-text">
-        <h1>{props.song.title}</h1>
-        <p>{props.song.artist}</p>
-      </div>
-      <Show when={tv.state.error}>
-        <p class="phone-error" role="alert">{tv.state.error}</p>
-      </Show>
       <Show when={!tv.state.finished} fallback={<AfterSong link={props.link} />}>
         <Scrubber link={props.link} />
         <Transport link={props.link} />
@@ -108,8 +110,8 @@ export default function Player(props: { link: TvLink; song: Song; onSing(): void
           <LyricsShift link={props.link} song={props.song} />
         </Show>
       </Show>
-      <SingOrCheer link={props.link} onSing={props.onSing} />
-      <button class="player-exit" onClick={() => send({ type: 'exit' })}>Salir de la canción</button>
+      <Reactions link={props.link} />
+      <KoryStage link={props.link} onSing={props.onSing} />
     </section>
   );
 }

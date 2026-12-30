@@ -3,8 +3,9 @@ import type { Song } from '../game/songs';
 import Icon from '../shared/Icon';
 import { MAX_SINGERS } from '../shared/protocol';
 import Score from '../shared/Score';
-import { ratingWord } from '../shared/text';
+import { longestWord, ratingWord } from '../shared/text';
 import Kory from './Kory';
+import { colorOf } from './MicrophoneButton';
 import PlayButton from './PlayButton';
 import type { TvLink } from './tvLink';
 
@@ -40,7 +41,7 @@ export default function Sing(props: { link: TvLink; song: Song; onClose(): void 
 
   return (
     <section class="sing">
-      <Kory heard={heard} me={tv.me} asleep={!tv.state.playing} />
+      <Kory heard={heard} me={tv.me} color={colorOf(props.link)} asleep={!tv.state.playing} />
       <header>
         <button aria-label="Minimizar" onClick={props.onClose}>
           <Icon name="down" />
@@ -63,7 +64,7 @@ export default function Sing(props: { link: TvLink; song: Song; onClose(): void 
       </Show>
       <div class="sing-word" role="status">
         <Show when={word()} keyed>
-          {({ text }) => <p style={{ '--letters': Math.max(...text.split(' ').map((part) => part.length)) }}>{text}</p>}
+          {({ text }) => <p style={{ '--letters': longestWord(text) }}>{text}</p>}
         </Show>
       </div>
       <button class="sing-power" classList={{ ready: ready() }} disabled={!ready()} onClick={usePower}>

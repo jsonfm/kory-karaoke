@@ -1,33 +1,48 @@
 import { Show } from 'solid-js';
 import Icon from '../shared/Icon';
+import { joinNames } from '../shared/text';
 import Kory from './Kory';
 import type { TvLink } from './tvLink';
 
-const colorOf = (link: TvLink) => link.tv.me?.color ?? link.tv.color;
+export const colorOf = (link: TvLink) => link.tv.me?.color ?? link.tv.color;
+
+/** For whoever cannot sing the song, because it is reserved for others. */
+export const whoSings = ({ tv }: TvLink) =>
+  `Ahora ${tv.state.invited.length > 1 ? 'cantan' : 'canta'} ${joinNames(tv.state.invited)}`;
+
+/** What the microphone's button says and does, in any shape. */
+export function microphoneSwitch(link: TvLink, onSing: () => void) {
+  const { tv, microphone } = link;
+  const { open, opening, toggle } = microphone;
+  const inSong = () => tv.state.song && !tv.state.finished;
+  return {
+    inSong,
+    title() {
+      if (opening()) return 'Encendiendo…';
+      if (!open()) return 'Cantar';
+      return inSong() ? 'Volver a cantar' : 'Micrófono listo';
+    },
+    hint() {
+      if (opening()) return 'Acepta el permiso si aparece';
+      if (!open()) return 'Tu voz nunca sale del teléfono';
+      return inSong() ? 'El micrófono sigue encendido' : 'Toca para apagarlo';
+    },
+    press() {
+      if (!open() || !inSong()) void toggle();
+      if (inSong()) onSing();
+    },
+  };
+}
 
 /** The way into the singing screen, where the microphone is turned off. Without a song, it only turns the microphone on and off. */
 export default function MicrophoneButton(props: { link: TvLink; onSing(): void }) {
   const { tv, microphone } = props.link;
-  const { open, opening, heard, error, toggle } = microphone;
-  const inSong = () => tv.state.song && !tv.state.finished;
-  const title = () => {
-    if (opening()) return 'Encendiendo…';
-    if (!open()) return 'Cantar';
-    return inSong() ? 'Volver a cantar' : 'Micrófono listo';
-  };
-  const hint = () => {
-    if (opening()) return 'Acepta el permiso si aparece';
-    if (!open()) return 'Tu voz nunca sale del teléfono';
-    return inSong() ? 'El micrófono sigue encendido' : 'Toca para apagarlo';
-  };
-  const press = () => {
-    if (!open() || !inSong()) void toggle();
-    if (inSong()) props.onSing();
-  };
+  const { open, heard, error } = microphone;
+  const { title, hint, press } = microphoneSwitch(props.link, props.onSing);
   return (
-    <div class="mic" style={{ '--color': colorOf(props.link) }}>
+    <div class="mic">
       <button class="mic-panel" classList={{ on: open() }} onClick={press}>
-        <Kory heard={heard} me={tv.me} asleep={!open()} />
+        <Kory heard={heard} me={tv.me} color={colorOf(props.link)} asleep={!open()} />
         <span>
           <strong>{title()}</strong>
           <span>{hint()}</span>

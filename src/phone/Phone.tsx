@@ -1,7 +1,6 @@
 import { Match, Show, Switch, createEffect, createSignal, on } from 'solid-js';
 import type { Song } from '../game/songs';
 import Artwork from '../shared/Artwork';
-import Backdrop from '../shared/Backdrop';
 import { newTurn } from '../shared/library';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
@@ -10,7 +9,6 @@ import { createSharedLibrary } from './createSharedLibrary';
 import EnterPin from './EnterPin';
 import { JOIN_HASH } from './Join';
 import { MicrophoneIcon } from './MicrophoneButton';
-import { motion } from './motion';
 import MotionSetting from './MotionSetting';
 import MyResult from './MyResult';
 import People from './People';
@@ -20,6 +18,7 @@ import Settings from './Settings';
 import Sing from './Sing';
 import SingOrCheer from './SingOrCheer';
 import SongBrowser from './SongBrowser';
+import { paintPage } from './songColor';
 import { createTvLink, type TvLink } from './tvLink';
 
 function Ended() {
@@ -116,6 +115,7 @@ export default function Phone(props: { roomId: string }) {
   const { tv, status, microphone } = link;
   const library = createSharedLibrary(link);
   const song = () => tv.state.song;
+  paintPage(song);
 
   // A turn can start from the TV, and whoever sings needs to see their power
   createEffect(on(link.performer, (me) => me && setPlayerOpen(true)));
@@ -152,8 +152,6 @@ export default function Phone(props: { roomId: string }) {
 
   return (
     <main class="phone">
-      <Backdrop song={song()} still={motion() === 'low'} />
-
       <Switch>
         <Match when={status() === 'ended'}>
           <Ended />

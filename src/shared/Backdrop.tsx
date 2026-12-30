@@ -40,7 +40,7 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
-export default function Backdrop(props: { song: Song | null; still?: boolean }) {
+export default function Backdrop(props: { song: Song | null }) {
   let canvas!: HTMLCanvasElement;
   let current: Color[] | undefined;
   let target: Color[] | undefined;
@@ -76,8 +76,7 @@ export default function Backdrop(props: { song: Song | null; still?: boolean }) 
       request = requestAnimationFrame(draw);
       if (now - last < FRAME_MS || !current || !target) return;
       last = now;
-      const still = props.still || reduced.matches;
-      if (!still) time = now / 1000;
+      if (!reduced.matches) time = now / 1000;
       else if (settled && drawn === target) return;
       current = current.map((color, i) =>
         color.map((value, channel) => value + (target![i][channel] - value) * BLEND),

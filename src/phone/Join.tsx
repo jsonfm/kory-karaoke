@@ -1,8 +1,8 @@
 import { For, Show, onCleanup } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
-import Backdrop from '../shared/Backdrop';
 import { findTvs, type NearbyTv } from '../shared/discovery';
 import { STORAGE_KEYS } from '../shared/storageKeys';
+import { paintPage } from './songColor';
 
 /** Room codes never contain an "i", so this address cannot clash with one. */
 export const JOIN_HASH = '#unirme';
@@ -10,6 +10,7 @@ export const JOIN_HASH = '#unirme';
 export const TV_HASH = '#tv';
 
 export default function Join() {
+  paintPage(() => null);
   const lastRoom = localStorage.getItem(STORAGE_KEYS.lastRoom);
   const [tvs, setTvs] = createStore<NearbyTv[]>([]);
   onCleanup(findTvs((found) => setTvs(reconcile(found, { key: 'roomId' }))));
@@ -18,7 +19,6 @@ export default function Join() {
 
   return (
     <main class="phone">
-      <Backdrop song={null} />
       <section class="phone-message">
         <img class="phone-logo" src="logo.svg" alt="Kory Karaoke" />
         <Show when={lastRoom}>

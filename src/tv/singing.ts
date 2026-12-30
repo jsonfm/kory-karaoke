@@ -12,7 +12,7 @@ import { createSongClock } from './songClock';
 /** Guess for phones not measured yet: TV speaker plus microphone. */
 const TYPICAL_DELAY_MS = 180;
 /** One per person, in order of arrival. No white or yellow: those are the notes and the power. */
-export const COLORS = ['#ff5d73', '#43d3ff', '#6fe37c', '#a98bff', '#ff8a2b', '#ff9fe5', '#4f7dff', '#1fc7a6'];
+export const COLORS = ['#ff5d73', '#43d3ff', '#6fe37c', '#a98bff', '#ff8a2b', '#ff9fe5', '#6e9cff', '#1fc7a6'];
 
 type SingerView = Omit<Singer, 'name'> & { phoneId: string };
 export type SavedSinger = { phoneId: string; color: string; performance: SavedPerformance };
