@@ -1,6 +1,6 @@
 import { parseChart } from '../game/chart';
 import { lrcToUltraStar } from '../game/lrc';
-import type { Song } from '../game/songs';
+import type { Genre, Language, Song } from '../game/songs';
 import type { ImportedSong, NewTurn } from './protocol';
 import { STORAGE_KEYS } from './storageKeys';
 import { unzipCharts } from './unzip';
@@ -105,7 +105,10 @@ export const clearImported = () => localStorage.removeItem(STORAGE_KEYS.imported
 export function withImported(catalog: Song[], imported: Song[]): Song[] {
   const ids = new Set(catalog.map((song) => song.id));
   return [
-    ...catalog.map((song) => imported.find(({ id }) => id === song.id) ?? song),
+    ...catalog.map((song) => {
+      const own = imported.find(({ id }) => id === song.id);
+      return own ? { ...own, language: song.language, genre: song.genre } : song;
+    }),
     ...imported.filter(({ id }) => !ids.has(id)),
   ];
 }
@@ -116,17 +119,19 @@ export const sortSongs = (songs: Song[]) =>
 
 export const isImported = (song: Song) => song.chart === IMPORTED;
 
-export type SongFilter = { query: string; artist: string; scored: boolean; imported: boolean };
-export const NO_FILTER: SongFilter = { query: '', artist: '', scored: false, imported: false };
+export type SongFilter = { query: string; artist: string; language: Language | ''; genre: Genre | ''; scored: boolean; imported: boolean };
+export const NO_FILTER: SongFilter = { query: '', artist: '', language: '', genre: '', scored: false, imported: false };
 
 /** Every searched word must be in the title or artist, ignoring accents and order. */
-export function filterSongs(songs: Song[], { query, artist, scored, imported }: SongFilter): Song[] {
+export function filterSongs(songs: Song[], { query, artist, language, genre, scored, imported }: SongFilter): Song[] {
   const words = query.split(/\s+/).map(plain);
   return songs.filter((song) => {
     const text = `${plain(song.title)} ${plain(song.artist)}`;
     return (
       words.every((word) => text.includes(word)) &&
       (!artist || song.artist === artist) &&
+      (!language || song.language === language) &&
+      (!genre || song.genre === genre) &&
       (!scored || song.chart !== undefined) &&
       (!imported || isImported(song))
     );

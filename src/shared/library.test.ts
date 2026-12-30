@@ -1,17 +1,16 @@
 import { expect, test, vi } from 'vitest';
-import { clearImported, filterSongs, importCharts, newTurn, savedShift, savedSongs, saveShift, sortSongs, withImported } from './library';
+import { clearImported, filterSongs, importCharts, newTurn, NO_FILTER, savedShift, savedSongs, saveShift, sortSongs, withImported, type SongFilter } from './library';
 import type { Song } from '../game/songs';
 import songsZip from './fixtures/songs.zip?url&inline';
 
 const song = (title: string, artist: string, chart?: string): Song => ({ id: title, title, artist, youtube_video_id: '', youtube_cover_id: '', chart });
-const SONGS = [
-  song('Rayando el sol', 'Maná'),
+const SONGS: Song[] = [
+  { ...song('Rayando el sol', 'Maná'), language: 'es', genre: 'rock' },
   song('Lágrimas desordenadas', 'Melendi'),
   song('Re: Your Brains', 'Jonathan Coulton', 'songs/re-your-brains.txt'),
   song('夜に駆ける', 'YOASOBI'),
 ];
-const ALL = { query: '', artist: '', scored: false, imported: false };
-const titles = (filter: Partial<typeof ALL>) => filterSongs(SONGS, { ...ALL, ...filter }).map(({ title }) => title);
+const titles = (filter: Partial<SongFilter>) => filterSongs(SONGS, { ...NO_FILTER, ...filter }).map(({ title }) => title);
 
 test('searches title and artist ignoring accents, punctuation and order', () => {
   expect(titles({ query: ' sol mana ' })).toEqual(['Rayando el sol']);
@@ -25,6 +24,10 @@ test('filters combine with the search', () => {
   expect(titles({ scored: true })).toEqual(['Re: Your Brains']);
   expect(titles({ scored: true, artist: 'Maná' })).toEqual([]);
   expect(titles({ query: 'sol', artist: 'Maná' })).toEqual(['Rayando el sol']);
+  expect(titles({ language: 'es' })).toEqual(['Rayando el sol']);
+  expect(titles({ language: 'es', scored: true })).toEqual([]);
+  expect(titles({ language: 'es', genre: 'rock' })).toEqual(['Rayando el sol']);
+  expect(titles({ language: 'es', genre: 'pop' })).toEqual([]);
 });
 
 test('songs go from A to Z by artist and then by title, with accents in their place', () => {
@@ -61,10 +64,11 @@ test('a .zip imports many songs and reports which ones failed', async () => {
 
 test('importing a song again replaces it and forgets its lyrics adjustment', async () => {
   stubStorage();
-  const published = [{ ...song('Rayando el sol', 'Maná'), shift: 4700 }];
+  const published: Song[] = [{ ...song('Rayando el sol', 'Maná'), shift: 4700, language: 'es', genre: 'rock' }];
   saveShift(published[0], 300);
   await importCharts([ultraStar('Rayando el sol', 1)], published);
   const [imported] = catalogWithImported(published);
+  expect(imported).toMatchObject({ language: 'es', genre: 'rock' });
   expect(savedShift(imported)).toBe(0);
   saveShift(imported, 500);
   expect([savedShift(imported), savedShift(published[0])]).toEqual([500, 300]);

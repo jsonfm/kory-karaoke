@@ -1,7 +1,26 @@
+export const LANGUAGES = { es: 'Español', en: 'Inglés', it: 'Italiano', pt: 'Portugués' };
+export type Language = keyof typeof LANGUAGES;
+
+export const GENRES = {
+  bachata: 'Bachata',
+  ballad: 'Balada',
+  electronic: 'Electrónica',
+  pop: 'Pop',
+  regional_mexican: 'Regional mexicana',
+  rock: 'Rock',
+  sertanejo: 'Sertanejo',
+  vallenato: 'Vallenato',
+};
+export type Genre = keyof typeof GENRES;
+
 export type Song = {
   id: string;
   title: string;
   artist: string;
+  /** Unknown for songs outside the catalog. */
+  language?: Language;
+  /** Unknown for songs outside the catalog. */
+  genre?: Genre;
   /** YouTube video to play. */
   youtube_video_id: string;
   /** YouTube video whose thumbnail is the album cover. */

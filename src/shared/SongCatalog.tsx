@@ -1,6 +1,6 @@
 import { For, Show, createEffect, createMemo, on, type JSX } from 'solid-js';
 import type { SetStoreFunction } from 'solid-js/store';
-import type { Song } from '../game/songs';
+import { GENRES, LANGUAGES, type Genre, type Language, type Song } from '../game/songs';
 import Artwork from './Artwork';
 import type { Library } from './createLibrary';
 import Icon from './Icon';
@@ -15,6 +15,20 @@ function Scoring(props: { song: Song }) {
     <Show when={props.song.chart} fallback={props.song.lrclib_id && <span class="scoring">Ritmo</span>}>
       <span class="scoring pitch"><Icon name="notes" />Afinación</span>
     </Show>
+  );
+}
+
+function FilterSelect(props: { label: string; all: string; value: string; onChange(value: string): void; children: JSX.Element }) {
+  return (
+    <select
+      aria-label={props.label}
+      classList={{ active: props.value !== '' }}
+      value={props.value}
+      onChange={(event) => props.onChange(event.currentTarget.value)}
+    >
+      <option value="">{props.all}</option>
+      {props.children}
+    </select>
   );
 }
 
@@ -49,15 +63,30 @@ function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStore
             Mis letras
           </button>
         </Show>
-        <select
-          aria-label="Artista"
-          classList={{ active: props.filter.artist !== '' }}
-          value={props.filter.artist}
-          onChange={(event) => props.setFilter('artist', event.currentTarget.value)}
+        <FilterSelect
+          label="Idioma"
+          all="Todos los idiomas"
+          value={props.filter.language}
+          onChange={(value) => props.setFilter('language', value as Language | '')}
         >
-          <option value="">Todos los artistas</option>
+          <For each={Object.entries(LANGUAGES)}>{([code, name]) => <option value={code}>{name}</option>}</For>
+        </FilterSelect>
+        <FilterSelect
+          label="Género"
+          all="Todos los géneros"
+          value={props.filter.genre}
+          onChange={(value) => props.setFilter('genre', value as Genre | '')}
+        >
+          <For each={Object.entries(GENRES)}>{([code, name]) => <option value={code}>{name}</option>}</For>
+        </FilterSelect>
+        <FilterSelect
+          label="Artista"
+          all="Todos los artistas"
+          value={props.filter.artist}
+          onChange={(value) => props.setFilter('artist', value)}
+        >
           <For each={artists()}>{(artist) => <option value={artist}>{artist}</option>}</For>
-        </select>
+        </FilterSelect>
       </div>
     </>
   );
@@ -139,7 +168,8 @@ export default function SongCatalog(props: {
   children?: JSX.Element;
 }) {
   const { songs, filter, setFilter } = props.library;
-  const filtering = () => filter.query.trim() !== '' || filter.artist !== '' || filter.scored || filter.imported;
+  const filtering = () =>
+    filter.query.trim() !== '' || filter.artist !== '' || filter.language !== '' || filter.genre !== '' || filter.scored || filter.imported;
   const results = createMemo(() => filterSongs(songs(), filter));
   let bar!: HTMLDivElement;
   let list!: HTMLDivElement;
@@ -150,7 +180,7 @@ export default function SongCatalog(props: {
   // The bar stays in view, so a search can start far down the list, where the new results would be out of sight
   createEffect(
     on(
-      () => [filter.query, filter.artist, filter.scored, filter.imported],
+      () => [filter.query, filter.artist, filter.language, filter.genre, filter.scored, filter.imported],
       () => list.getBoundingClientRect().top < bar.getBoundingClientRect().bottom && showBelowBar(list),
       { defer: true },
     ),
