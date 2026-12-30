@@ -22,7 +22,7 @@
 .tv-qr { flex: none; width: 34vh; height: 34vh; padding: 1.6vh; border-radius: 3.4vh; background: #fff; }
 .tv-qr svg { display: block; width: 100%; height: 100%; }
 .tv-hero .tv-pin { margin: 0 0 0 3.4vh; font-size: 5vh; font-weight: 800; line-height: 1; }
-.tv-hero .tv-pin strong { display: block; margin-top: 1vh; font-size: 15vh; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--gold); }
+.tv-hero .tv-pin strong { display: block; margin-top: 1vh; font-size: 10vh; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--gold); }
 .tv-hero .tv-code { font-size: 2.8vh; overflow-wrap: break-word; }
 .tv-name { font-weight: 800; color: var(--gold); }
 
@@ -209,7 +209,7 @@ button.tv-person { background: #3b312f; }
   .tv-brand img { height: 12vh; }
   .tv-qr { width: 22vh; height: 22vh; }
   .tv-hero .tv-pin { margin-left: 2vh; font-size: 3vh; }
-  .tv-hero .tv-pin strong { font-size: 8vh; }
+  .tv-hero .tv-pin strong { font-size: 5.4vh; }
   .tv-controls .tv-sound { position: fixed; bottom: 1.6vh; left: 6vw; line-height: 5.4vh; font-size: 2.2vh; }
   .wall { top: -30vh; right: -10vw; width: 120vw; height: 80vh; overflow: hidden; opacity: 0.3; }
   .tv-song { top: 6vh; flex-direction: column; align-items: flex-start; }

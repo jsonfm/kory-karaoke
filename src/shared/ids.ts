@@ -1,7 +1,7 @@
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 const DIGITS = '0123456789';
 export const ROOM_CODE_LENGTH = 6;
-export const PIN_LENGTH = 4;
+export const PIN_LENGTH = 6;
 /** Of a person or a TV. */
 export const NAME_LENGTH = 20;
 
@@ -10,9 +10,10 @@ function randomId(length: number, alphabet: string) {
   return Array.from(values, (value) => alphabet[value % alphabet.length]).join('');
 }
 
+/** A saved id of another length comes from an older version, so it is replaced. */
 export function storedId(key: string, length: number, alphabet = ALPHABET) {
   const saved = localStorage.getItem(key);
-  if (saved) return saved;
+  if (saved?.length === length) return saved;
   const id = randomId(length, alphabet);
   localStorage.setItem(key, id);
   return id;
