@@ -7,6 +7,7 @@ import TurnSheet from '../shared/TurnSheet';
 import YouTubeLinks from '../shared/YouTubeLinks';
 import { createSharedLibrary } from './createSharedLibrary';
 import EnterPin from './EnterPin';
+import { followVisibleTop } from './followVisibleTop';
 import { JOIN_HASH } from './Join';
 import { MicrophoneIcon } from './MicrophoneButton';
 import MicrophoneTest from './MicrophoneTest';
@@ -118,6 +119,7 @@ export default function Phone(props: { roomId: string }) {
   const library = createSharedLibrary(link);
   const song = () => tv.state.song;
   paintPage(song);
+  followVisibleTop();
 
   // A turn can start from the TV, and whoever sings needs to see their power
   createEffect(on(link.performer, (me) => me && setPlayerOpen(true)));
