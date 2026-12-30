@@ -105,10 +105,18 @@ button.tv-person { background: #3b312f; }
 .stage.hidden { visibility: hidden; }
 .stage-lane { position: absolute; top: 26vh; left: 0; width: 100%; height: 38vh; }
 .stage-singers { position: absolute; top: 4vh; left: 4vw; display: flex; }
-.stage-singer { position: relative; min-width: 17vw; margin-right: 1vw; padding: 1.4vh 2.2vh 1.8vh; border-radius: 2.6vh; background: var(--ink); }
-.stage-singer strong { display: block; max-width: 16vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 2.8vh; font-weight: 800; }
+.stage-singer { position: relative; min-width: 19vw; margin-right: 1vw; padding: 1.4vh 2.2vh 1.8vh 12vh; border-radius: 2.6vh; background: var(--ink); transition: box-shadow 0.15s; }
+.stage-singer.hit { box-shadow: 0 0 0 0.6vh var(--color); }
+.stage-face { position: absolute; top: 2vh; left: 1.8vh; width: 8.6vh; height: 8.6vh; fill: var(--color); transition: transform 0.15s; }
+.stage-face g { fill: var(--ink); stroke: var(--ink); stroke-width: 0; }
+.stage-face path { fill: none; stroke-width: 0.14; }
+.stage-singer.heard .stage-face path { fill: var(--ink); }
+.stage-singer.hit .stage-face { transform: scale(1.12); }
+.stage-singer.powered .stage-face { fill: var(--gold); }
+.stage-singer strong { display: block; max-width: 12vw; padding-right: 7vh; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 2.8vh; font-weight: 800; }
 .stage-score { font-size: 6.4vh; font-weight: 900; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
-.stage-combo { margin-left: 1.4vh; padding: 0.2vh 1.4vh; border-radius: 3vh; font-size: 3.2vh; font-weight: 900; color: var(--ink); background: var(--color); }
+.stage-combo { position: absolute; top: 1.2vh; right: 1.6vh; padding: 0.2vh 1.2vh; border-radius: 3vh; font-size: 2.6vh; line-height: 1.3; font-weight: 900; color: var(--ink); background: var(--color); animation: combo 0.4s ease-out; }
+@keyframes combo { from { transform: scale(0.4); } 60% { transform: scale(1.3); } }
 .stage-energy { height: 1.4vh; margin-top: 0.8vh; border-radius: 1vh; overflow: hidden; background: #3b312f; }
 .stage-energy div { height: 100%; background: var(--gold); transform-origin: left; transition: transform 0.3s; }
 .stage-singer.powered .stage-energy div { transform: scaleX(0) !important; transition: transform 10s linear; }

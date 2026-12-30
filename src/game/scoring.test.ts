@@ -51,6 +51,23 @@ test('whoever is behind gets the comeback bonus', () => {
   expect([leader.comeback, chaser.comeback]).toEqual([false, true]);
 });
 
+test('the live score never goes down and is the one the phrase ends with', () => {
+  const judge = createJudge(steady);
+  const [leader, chaser] = [newPerformance(), newPerformance()];
+  const singers = [leader, chaser];
+  let before = [0, 0];
+  for (let time = 0; time < 12000; time += 25) {
+    // The chaser misses half of each note
+    const live = singers.map((singer) => judge.liveScore(singer, singers));
+    if (judge.judge(singers, time)) expect(singers.map((singer) => singer.score)).toEqual(live);
+    live.forEach((score, i) => expect(score).toBeGreaterThanOrEqual(before[i]));
+    before = live;
+    judge.hear(leader, time, 64);
+    judge.hear(chaser, time, time % 1000 < 500 ? 64 : null);
+  }
+  expect(before[1]).toBeGreaterThan(0);
+});
+
 test('a golden note is worth double and freestyle notes do not score', () => {
   const judge = createJudge(chartOf([note(0, { kind: 'golden' }), note(2000), note(4000, { kind: 'freestyle' })]));
   const singer = newPerformance();

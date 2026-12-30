@@ -14,6 +14,12 @@ const TYPICAL_DELAY_MS = 180;
 /** One per person, in order of arrival. No white or yellow: those are the notes and the power. */
 export const COLORS = ['#ff5d73', '#43d3ff', '#6fe37c', '#a98bff', '#ff8a2b', '#ff9fe5', '#6e9cff', '#1fc7a6'];
 
+/** Voices arrive late, by the microphone's delay plus the network. */
+const HEARD_MS = 450;
+
+/** What changes on every frame, unlike `Singer`. */
+export type LiveSinger = { score: number; energy: number; heard: boolean; hit: boolean };
+
 type SingerView = Omit<Singer, 'name'> & { phoneId: string };
 export type SavedSinger = { phoneId: string; color: string; performance: SavedPerformance };
 export type VideoTime = { time: number; advancing: boolean };
@@ -133,6 +139,21 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
         powered: isPowered(singer, time),
         judged,
       }));
+    },
+
+    /** In the same order as `views`. */
+    live(time: number): LiveSinger[] {
+      const performances = active().map(({ performance }) => performance);
+      return performances.map((singer) => {
+        const last = singer.trace[singer.trace.length - 1];
+        const heard = last !== undefined && time - last.time < HEARD_MS;
+        return {
+          score: judge!.liveScore(singer, performances),
+          energy: Math.floor(singer.energy * 20) / 20,
+          heard,
+          hit: heard && last.hit,
+        };
+      });
     },
 
     /** In the same order as `views`. */

@@ -9,6 +9,8 @@ const MIN_RANGE = 10;
 const MAX_WIDTH = 1920;
 const SPARK_MS = 650;
 const MAX_SPARKS = 160;
+/** Room for a voice at the top and bottom, in note thicknesses: half of it with its ring. */
+const EDGE = 1.2;
 /** A breath or a big leap is not joined with a line. */
 const MAX_TRAIL_GAP_MS = 150;
 const MAX_TRAIL_LEAP = 5;
@@ -54,8 +56,8 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
       thickness,
       xOf: (moment) => width * NOW_AT + ((moment - time) * width) / WINDOW_MS,
       yOf(pitch) {
-        const y = height / 2 - ((pitch - middle) / range) * (height - thickness * 2.4);
-        return Math.min(height - thickness / 2, Math.max(thickness / 2, y));
+        const y = height / 2 - ((pitch - middle) / range) * (height - thickness * EDGE * 2);
+        return Math.min(height - thickness * EDGE, Math.max(thickness * EDGE, y));
       },
     };
   };

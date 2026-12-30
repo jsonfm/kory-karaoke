@@ -4,7 +4,7 @@ import { createLane } from './lane';
 import type { Singer } from '../shared/protocol';
 import Score from '../shared/Score';
 import { ratingWord } from '../shared/text';
-import type { Singing } from './singing';
+import type { LiveSinger, Singing } from './singing';
 
 const SHOW_AHEAD_MS = 5000;
 const LINGER_MS = 300;
@@ -19,11 +19,26 @@ const fontSize = (phrase: Phrase) => {
   return `${Math.min((MAX_FONT_VH * window.innerHeight) / 100, (0.88 * window.innerWidth) / (letters * LETTER_WIDTH))}px`;
 };
 
+/** The singer's Kory, as in the lane: it opens its mouth when the TV hears them. */
+function Face() {
+  return (
+    <svg class="stage-face" viewBox="-1 -1 2 2" aria-hidden="true">
+      <circle r="1" />
+      <g>
+        <circle cx="-0.38" cy="-0.24" r="0.14" />
+        <circle cx="0.38" cy="-0.24" r="0.14" />
+        <path d="M-0.38 0.12A0.38 0.38 0 0 0 0.38 0.12" />
+      </g>
+    </svg>
+  );
+}
+
 export default function Stage(props: { chart: Chart; voices: Singing; singers: Singer[]; visible: boolean; light: boolean; onScored(): void }) {
   let canvas!: HTMLCanvasElement;
   let line: HTMLParagraphElement | undefined;
   const [phraseIndex, setPhraseIndex] = createSignal(0);
   const [near, setNear] = createSignal(false);
+  const [live, setLive] = createSignal<LiveSinger[]>([]);
   const phrase = createMemo(() => props.chart.phrases[phraseIndex()]);
 
   onMount(() => {
@@ -44,6 +59,7 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
         const done = Math.min(1, Math.max(0, (time - note.start) / (note.end - note.start)));
         (line?.children[i] as HTMLElement | undefined)?.style.setProperty('--done', `${done * 100}%`);
       });
+      setLive(props.voices.live(time));
       lane.draw(time, props.voices.active());
     });
     onCleanup(() => {
@@ -58,15 +74,20 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
 
       <div class="stage-singers">
         <For each={props.singers}>
-          {(singer) => (
-            <div class="stage-singer" classList={{ powered: singer.powered }} style={{ '--color': singer.color }}>
+          {(singer, i) => (
+            <div
+              class="stage-singer"
+              classList={{ powered: singer.powered, heard: live()[i()]?.heard, hit: live()[i()]?.hit }}
+              style={{ '--color': singer.color }}
+            >
+              <Face />
               <strong>{singer.name}</strong>
-              <span class="stage-score"><Score value={singer.score} /></span>
-              <Show when={singer.multiplier > 1}>
-                <span class="stage-combo">x{singer.multiplier}</span>
+              <span class="stage-score"><Score value={live()[i()]?.score ?? singer.score} /></span>
+              <Show when={singer.multiplier > 1 && singer.multiplier} keyed>
+                {(multiplier) => <span class="stage-combo">x{multiplier}</span>}
               </Show>
               <div class="stage-energy">
-                <div style={{ transform: `scaleX(${singer.powered ? 1 : singer.energy})` }} />
+                <div style={{ transform: `scaleX(${singer.powered ? 1 : (live()[i()]?.energy ?? singer.energy)})` }} />
               </div>
               <Show when={singer.judged} keyed>
                 <span class="stage-rating">

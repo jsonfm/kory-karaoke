@@ -1,4 +1,4 @@
-import type { Chart, Note, NoteKind } from './chart';
+import type { Chart, Note, NoteKind, Phrase } from './chart';
 
 export type Rating = 'perfect' | 'good' | 'miss';
 /** Song milliseconds and semitones from middle C, like the notes. */
@@ -133,6 +133,25 @@ export function createJudge(chart: Chart, from = 0) {
     return possible ? sung / possible : null;
   };
 
+  /** What a phrase is worth with what has been sung so far. It only grows as more notes are hit. */
+  const award = (performance: Performance, phrase: Phrase, performances: Performance[]) => {
+    const ratio = phraseRatio(performance, phrase.notes);
+    if (ratio === null) return null;
+    const leader = Math.max(...performances.map(({ score }) => score));
+    const points = (BASE_POINTS * phrase.notes.reduce((sum, note) => sum + noteWeight(note), 0)) / total;
+    const streak = ratio >= GOOD ? performance.streak + 1 : 0;
+    const multiplier = Math.min(MAX_MULTIPLIER, 1 + Math.floor(streak / PHRASES_PER_STEP));
+    const comeback = ratio >= GOOD && performance.score < leader * COMEBACK_GAP;
+    const powered = phrase.end > performance.poweredFrom && phrase.start < performance.poweredFrom + POWER_MS;
+    return {
+      ratio,
+      streak,
+      multiplier,
+      comeback,
+      points: Math.round(points * ratio * multiplier * (comeback ? COMEBACK_BONUS : 1) * (powered ? POWER_BONUS : 1)),
+    };
+  };
+
   /** What was skipped is not judged, and what comes next starts clean. */
   const jumpTo = (performances: Performance[], time: number) => {
     nextPhrase = phraseFrom(time);
@@ -185,26 +204,27 @@ export function createJudge(chart: Chart, from = 0) {
       let judged = false;
       while (nextPhrase < chart.phrases.length && chart.phrases[nextPhrase].end + PHRASE_GRACE_MS < time) {
         const phrase = chart.phrases[nextPhrase++];
-        const leader = Math.max(0, ...performances.map((performance) => performance.score));
-        const points = (BASE_POINTS * phrase.notes.reduce((sum, note) => sum + noteWeight(note), 0)) / total;
-        for (const performance of performances) {
-          const ratio = phraseRatio(performance, phrase.notes);
-          if (ratio === null) continue;
+        const awards = performances.map((performance) => award(performance, phrase, performances));
+        performances.forEach((performance, i) => {
+          const awarded = awards[i];
+          if (!awarded) return;
+          const { ratio, streak, multiplier, comeback, points } = awarded;
           performance.rating = ratio >= PERFECT ? 'perfect' : ratio >= GOOD ? 'good' : 'miss';
-          performance.streak = ratio >= GOOD ? performance.streak + 1 : 0;
-          performance.multiplier = Math.min(MAX_MULTIPLIER, 1 + Math.floor(performance.streak / PHRASES_PER_STEP));
-          performance.comeback = ratio >= GOOD && performance.score < leader * COMEBACK_GAP;
-          const powered = phrase.end > performance.poweredFrom && phrase.start < performance.poweredFrom + POWER_MS;
-          performance.score += Math.round(
-            points * ratio * performance.multiplier * (performance.comeback ? COMEBACK_BONUS : 1) * (powered ? POWER_BONUS : 1),
-          );
+          Object.assign(performance, { streak, multiplier, comeback });
+          performance.score += points;
           performance.stats.bestStreak = Math.max(performance.stats.bestStreak, performance.streak);
           if (performance.comeback) performance.stats.comebacks++;
           if (ratio >= PERFECT) performance.energy = Math.min(1, performance.energy + PERFECT_ENERGY);
           judged = true;
-        }
+        });
       }
       return judged;
+    },
+
+    /** The score counting the phrase being sung, which is the one it will have when that phrase ends. */
+    liveScore(performance: Performance, performances: Performance[]) {
+      const phrase = chart.phrases[nextPhrase];
+      return performance.score + ((phrase && award(performance, phrase, performances)?.points) ?? 0);
     },
 
     /** Where to resume so the current phrase can be sung whole, without repeating phrases already judged. */
