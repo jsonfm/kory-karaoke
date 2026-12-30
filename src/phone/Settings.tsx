@@ -1,6 +1,7 @@
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
 import { Confetti, EndSession, ImportCharts, LightMode, MicrophoneDelay } from '../shared/settings';
+import MicrophoneTest from './MicrophoneTest';
 import MotionSetting from './MotionSetting';
 import People from './People';
 import type { TvLink } from './tvLink';
@@ -17,6 +18,7 @@ export default function Settings(props: { link: TvLink; library: Library; onClos
       <People link={props.link} onHandOver={props.onClose} />
       <EndSession onEnd={() => send({ type: 'end' })} />
       <ImportCharts library={props.library} />
+      <MicrophoneTest microphone={props.link.microphone} />
       <MicrophoneDelay controls={props.link} />
       <LightMode controls={props.link} />
       <Confetti controls={props.link} />

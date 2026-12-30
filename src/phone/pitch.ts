@@ -1,6 +1,6 @@
 const LOWEST_HZ = 75;
 const HIGHEST_HZ = 1100;
-const MIN_VOLUME = 0.012;
+export const MIN_VOLUME = 0.012;
 const MIN_CLARITY = 0.6;
 /** Accept the first peak almost as high as the tallest: avoids dropping an octave. */
 const PEAK_RATIO = 0.88;

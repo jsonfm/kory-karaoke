@@ -1,6 +1,6 @@
 import type { Heard } from '../shared/Kory';
 import { createSignal, onCleanup } from 'solid-js';
-import { detectPitch, volume } from './pitch';
+import { MIN_VOLUME, detectPitch, volume } from './pitch';
 
 const FRAME_MS = 40;
 const WINDOW = 2048;
@@ -14,7 +14,9 @@ const NOTE_HOLD_MS = 1200;
 /** Session storage: the room where the microphone was open, to notice a reload mid-song. */
 const OPEN_KEY = 'karaoke.microphone-open';
 
-type Capture = { stop(): void };
+/** What the browser really opened, which may differ from what was asked. */
+type Input = { label: string; sampleRate: number; filters: string[] };
+type Capture = { input: Input; stop(): void };
 
 /** `level` goes from 0 to 1. `pitch` is a MIDI note, or null when the sound is not a note that can score. */
 const NOTHING: Heard = { level: 0, pitch: null };
@@ -22,6 +24,9 @@ const NOTHING: Heard = { level: 0, pitch: null };
 /** In decibels, because a voice held away from the phone barely moves a linear scale. */
 const loudness = (volume: number) =>
   Math.min(1, Math.max(0, (20 * Math.log10(volume) - QUIETEST_DB) / (LOUDEST_DB - QUIETEST_DB)));
+export const decibels = (level: number) => Math.round(QUIETEST_DB + level * (LOUDEST_DB - QUIETEST_DB));
+/** Below this level no note is looked for. */
+export const NOTE_LEVEL = loudness(MIN_VOLUME);
 
 /** Must be called from a tap. The voice never leaves the phone: only the note is handed over. */
 async function startCapture(onFrame: (frame: { time: number; pitch: number | null; volume: number }) => void): Promise<Capture> {
@@ -67,7 +72,12 @@ async function startCapture(onFrame: (frame: { time: number; pitch: number | nul
   keepScreenOn();
   document.addEventListener('visibilitychange', keepScreenOn);
 
+  const [track] = stream.getAudioTracks();
+  const { echoCancellation, noiseSuppression, autoGainControl } = track.getSettings();
+  const filters = Object.entries({ eco: echoCancellation, ruido: noiseSuppression, volumen: autoGainControl });
+
   return {
+    input: { label: track.label, sampleRate: context.sampleRate, filters: filters.filter(([, on]) => on).map(([name]) => name) },
     stop() {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', keepScreenOn);
@@ -86,6 +96,7 @@ export function createMicrophone(send: (frame: { time: number; pitch: number | n
   const [singing, setSinging] = createSignal(false);
   const [dead, setDead] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
+  const [input, setInput] = createSignal<Input | null>(null);
   // Browsers require a tap to reopen it after a reload
   const [interrupted, setInterrupted] = createSignal(sessionStorage.getItem(OPEN_KEY) === location.hash);
   let capture: Capture | undefined;
@@ -99,6 +110,7 @@ export function createMicrophone(send: (frame: { time: number; pitch: number | n
     setHeard(NOTHING);
     setSinging(false);
     setDead(false);
+    setInput(null);
     setInterrupted(false);
     sessionStorage.removeItem(OPEN_KEY);
   };
@@ -121,6 +133,7 @@ export function createMicrophone(send: (frame: { time: number; pitch: number | n
       });
       // Apart from the frames, which stop when iOS suspends the audio
       watchdog = window.setInterval(() => setDead(performance.now() - soundAt > DEAD_MS), 500);
+      setInput(capture.input);
       setOpen(true);
       setInterrupted(false);
       sessionStorage.setItem(OPEN_KEY, location.hash);
@@ -131,5 +144,5 @@ export function createMicrophone(send: (frame: { time: number; pitch: number | n
     }
   };
   onCleanup(close);
-  return { open, opening, heard, singing, dead, error, interrupted, toggle, close };
+  return { open, opening, heard, singing, dead, error, input, interrupted, toggle, close };
 }

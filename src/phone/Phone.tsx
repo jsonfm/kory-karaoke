@@ -9,6 +9,7 @@ import { createSharedLibrary } from './createSharedLibrary';
 import EnterPin from './EnterPin';
 import { JOIN_HASH } from './Join';
 import { MicrophoneIcon } from './MicrophoneButton';
+import MicrophoneTest from './MicrophoneTest';
 import MotionSetting from './MotionSetting';
 import MyResult from './MyResult';
 import { paintPage } from './paintPage';
@@ -79,6 +80,7 @@ function Guest(props: { link: TvLink; onSing(): void }) {
       <SingOrCheer link={props.link} onSing={props.onSing} />
       <Turns controls={props.link} />
       <People link={props.link} />
+      <MicrophoneTest microphone={props.link.microphone} />
       <MotionSetting />
     </section>
   );
