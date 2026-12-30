@@ -3,14 +3,14 @@ export type Song = {
   title: string;
   artist: string;
   /** YouTube video to play. */
-  video: string;
+  youtube_video_id: string;
   /** YouTube video whose thumbnail is the album cover. */
-  cover: string;
+  youtube_cover_id: string;
   /** Where the notes and lyrics are. Singing to them is scored by pitch. */
   chart?: string;
   /** Id of the synced lyrics on lrclib.net. They have no notes, so only rhythm is scored. */
-  lyrics?: number;
-  /** Milliseconds the singing in `video` lags behind the lyrics. */
+  lrclib_id?: number;
+  /** Milliseconds the singing in the video lags behind the lyrics. */
   shift?: number;
 };
 
@@ -23,14 +23,14 @@ export function parseVideoId(input: string): string | null {
 
 export const loadCatalog = (): Promise<Song[]> => fetch('songs/index.json').then((response) => response.json());
 
-export const smallCover = (song: Song) => `https://i.ytimg.com/vi/${song.cover}/mqdefault.jpg`;
-export const largeCover = (song: Song) => `https://i.ytimg.com/vi/${song.cover}/maxresdefault.jpg`;
+export const smallCover = (song: Song) => `https://i.ytimg.com/vi/${song.youtube_cover_id}/mqdefault.jpg`;
+export const largeCover = (song: Song) => `https://i.ytimg.com/vi/${song.youtube_cover_id}/maxresdefault.jpg`;
 
 /** Song outside the catalog: YouTube provides the title once the video starts. */
 export const songFromVideo = (video: string): Song => ({
   id: '',
   title: 'Video de YouTube',
   artist: '',
-  video,
-  cover: video,
+  youtube_video_id: video,
+  youtube_cover_id: video,
 });

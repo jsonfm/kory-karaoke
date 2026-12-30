@@ -3,7 +3,7 @@ import { chartText, clearImported, filterSongs, importCharts, withImported } fro
 import type { Song } from '../game/songs';
 import songsZip from './fixtures/songs.zip?url&inline';
 
-const song = (title: string, artist: string, chart?: string): Song => ({ id: title, title, artist, video: '', cover: '', chart });
+const song = (title: string, artist: string, chart?: string): Song => ({ id: title, title, artist, youtube_video_id: '', youtube_cover_id: '', chart });
 const SONGS = [
   song('Rayando el sol', 'Maná'),
   song('Lágrimas desordenadas', 'Melendi'),
@@ -36,7 +36,7 @@ test('a .zip imports many songs and reports which ones failed', async () => {
 
   const { added, errors } = await importCharts([zip, new File(['no'], 'broken.zip')], published);
 
-  expect(added.map(({ title, video }) => [title, video]).sort()).toEqual([
+  expect(added.map(({ title, youtube_video_id }) => [title, youtube_video_id]).sort()).toEqual([
     ['Canción nueva', '4B-o8H7xDSk'],
     ['Rayando el sol', 'EDkQB9b3cBw'],
   ]);
@@ -47,4 +47,13 @@ test('a .zip imports many songs and reports which ones failed', async () => {
 
   clearImported();
   expect(withImported(published)).toEqual(published);
+});
+
+test('songs imported with the old field names keep their video and cover', () => {
+  const old = { id: 'x', title: 'Vieja', artist: 'Nadie', video: '4B-o8H7xDSk', cover: 'EDkQB9b3cBw' };
+  vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ x: { song: old, text: '' } }) });
+
+  expect(withImported([])).toEqual([
+    { id: 'x', title: 'Vieja', artist: 'Nadie', youtube_video_id: '4B-o8H7xDSk', youtube_cover_id: 'EDkQB9b3cBw', chart: 'imported' },
+  ]);
 });

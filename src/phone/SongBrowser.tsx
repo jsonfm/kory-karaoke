@@ -14,7 +14,7 @@ const artistsOf = (songs: Song[]) => [...new Set(songs.map((song) => song.artist
 
 const scoringLabel = (song: Song) => {
   if (song.chart) return 'Con puntaje';
-  return song.lyrics ? 'Con letra' : null;
+  return song.lrclib_id ? 'Con letra' : null;
 };
 
 function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStoreFunction<SongFilter> }) {

@@ -11,6 +11,15 @@ export type ImportResult = { added: Song[]; errors: string[] };
 
 type Stored = { song: Song; text: string };
 
+/** Phones still hold songs imported when the YouTube ids were called `video` and `cover`. */
+type OldSong = Omit<Song, 'youtube_video_id' | 'youtube_cover_id'> & { video: string; cover: string };
+
+function upgrade(song: Song | OldSong): Song {
+  if (!('video' in song)) return song;
+  const { video, cover, ...rest } = song;
+  return { ...rest, youtube_video_id: video, youtube_cover_id: cover };
+}
+
 const read = <T>(key: string): Record<string, T> => JSON.parse(localStorage.getItem(key) ?? '{}');
 const write = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
 
@@ -35,14 +44,14 @@ async function readCharts(file: File): Promise<[name: string, text: string][]> {
 function toSong(text: string, catalog: Song[]): Song {
   const chart = parseChart(text);
   const known = catalog.find((song) => plain(song.title) === plain(chart.title) && plain(song.artist) === plain(chart.artist));
-  const video = chart.video ?? known?.video;
+  const video = chart.video ?? known?.youtube_video_id;
   if (!video) throw new Error(`"${chart.title}" no dice qué video de YouTube usa. Agrégale la línea #VIDEOURL: con el enlace.`);
   return {
     id: known?.id ?? plain(chart.artist + chart.title),
     title: known?.title ?? chart.title,
     artist: known?.artist ?? chart.artist,
-    video,
-    cover: known?.cover ?? video,
+    youtube_video_id: video,
+    youtube_cover_id: known?.youtube_cover_id ?? video,
   };
 }
 
@@ -79,7 +88,7 @@ export const clearImported = () => localStorage.removeItem(STORAGE_KEYS.imported
 
 /** The catalog plus the imported songs. */
 export function withImported(catalog: Song[]): Song[] {
-  const imported = Object.values(read<Stored>(STORAGE_KEYS.importedCharts)).map(({ song }) => ({ ...song, chart: IMPORTED }));
+  const imported = Object.values(read<{ song: Song | OldSong }>(STORAGE_KEYS.importedCharts)).map(({ song }) => ({ ...upgrade(song), chart: IMPORTED }));
   const ids = new Set(catalog.map((song) => song.id));
   return [
     ...catalog.map((song) => imported.find(({ id }) => id === song.id) ?? song),
@@ -109,7 +118,7 @@ export function filterSongs(songs: Song[], { query, artist, scored, imported }: 
 export async function chartText(song: Song): Promise<string | null> {
   const stored = read<Stored>(STORAGE_KEYS.importedCharts)[song.id];
   if (stored) return stored.text;
-  const source = song.chart ?? (song.lyrics && `https://lrclib.net/api/get/${song.lyrics}`);
+  const source = song.chart ?? (song.lrclib_id && `https://lrclib.net/api/get/${song.lrclib_id}`);
   if (!source) return null;
   const response = await fetch(source).catch(() => null);
   if (!response?.ok) throw new Error('No se pudo descargar la letra. Revisa el internet del teléfono.');

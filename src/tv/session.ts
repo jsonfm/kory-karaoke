@@ -114,7 +114,7 @@ export function createSession() {
   /** If YouTube has not loaded yet, `start` loads the video once it is ready. */
   const startVideo = () => {
     setParked(false);
-    player?.load(state.song!.video, state.time);
+    player?.load(state.song!.youtube_video_id, state.time);
   };
 
   const startTurn = (turn: NewTurn, resumed?: SavedTurn) => {
