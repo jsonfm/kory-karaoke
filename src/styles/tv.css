@@ -13,8 +13,9 @@
 .tv-qr { width: 38vh; height: 38vh; margin-bottom: 3vh; padding: 1.6vh; border-radius: 3.4vh; background: #fff; box-shadow: 0 3vh 8vh rgba(0, 0, 0, 0.35); }
 .tv-qr svg { display: block; width: 100%; height: 100%; }
 .tv-hero .tv-code { margin-top: 2vh; font-size: 3vh; overflow-wrap: break-word; }
-.tv-hero .tv-sound { max-width: none; margin-top: 3vh; padding: 1.4vh 3vh; border-radius: 6vh; font-size: 2.6vh; font-weight: 700; white-space: nowrap; color: var(--ink); background: #fff; }
-.tv-code strong { color: #fff; font-weight: 800; letter-spacing: 0.12em; white-space: nowrap; }
+.tv-name { font-weight: 800; color: #ffd23f; }
+.tv-hero .tv-pin { font-size: 5vh; font-weight: 700; color: #fff; }
+.tv-pin strong { font-size: 8vh; font-weight: 800; line-height: 1; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 
 .tv-fullscreen {
   position: absolute; top: 4vh; right: 4vh; padding: 1.8vh; border-radius: 50%; font-size: 3.6vh;
@@ -28,6 +29,7 @@
 .tv-controls .icon { font-size: 3.6vh; }
 .tv-controls span { margin: 0 1vh 0 1.2vh; }
 .tv-controls .tv-open-catalog { background: rgba(28, 20, 22, 0.92); }
+.tv-controls .tv-sound { padding: 0 2.8vh; border-radius: 4vh; line-height: 7.2vh; font-size: 2.6vh; font-weight: 700; color: var(--ink); background: #fff; }
 .tv.idle { cursor: none; }
 .tv.idle .tv-controls { opacity: 0; }
 .tv.idle .tv-controls:focus-within { opacity: 1; }
@@ -77,7 +79,7 @@
 .tv-joined { position: absolute; top: 4vh; right: 14vh; left: 14vh; text-align: center; pointer-events: none; }
 .tv-joined p {
   display: table; margin: 0 auto 1.2vh; padding: 1.6vh 3.4vh; border-radius: 6vh; font-size: 3.4vh; font-weight: 700;
-  color: var(--ink); background: #fff; box-shadow: 0 1.6vh 5vh rgba(0, 0, 0, 0.35); animation: arrive 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  color: var(--ink); background: var(--color); box-shadow: 0 1.6vh 5vh rgba(0, 0, 0, 0.35); animation: arrive 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Singing */
@@ -156,7 +158,7 @@
 
 .tv-reactions { position: absolute; right: 3vw; bottom: 0; width: 24vw; height: 100%; pointer-events: none; }
 .tv-reactions div { position: absolute; bottom: 24vh; font-size: 9vh; line-height: 1; text-align: center; animation: react 4s ease-out forwards; }
-.tv-reactions span { display: block; margin-top: 0.8vh; font-size: 2.4vh; font-weight: 700; text-shadow: 0 0.2vh 1vh rgba(0, 0, 0, 0.8); }
+.tv-reactions span { display: block; margin-top: 0.8vh; padding: 0.6vh 1.6vh; border-radius: 3vh; font-size: 2.4vh; font-weight: 700; color: var(--ink); background: var(--color); }
 @keyframes react {
   0% { opacity: 0; transform: translateY(6vh) scale(0.4); }
   12% { opacity: 1; transform: scale(1.15); }
@@ -177,8 +179,8 @@
   .tv-hero { right: 6vw; width: auto; justify-content: flex-end; padding-bottom: 8vh; }
   .tv-hero h1 { font-size: 7vh; }
   .tv-hero p { max-width: none; font-size: 2.6vh; }
-  .tv-hero .tv-sound { white-space: normal; }
   .tv-qr { width: 30vh; height: 30vh; }
+  .tv-controls .tv-sound { position: fixed; bottom: 1.6vh; left: 6vw; line-height: 5.4vh; font-size: 2.2vh; }
   .wall { top: -30vh; right: -10vw; width: 120vw; height: 80vh; overflow: hidden; }
   .tv-loading { flex-direction: column; justify-content: center; align-items: flex-start; }
   .tv-loading .artwork { width: 38vh; margin: 0 0 4vh; }
@@ -194,7 +196,14 @@
 .tv-catalog .phone-error { color: var(--ink); }
 .tv-catalog-columns { display: flex; align-items: flex-start; max-width: 1480px; margin: 0 auto; padding: 12px 28px; }
 .tv-catalog .library { flex: 1; min-width: 0; max-width: none; margin: 0; }
-.tv-catalog .settings > section { max-width: 560px; }
+.tv-catalog .settings > section, .tv-catalog .library > form { max-width: 560px; }
+.tv-catalog .library-header h1 { flex: 1; }
+.tv-catalog .search-bar { --glass: #453b3e; display: flex; flex-wrap: wrap; align-items: center; top: 0; margin: 6px -20px 0; padding: 12px 20px; background: #21171a; }
+.tv-catalog .search { width: 100%; }
+.tv-catalog .filters { flex-wrap: wrap; margin: 10px 16px 0 0; padding: 0; overflow: visible; }
+.tv-catalog .letters { display: flex; flex-wrap: wrap; margin-top: 10px; }
+.tv-catalog .letters button { min-width: 36px; height: 44px; padding: 0; border-radius: 12px; font-size: 17px; font-weight: 700; background: none; }
+.tv-catalog .letters button:hover { opacity: 1; background: var(--glass); }
 .tv-catalog .shelves { display: flex; flex-wrap: wrap; }
 .tv-catalog .shelves section { margin-right: 28px; }
 /* Two artists with three songs fit side by side */

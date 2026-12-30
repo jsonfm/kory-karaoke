@@ -5,7 +5,9 @@ import Backdrop from '../shared/Backdrop';
 import { newTurn } from '../shared/library';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
+import YouTubeLinks from '../shared/YouTubeLinks';
 import { createSharedLibrary } from './createSharedLibrary';
+import EnterPin from './EnterPin';
 import { JOIN_HASH } from './Join';
 import { MicrophoneIcon } from './MicrophoneButton';
 import { motion } from './motion';
@@ -27,7 +29,7 @@ function Ended() {
         <h1>La sesión terminó</h1>
         <p>Para cantar otra vez, escanea el QR nuevo de la TV.</p>
       </div>
-      <a class="phone-link" href={JOIN_HASH}>Escribir el código</a>
+      <a class="phone-link" href={JOIN_HASH}>Ver las TV disponibles</a>
     </section>
   );
 }
@@ -37,9 +39,9 @@ function Searching() {
     <section class="phone-message">
       <div role="status">
         <h1>Buscando la TV…</h1>
-        <p>Deja abierto el karaoke en la pantalla grande. Si el código cambió, escanea el QR otra vez.</p>
+        <p>Deja abierto el karaoke en la pantalla grande.</p>
       </div>
-      <a class="phone-link" href={JOIN_HASH}>Escribir otro código</a>
+      <a class="phone-link" href={JOIN_HASH}>Ver las TV disponibles</a>
     </section>
   );
 }
@@ -105,7 +107,7 @@ export default function Phone(props: { roomId: string }) {
   const [loadError, setLoadError] = createSignal<string | null>(null);
   const [playerOpen, setPlayerOpen] = createSignal(false);
   const [singOpen, setSingOpen] = createSignal(true);
-  const [settingsOpen, setSettingsOpen] = createSignal(false);
+  const [view, setView] = createSignal<'songs' | 'links' | 'settings'>('songs');
 
   const link = createTvLink(props.roomId, (state) => {
     if (state.song) setPlayerOpen(true);
@@ -137,13 +139,13 @@ export default function Phone(props: { roomId: string }) {
   };
 
   let browserScroll = 0;
-  const openSettings = () => {
+  const open = (next: 'links' | 'settings') => {
     browserScroll = window.scrollY;
-    setSettingsOpen(true);
+    setView(next);
     window.scrollTo(0, 0);
   };
-  const closeSettings = () => {
-    setSettingsOpen(false);
+  const backToSongs = () => {
+    setView('songs');
     window.scrollTo(0, browserScroll);
   };
 
@@ -158,6 +160,9 @@ export default function Phone(props: { roomId: string }) {
         <Match when={status() === 'searching'}>
           <Searching />
         </Match>
+        <Match when={status() === 'locked'}>
+          <EnterPin link={link} />
+        </Match>
         <Match when={microphone.interrupted()}>
           <ResumeSinging microphone={microphone} />
         </Match>
@@ -171,21 +176,28 @@ export default function Phone(props: { roomId: string }) {
           {(current) => <Player link={link} song={current()} onSing={sing} onClose={() => setPlayerOpen(false)} />}
         </Match>
         <Match when={true}>
-          <Show
-            when={settingsOpen()}
-            fallback={
+          <Switch>
+            <Match when={view() === 'songs'}>
               <SongBrowser
                 link={link}
                 library={library}
                 error={loadError()}
                 onSing={sing}
                 onPick={setPicking}
-                onOpenSettings={openSettings}
+                onAddLink={() => open('links')}
+                onOpenSettings={() => open('settings')}
               />
-            }
-          >
-            <Settings link={link} library={library} onClose={closeSettings} />
-          </Show>
+            </Match>
+            <Match when={view() === 'links'}>
+              <div class="library" classList={{ 'with-mini': song() !== null }}>
+                <YouTubeLinks onPick={setPicking} onClose={backToSongs} />
+                <Turns controls={link} />
+              </div>
+            </Match>
+            <Match when={view() === 'settings'}>
+              <Settings link={link} library={library} onClose={backToSongs} />
+            </Match>
+          </Switch>
           <Show when={song()}>
             {(current) => <MiniPlayer link={link} song={current()} onOpen={() => setPlayerOpen(true)} />}
           </Show>

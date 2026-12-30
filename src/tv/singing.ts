@@ -5,21 +5,21 @@ import {
   createJudge, isPowered, newPerformance, restorePerformance, savePerformance, usePower,
   type Judge, type Performance, type SavedPerformance,
 } from '../game/scoring';
-import type { Singer } from '../shared/protocol';
+import { MAX_SINGERS, type Singer } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import { createSongClock } from './songClock';
 
 /** Guess for phones not measured yet: TV speaker plus microphone. */
 const TYPICAL_DELAY_MS = 180;
-/** One per singer, up to MAX_SINGERS. */
-const COLORS = ['#ff5d73', '#43d3ff', '#ffd23f', '#6fe37c'];
+/** One per person, in order of arrival. No white or yellow: those are the notes and the power. */
+export const COLORS = ['#ff5d73', '#43d3ff', '#6fe37c', '#a98bff', '#ff8a2b', '#ff9fe5', '#4f7dff', '#1fc7a6'];
 
 type SingerView = Omit<Singer, 'name'> & { phoneId: string };
 export type SavedSinger = { phoneId: string; color: string; performance: SavedPerformance };
 export type VideoTime = { time: number; advancing: boolean };
 
 /** Everything the TV knows about the singers: their voices, delays and scores. */
-export function createSinging(videoTime: () => VideoTime | undefined) {
+export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (phoneId: string) => string) {
   const clock = createSongClock();
   const delays: Record<string, number> = JSON.parse(localStorage.getItem(STORAGE_KEYS.microphoneDelays) ?? '{}');
   const microphones = new Set<string>();
@@ -41,14 +41,16 @@ export function createSinging(videoTime: () => VideoTime | undefined) {
   };
   /** Everyone who has sung this song, even if their phone is gone. */
   const everyone = () => [...colors].map(([phoneId, color]) => ({ phoneId, color, performance: performanceOf(phoneId) }));
-  /** Who is singing now: microphone open, invited to this turn and with a color available. */
+  /** Who is singing now: microphone open, invited to this turn and among the first MAX_SINGERS. */
   const active = () => {
     if (final) return final;
     const singers = [];
     for (const phoneId of microphones) {
       if (invited.length && !invited.includes(phoneId)) continue;
-      const color = colors.get(phoneId) ?? COLORS.find((candidate) => ![...colors.values()].includes(candidate));
-      if (!color) continue;
+      if (!colors.has(phoneId) && colors.size >= MAX_SINGERS) continue;
+      // Colors repeat in a big room, but never within a song
+      const taken = [...colors.values()];
+      const color = colors.get(phoneId) ?? [colorOf(phoneId), ...COLORS].find((candidate) => !taken.includes(candidate))!;
       colors.set(phoneId, color);
       singers.push({ phoneId, color, performance: performanceOf(phoneId) });
     }
@@ -89,7 +91,7 @@ export function createSinging(videoTime: () => VideoTime | undefined) {
     openMicrophone: (phoneId: string) => void microphones.add(phoneId),
     closeMicrophone(phoneId: string) {
       microphones.delete(phoneId);
-      // Anyone who never scored frees their color and stays out of the results
+      // Anyone who never scored frees their place and stays out of the results
       if (!performances.get(phoneId)?.score) colors.delete(phoneId);
     },
 

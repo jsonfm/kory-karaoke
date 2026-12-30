@@ -41,7 +41,8 @@ export type HostMessage =
 
 export type PhoneMessage =
   | HostMessage
-  | { type: 'hello'; phoneId: string; name: string }
+  /** `pin` is only needed the first time. */
+  | { type: 'hello'; phoneId: string; name: string; pin?: string }
   | { type: 'power' }
   /** Index into REACTIONS, so nobody can put free text on the screen. */
   | { type: 'reaction'; index: number }
@@ -115,12 +116,13 @@ export const initialTvState = (): TvState => ({
 });
 
 /** `id` is a number for this session, not the phone's id: whoever knows that one can control the karaoke. */
-export type Person = { id: number; name: string; isHost: boolean };
+export type Person = { id: number; name: string; color: string; isHost: boolean };
 
-/** What one phone knows about the TV. `me`, `award` and `canSing` are about that phone. */
+/** What one phone knows about the TV. `color`, `me`, `award` and `canSing` are about that phone. */
 export type PhoneView = {
   isHost: boolean;
   people: Person[];
+  color: string;
   me: Singer | null;
   award: Award | null;
   canSing: boolean;
@@ -130,9 +132,14 @@ export type PhoneView = {
 /** What the queue and the settings need. The host's phone and the TV itself both provide it. */
 export type HostControls = { tv: Pick<PhoneView, 'isHost' | 'state'>; send(message: HostMessage): void };
 
+/** `origin` is the address the TV page was opened from. It tells a published TV from one in development, but the TV itself reports it, so it proves nothing. */
+export type TvInfo = { name: string; origin: string };
+
 export type TvMessage =
   | ({ type: 'state' } & PhoneView)
   | { type: 'pong'; sentAt: number; tvTime: number }
   /** The imported songs that the TV holds, without their text. Only for the host. */
   | { type: 'songs'; songs: Song[] }
+  /** The answer to a phone that has not given the right PIN yet. */
+  | { type: 'locked'; tv: TvInfo; wrongPin: boolean }
   | { type: 'ended' };

@@ -26,11 +26,12 @@ export const loadCatalog = (): Promise<Song[]> => fetch('songs/index.json').then
 export const smallCover = (song: Song) => `https://i.ytimg.com/vi/${song.youtube_cover_id}/mqdefault.jpg`;
 export const largeCover = (song: Song) => `https://i.ytimg.com/vi/${song.youtube_cover_id}/maxresdefault.jpg`;
 
-/** Song outside the catalog: YouTube provides the title once the video starts. */
-export const songFromVideo = (video: string): Song => ({
-  id: '',
-  title: 'Video de YouTube',
-  artist: '',
-  youtube_video_id: video,
-  youtube_cover_id: video,
-});
+/** Song outside the catalog. If YouTube does not give the title now, it does once the video starts. */
+export async function songFromVideo(video: string): Promise<Song> {
+  const response = await fetch(`https://www.youtube.com/oembed?format=json&url=https://youtu.be/${video}`).catch(() => null);
+  if (response && [400, 401, 403, 404].includes(response.status)) {
+    throw new Error('Ese video no existe o su dueño no permite usarlo fuera de YouTube.');
+  }
+  const { title, author_name } = response?.ok ? await response.json() : { title: 'Video de YouTube', author_name: '' };
+  return { id: '', title, artist: author_name, youtube_video_id: video, youtube_cover_id: video };
+}

@@ -1,4 +1,5 @@
 import { storedId } from '../shared/ids';
+import { funnyName } from '../shared/names';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 
 /**
@@ -14,12 +15,5 @@ export function phoneId() {
   return id;
 }
 
-function deviceName() {
-  const device = navigator.userAgent.match(/iPhone|iPad|Android/)?.[0];
-  if (device) return device;
-  // iPads identify themselves as Macs
-  return navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1 ? 'iPad' : 'Computadora';
-}
-
-export const phoneName = () => localStorage.getItem(STORAGE_KEYS.phoneName) || deviceName();
+export const phoneName = () => localStorage.getItem(STORAGE_KEYS.phoneName) || funnyName(phoneId());
 export const savePhoneName = (name: string) => localStorage.setItem(STORAGE_KEYS.phoneName, name.trim());

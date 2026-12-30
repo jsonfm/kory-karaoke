@@ -28,7 +28,7 @@ export function EndSession(props: { onEnd(): void }) {
       <Confirm
         label="Cerrar la sesión"
         question="¿Cerrar la sesión para todos?"
-        detail="Se desconectan todos los teléfonos y la TV muestra un código nuevo."
+        detail="Se desconectan todos los teléfonos y la TV muestra un PIN nuevo."
         action="Cerrar para todos"
         onConfirm={props.onEnd}
       />

@@ -2,20 +2,25 @@ import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 import { parseChart, type Chart } from '../game/chart';
 import { openRoom, type ConnectedPhone, type Room, type RoomStatus } from '../shared/connection';
+import { announceTv } from '../shared/discovery';
 import type { Library } from '../shared/createLibrary';
 import { ROOM_CODE_LENGTH, storedId } from '../shared/ids';
 import { isImported } from '../shared/library';
+import { deviceModel, deviceName } from '../shared/names';
 import { initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import type { Effects } from './effects';
+import { createPairing } from './pairing';
 import { createReactions } from './Reactions';
 import { readGame, saveGame, type QueuedTurn, type SavedTurn } from './savedGame';
-import { createSinging } from './singing';
+import { COLORS, createSinging } from './singing';
 import { createVideoPlayer, type VideoPlayer } from './youtube';
 
 const TICK_MS = 1000;
 const JOIN_NOTICE_MS = 6000;
 const CALIBRATION_NOTICE_MS = 7000;
+const NEEDS_PRESS = 'Pulsa OK una vez en el control de la TV. Su navegador lo pide para activar el sonido.';
+const STALLED = 'El video tarda en cargar. Revisa el internet de la TV.';
 
 function browserName() {
   const match = navigator.userAgent.match(/(?:Chrome|Firefox|Version)\/[\d.]+/);
@@ -23,11 +28,29 @@ function browserName() {
   return [match?.[0] ?? navigator.userAgent, tv?.[0]].filter(Boolean).join(', ');
 }
 
+/** Some TVs, and browsers that already know the site, allow sound without a press. */
+function onSoundAllowed(callback: () => void) {
+  if (!('AudioContext' in window)) return;
+  const context = new AudioContext();
+  context.onstatechange = () => {
+    if (context.state !== 'running') return;
+    context.onstatechange = null;
+    context.close();
+    callback();
+  };
+}
+
 const readRoomCode = () => storedId(STORAGE_KEYS.roomCode, ROOM_CODE_LENGTH);
 
 /** The karaoke itself: the room, the current song, the queue and the scores. The TV owns all of it, and phones only send requests. */
 export function createSession(library: Library) {
   const [roomId, setRoomId] = createSignal(readRoomCode());
+  const pairing = createPairing();
+  const [savedTvName, setSavedTvName] = createSignal(localStorage.getItem(STORAGE_KEYS.tvName));
+  const [model, setModel] = createSignal('');
+  deviceModel().then(setModel);
+  const tvName = () => savedTvName() || deviceName(navigator.userAgent, model(), roomId());
+  const tvInfo = () => ({ name: tvName(), origin: location.origin });
   const [status, setStatus] = createSignal<RoomStatus>('connecting');
   const [phones, setPhones] = createSignal<ConnectedPhone[]>([]);
   const [justJoined, setJustJoined] = createSignal<string[]>([]);
@@ -52,17 +75,19 @@ export function createSession(library: Library) {
   let current: NewTurn | undefined;
   let queue: QueuedTurn[] = [];
   let nextTurnId = 0;
-  const voices = createSinging(() => player?.videoTime());
 
   /** Phones that have joined this session. The position is the number the others know them by. */
   const members: string[] = [];
+  const colorOf = (phoneId: string) => COLORS[members.indexOf(phoneId) % COLORS.length];
+  const voices = createSinging(() => player?.videoTime(), colorOf);
   /** Includes people who already left, for the results. */
   const names = new Map<string, string>();
   const namesOf = (singers: number[]) => singers.map((id) => names.get(members[id]) ?? '');
 
-  const { reactions, react } = createReactions((phoneId) => names.get(phoneId) ?? '');
+  const { reactions, react } = createReactions((phoneId) => names.get(phoneId) ?? '', colorOf);
 
-  const people = (): Person[] => phones().map(({ id, name }) => ({ id: members.indexOf(id), name, isHost: id === host() }));
+  const people = (): Person[] =>
+    phones().map(({ id, name }) => ({ id: members.indexOf(id), name, color: colorOf(id), isHost: id === host() }));
 
   const broadcast = () => {
     const singerIds = voices.views().map((singer) => singer.phoneId);
@@ -72,6 +97,7 @@ export function createSession(library: Library) {
         type: 'state',
         isHost: id === host(),
         people: people(),
+        color: colorOf(id),
         me: state.singers[position] ?? null,
         award: state.awards[position] ?? null,
         canSing: !current?.singers.length || current.singers.includes(members.indexOf(id)),
@@ -246,7 +272,11 @@ export function createSession(library: Library) {
   };
 
   const connect = () => {
-    room = openRoom(roomId(), { onStatus: setStatus, onMessage: handleMessage, onPhones: updatePhones });
+    room = openRoom(
+      roomId(),
+      { onStatus: setStatus, onMessage: handleMessage, onPhones: updatePhones, isPaired: pairing.isPaired, pair: pairing.pair },
+      tvInfo,
+    );
   };
 
   // Without reloading the page: the browser would ask for another press to allow sound
@@ -262,6 +292,7 @@ export function createSession(library: Library) {
     setHost(null);
     localStorage.removeItem(STORAGE_KEYS.roomCode);
     setRoomId(readRoomCode());
+    pairing.reset();
     connect();
   };
 
@@ -348,6 +379,7 @@ export function createSession(library: Library) {
     setState('diagnostics', 'gpu', effects.gpu);
     restore();
     connect();
+    onCleanup(announceTv(() => ({ roomId: roomId(), ...tvInfo() })));
     const ticker = setInterval(() => {
       setState('diagnostics', effects.takeStats());
       refresh();
@@ -358,12 +390,20 @@ export function createSession(library: Library) {
       room?.close();
     });
 
+    onSoundAllowed(() => setSoundReady(true));
+
+    const showError = (message: string) => {
+      setVideoVisible(false);
+      setState('error', message);
+      refresh();
+    };
     createVideoPlayer(videoElement, {
-      onError(message) {
-        setVideoVisible(false);
-        setState('error', message);
-        refresh();
+      onError: showError,
+      onBlocked() {
+        setSoundReady(false);
+        showError(NEEDS_PRESS);
       },
+      onStalled: () => showError(soundReady() ? STALLED : NEEDS_PRESS),
       onPlaying(video) {
         setSoundReady(true);
         setVideoVisible(true);
@@ -385,9 +425,17 @@ export function createSession(library: Library) {
   return {
     state,
     roomId,
+    tvName,
+    /** An empty name brings back the one of the device. */
+    renameTv(name: string) {
+      localStorage.setItem(STORAGE_KEYS.tvName, name.trim());
+      setSavedTvName(name.trim());
+    },
+    pin: pairing.pin,
     status,
     phones,
     people,
+    colorOf,
     justJoined,
     host,
     chart,

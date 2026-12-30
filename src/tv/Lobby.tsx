@@ -54,30 +54,32 @@ export function RoomQr(props: { roomId: string }) {
 }
 
 function Welcome(props: { session: Session }) {
-  const { state, roomId, status, phones, host, soundReady } = props.session;
+  const { state, roomId, tvName, pin, status, phones, host, soundReady } = props.session;
   const message = () => {
     if (status() === 'unsupported') return 'Este navegador no puede conectarse con teléfonos. Prueba con otro.';
     if (status() === 'connecting') return 'Preparando la sala…';
-    if (phones().length === 0 && state.turns.length) return 'Pulsa OK para empezar. Quien entre con su teléfono canta con puntaje.';
+    if (phones().length === 0 && state.turns.length && soundReady()) return 'Pulsa OK para empezar. Quien entre con su teléfono canta con puntaje.';
     if (phones().length === 0) return 'Usa la cámara de tu teléfono. Quien entra primero controla el karaoke.';
     if (!phones().some((phone) => phone.id === host())) return 'Falta quien controla el karaoke. Elige a otra persona en la lista.';
-    if (state.turns.length) return 'Todo listo. Pulsa OK para empezar el siguiente turno.';
+    if (state.turns.length) return 'Todo listo. Empieza el siguiente turno desde el teléfono.';
     return phones().length === 1
       ? 'Un teléfono conectado. Elige la primera canción.'
       : `${phones().length} teléfonos conectados. Elijan la primera canción.`;
   };
   return (
     <section class="tv-hero">
-      <p class="tv-brand">Kory Karaoke</p>
+      <p class="tv-brand">
+        Kory Karaoke en <strong class="tv-name">{tvName()}</strong>
+      </p>
       <RoomQr roomId={roomId()} />
       <h1>Escanea y entra</h1>
       <p role="status">{message()}</p>
-      <p class="tv-code">
-        O abre {phoneUrl().replace(/\/$/, '')} y usa el código <strong>{roomId().toUpperCase()}</strong>
+      <p class="tv-pin">
+        PIN <strong>{pin()}</strong>
       </p>
-      <Show when={!soundReady()}>
-        <p class="tv-sound">Pulsa OK una vez para activar el sonido</p>
-      </Show>
+      <p class="tv-code">
+        O abre {phoneUrl().replace(/\/$/, '')} y elige <strong class="tv-name">{tvName()}</strong>
+      </p>
     </section>
   );
 }
@@ -110,7 +112,7 @@ function NextTurns(props: { session: Session }) {
 }
 
 export function People(props: { session: Session }) {
-  const { phones, host, giveControl } = props.session;
+  const { phones, host, colorOf, giveControl } = props.session;
   return (
     <Show when={phones().length > 0}>
       <section class="tv-people">
@@ -121,7 +123,7 @@ export function People(props: { session: Session }) {
         <ul>
           <For each={phones()}>
             {(phone) => (
-              <li>
+              <li class="tinted" style={{ '--color': colorOf(phone.id) }}>
                 <Show when={phone.id === host()} fallback={<button onClick={() => giveControl(phone.id)}>{phone.name}</button>}>
                   {phone.name}
                   <span>Controla el karaoke</span>
@@ -144,6 +146,10 @@ export default function Lobby(props: { session: Session; songs: Song[]; onOpenCa
       <NextTurns session={props.session} />
       <People session={props.session} />
       <div class="tv-controls">
+        {/* Browsers only allow sound after a press on this screen, and the phone cannot do it */}
+        <Show when={!props.session.soundReady()}>
+          <p class="tv-sound">Pulsa OK para activar el sonido</p>
+        </Show>
         <button
           class="tv-open-catalog"
           onClick={(event) => {

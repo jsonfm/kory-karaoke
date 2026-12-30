@@ -3,7 +3,7 @@ import Icon from '../shared/Icon';
 import Kory from './Kory';
 import type { TvLink } from './tvLink';
 
-const colorOf = (link: TvLink) => link.tv.me?.color ?? '#fff';
+const colorOf = (link: TvLink) => link.tv.me?.color ?? link.tv.color;
 
 /** The way into the singing screen, where the microphone is turned off. Without a song, it only turns the microphone on and off. */
 export default function MicrophoneButton(props: { link: TvLink; onSing(): void }) {

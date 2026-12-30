@@ -2,7 +2,7 @@ import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 import type { Song } from '../game/songs';
 import { joinRoom } from '../shared/connection';
-import { initialTvState, type PhoneMessage, type PhoneView, type TvState } from '../shared/protocol';
+import { initialTvState, type PhoneMessage, type PhoneView, type TvInfo, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import { phoneId, phoneName, savePhoneName } from './identity';
 import { createMicrophone } from './microphone';
@@ -15,10 +15,14 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
   const [connected, setConnected] = createSignal(false);
   const [joined, setJoined] = createSignal(false);
   const [ended, setEnded] = createSignal(false);
+  const [locked, setLocked] = createSignal(false);
+  const [tvInfo, setTvInfo] = createSignal<TvInfo>();
+  const [pinCheck, setPinCheck] = createSignal<'idle' | 'checking' | 'wrong'>('idle');
   const [roundTrip, setRoundTrip] = createSignal<number | null>(null);
   const [tv, setTv] = createStore<PhoneView>({
     isHost: false,
     people: [],
+    color: '#fff',
     me: null,
     award: null,
     canSing: true,
@@ -32,7 +36,7 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
     onConnected(isConnected) {
       setConnected(isConnected);
       if (!isConnected) return setSongs(null);
-      localStorage.setItem(STORAGE_KEYS.lastRoom, roomId);
+      setPinCheck('idle');
       // If the TV was reloaded, its clock started from zero
       clocks = [];
       ping();
@@ -42,6 +46,10 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
       switch (message.type) {
         case 'ended':
           return leave();
+        case 'locked':
+          setTvInfo(message.tv);
+          if (message.wrongPin) setPinCheck('wrong');
+          return setLocked(true);
         case 'songs':
           return setSongs(message.songs);
         case 'pong': {
@@ -52,9 +60,13 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
         }
         case 'state': {
           const { type, ...view } = message;
-          if (!joined()) onJoined(view.state);
+          if (!joined()) {
+            localStorage.setItem(STORAGE_KEYS.lastRoom, roomId);
+            onJoined(view.state);
+          }
           setTv(reconcile(view));
           setJoined(true);
+          setLocked(false);
         }
       }
     },
@@ -92,7 +104,19 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
     microphone,
     roundTrip,
     send,
-    status: () => (ended() ? 'ended' : connected() && joined() ? 'connected' : 'searching'),
+    status: () => {
+      if (ended()) return 'ended';
+      if (!connected()) return 'searching';
+      if (locked()) return 'locked';
+      return joined() ? 'connected' : 'searching';
+    },
+    tvInfo,
+    pinCheck,
+    pair(name: string, pin: string) {
+      savePhoneName(name);
+      setPinCheck('checking');
+      send({ type: 'hello', phoneId: id, name: phoneName(), pin });
+    },
     /** This phone's singer while their song is playing. */
     performer: () => (tv.state.hasChart && tv.state.playing ? tv.me : null),
     rename(name: string) {

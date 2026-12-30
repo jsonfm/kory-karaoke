@@ -1,8 +1,7 @@
 import { For, Show, createSignal } from 'solid-js';
+import { NAME_LENGTH } from '../shared/ids';
 import { phoneName } from './identity';
 import type { TvLink } from './tvLink';
-
-const NAME_LENGTH = 20;
 
 /** Who is in the room, passing control, and this phone's name. */
 export default function People(props: { link: TvLink; onHandOver?(): void }) {
@@ -33,9 +32,10 @@ export default function People(props: { link: TvLink; onHandOver?(): void }) {
         <For each={tv.people}>
           {(person) => (
             <li>
-              <Show when={tv.isHost && !person.isHost} fallback={person.name}>
+              <Show when={tv.isHost && !person.isHost} fallback={<div class="tinted" style={{ '--color': person.color }}>{person.name}</div>}>
                 <button
-                  class="person"
+                  class="person tinted"
+                  style={{ '--color': person.color }}
                   aria-expanded={chosen() === person.id}
                   onClick={() => setChosen(chosen() === person.id ? null : person.id)}
                 >
@@ -53,7 +53,7 @@ export default function People(props: { link: TvLink; onHandOver?(): void }) {
         </For>
       </ul>
       <form onSubmit={rename}>
-        <label for="phone-name">Tu nombre</label>
+        <label for="phone-name" class="tinted" style={{ '--color': tv.color }}>Tu nombre</label>
         <div class="link-row">
           <input id="phone-name" ref={nameInput} value={phoneName()} maxlength={NAME_LENGTH} autocomplete="given-name" />
           <button type="submit">Guardar</button>

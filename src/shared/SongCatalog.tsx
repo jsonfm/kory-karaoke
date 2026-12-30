@@ -1,12 +1,13 @@
-import { For, Show, createMemo, createSignal, type JSX } from 'solid-js';
+import { For, Show, createEffect, createMemo, on, type JSX } from 'solid-js';
 import type { SetStoreFunction } from 'solid-js/store';
-import { parseVideoId, songFromVideo, type Song } from '../game/songs';
+import type { Song } from '../game/songs';
 import Artwork from './Artwork';
 import type { Library } from './createLibrary';
 import Icon from './Icon';
 import { filterSongs, isImported, NO_FILTER, type SongFilter } from './library';
 
 const artistsOf = (songs: Song[]) => [...new Set(songs.map((song) => song.artist))];
+const letterOf = (artist: string) => artist.normalize('NFD').toUpperCase().match(/^\p{L}/u)?.[0] ?? '#';
 
 /** Songs with notes stand out with the bars that the big screen draws for them. */
 function Scoring(props: { song: Song }) {
@@ -18,7 +19,7 @@ function Scoring(props: { song: Song }) {
 }
 
 function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStoreFunction<SongFilter> }) {
-  const artists = () => artistsOf(props.songs).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  const artists = () => artistsOf(props.songs).filter(Boolean);
   return (
     <>
       <div class="search">
@@ -62,12 +63,21 @@ function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStore
   );
 }
 
+function Letters(props: { songs: Song[]; onJump(letter: string): void }) {
+  const letters = () => [...new Set(artistsOf(props.songs).map(letterOf))];
+  return (
+    <nav class="letters" aria-label="Ir a los artistas con la letra">
+      <For each={letters()}>{(letter) => <button onClick={() => props.onJump(letter)}>{letter}</button>}</For>
+    </nav>
+  );
+}
+
 function Shelves(props: { songs: Song[]; onPick(song: Song): void }) {
   return (
     <div class="shelves">
       <For each={artistsOf(props.songs)}>
         {(artist) => (
-          <section>
+          <section data-letter={letterOf(artist)}>
             <h2>{artist}</h2>
             <div class="shelf">
               <For each={props.songs.filter((song) => song.artist === artist)}>
@@ -87,7 +97,7 @@ function Shelves(props: { songs: Song[]; onPick(song: Song): void }) {
   );
 }
 
-function SearchResults(props: { songs: Song[]; onPick(song: Song): void; onClear(): void }) {
+function SearchResults(props: { songs: Song[]; onPick(song: Song): void; onAddLink(): void; onClear(): void }) {
   return (
     <>
       <p class="result-count" role="status">
@@ -109,67 +119,71 @@ function SearchResults(props: { songs: Song[]; onPick(song: Song): void; onClear
         </For>
       </ul>
       <Show when={!props.songs.length}>
-        <p class="no-results">Ninguna canción coincide. Prueba con otra palabra o pega un enlace de YouTube.</p>
+        <p class="no-results">Ninguna canción coincide. Prueba con otra palabra o agrégala de YouTube.</p>
+        <button class="add-link" onClick={props.onAddLink}>
+          <Icon name="plus" />
+          Agregar de YouTube
+        </button>
       </Show>
       <button class="clear-filters" onClick={props.onClear}>Ver todas</button>
     </>
   );
 }
 
-function YouTubeLinkForm(props: { onPick(song: Song): void }) {
-  const [link, setLink] = createSignal('');
-  const [invalid, setInvalid] = createSignal(false);
-  const submit = (event: SubmitEvent) => {
-    event.preventDefault();
-    const video = parseVideoId(link());
-    setInvalid(!video);
-    if (!video) return;
-    setLink('');
-    props.onPick(songFromVideo(video));
-  };
-  return (
-    <form onSubmit={submit}>
-      <label for="video-link">¿Buscas otra?</label>
-      <div class="link-row">
-        <input
-          id="video-link"
-          placeholder="Pega un enlace de YouTube"
-          value={link()}
-          onInput={(event) => setLink(event.currentTarget.value)}
-          autocomplete="off"
-        />
-        <button type="submit">Elegir</button>
-      </div>
-      <Show when={invalid()}>
-        <p class="phone-error" role="alert">Ese enlace no parece de un video de YouTube.</p>
-      </Show>
-    </form>
-  );
-}
-
 /** Search, filters and every song. `children` go above the songs, and hide while searching. */
-export default function SongCatalog(props: { library: Library; error: string | null; onPick(song: Song): void; children?: JSX.Element }) {
+export default function SongCatalog(props: {
+  library: Library;
+  error: string | null;
+  onPick(song: Song): void;
+  onAddLink(): void;
+  children?: JSX.Element;
+}) {
   const { songs, filter, setFilter } = props.library;
   const filtering = () => filter.query.trim() !== '' || filter.artist !== '' || filter.scored || filter.imported;
   const results = createMemo(() => filterSongs(songs(), filter));
+  let bar!: HTMLDivElement;
+  let list!: HTMLDivElement;
+  const showBelowBar = (element: HTMLElement) => {
+    element.style.scrollMarginTop = `${bar.offsetHeight + 16}px`;
+    element.scrollIntoView();
+  };
+  // The bar stays in view, so a search can start far down the list, where the new results would be out of sight
+  createEffect(
+    on(
+      () => [filter.query, filter.artist, filter.scored, filter.imported],
+      () => list.getBoundingClientRect().top < bar.getBoundingClientRect().bottom && showBelowBar(list),
+      { defer: true },
+    ),
+  );
   return (
     <>
-      <Filters songs={songs()} filter={filter} setFilter={setFilter} />
+      <div class="search-bar" ref={bar}>
+        <Filters songs={songs()} filter={filter} setFilter={setFilter} />
+        <Show when={!filtering()}>
+          <Letters songs={songs()} onJump={(letter) => showBelowBar(list.querySelector<HTMLElement>(`[data-letter="${letter}"]`)!)} />
+        </Show>
+      </div>
       <Show when={props.error}>
         <p class="phone-error" role="alert">{props.error}</p>
       </Show>
-      <Show
-        when={filtering()}
-        fallback={
-          <>
-            {props.children}
-            <Shelves songs={songs()} onPick={props.onPick} />
-          </>
-        }
-      >
-        <SearchResults songs={results()} onPick={props.onPick} onClear={() => setFilter(NO_FILTER)} />
-      </Show>
-      <YouTubeLinkForm onPick={props.onPick} />
+      <div class="song-list" ref={list}>
+        <Show
+          when={filtering()}
+          fallback={
+            <>
+              {props.children}
+              <Shelves songs={songs()} onPick={props.onPick} />
+            </>
+          }
+        >
+          <SearchResults
+            songs={results()}
+            onPick={props.onPick}
+            onAddLink={props.onAddLink}
+            onClear={() => setFilter(NO_FILTER)}
+          />
+        </Show>
+      </div>
     </>
   );
 }

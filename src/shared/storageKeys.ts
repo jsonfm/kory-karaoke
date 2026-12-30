@@ -1,6 +1,9 @@
 /** localStorage keys. The values stay in Spanish: renaming them would lose the data already saved on phones and TVs. */
 export const STORAGE_KEYS = {
   roomCode: 'karaoke.codigo',
+  pin: 'karaoke.pin',
+  tvName: 'karaoke.nombre-tv',
+  pairedPhones: 'karaoke.emparejados',
   host: 'karaoke.anfitrion',
   microphoneDelays: 'karaoke.retrasos',
   phoneId: 'karaoke.telefono',

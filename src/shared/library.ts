@@ -110,6 +110,10 @@ export function withImported(catalog: Song[], imported: Song[]): Song[] {
   ];
 }
 
+/** Artists from A to Z, and the songs of each one too. */
+export const sortSongs = (songs: Song[]) =>
+  [...songs].sort((a, b) => a.artist.localeCompare(b.artist, 'es') || a.title.localeCompare(b.title, 'es'));
+
 export const isImported = (song: Song) => song.chart === IMPORTED;
 
 export type SongFilter = { query: string; artist: string; scored: boolean; imported: boolean };

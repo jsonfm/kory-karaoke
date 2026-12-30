@@ -13,6 +13,7 @@ export default function SongBrowser(props: {
   error: string | null;
   onSing(): void;
   onPick(song: Song): void;
+  onAddLink(): void;
   onOpenSettings(): void;
 }) {
   return (
@@ -26,9 +27,13 @@ export default function SongBrowser(props: {
       </header>
       <p class="role">Tú controlas el karaoke</p>
 
-      <SongCatalog library={props.library} error={props.error} onPick={props.onPick}>
+      <SongCatalog library={props.library} error={props.error} onPick={props.onPick} onAddLink={props.onAddLink}>
         <MicrophoneButton link={props.link} onSing={props.onSing} />
         <Turns controls={props.link} />
+        <button class="add-link" onClick={props.onAddLink}>
+          <Icon name="plus" />
+          Agregar de YouTube
+        </button>
       </SongCatalog>
     </div>
   );

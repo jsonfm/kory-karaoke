@@ -1,5 +1,5 @@
 import Peer, { type DataConnection } from 'peerjs';
-import type { PhoneMessage, TvMessage } from './protocol';
+import type { PhoneMessage, TvInfo, TvMessage } from './protocol';
 
 const RETRY_MS = 3000;
 const SILENCE_MS = 8000;
@@ -25,7 +25,10 @@ export function openRoom(
     onStatus(status: RoomStatus): void;
     onMessage(phoneId: string, message: PhoneMessage): void;
     onPhones(phones: ConnectedPhone[]): void;
+    isPaired(phoneId: string): boolean;
+    pair(phoneId: string, pin: string): Promise<boolean>;
   },
+  tv: () => TvInfo,
 ): Room {
   const phones = new Map<string, { connection: DataConnection; name: string }>();
   let peer: Peer | undefined;
@@ -73,16 +76,25 @@ export function openRoom(
         clearInterval(watchdog);
         connection.close();
       }, 1000);
-      connection.on('data', (data) => {
+      // Pings get this answer too, so the phone knows the TV is there while someone types the PIN
+      const lock = (wrongPin: boolean) => connection.send({ type: 'locked', tv: tv(), wrongPin } satisfies TvMessage);
+      connection.on('data', async (data) => {
         if (closed) return;
         lastHeard = Date.now();
         const message = data as PhoneMessage;
         if (message.type === 'hello') {
+          if (!handlers.isPaired(message.phoneId)) {
+            if (message.pin === undefined) return lock(false);
+            const right = await handlers.pair(message.phoneId, message.pin);
+            if (closed || !connection.open) return;
+            if (!right) return lock(true);
+          }
           phoneId = message.phoneId;
           phones.set(phoneId, { connection, name: message.name });
           reportPhones();
         }
-        if (phoneId) handlers.onMessage(phoneId, message);
+        if (!phoneId) return lock(false);
+        handlers.onMessage(phoneId, message);
       });
       connection.on('close', () => {
         clearInterval(watchdog);

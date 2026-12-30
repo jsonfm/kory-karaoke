@@ -1,14 +1,14 @@
 import { createMemo, createResource, createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { loadCatalog, type Song } from '../game/songs';
-import { clearImported, importCharts, isImported, mergeSongs, NO_FILTER, savedSongs, saveSongs, withImported } from './library';
+import { clearImported, importCharts, isImported, mergeSongs, NO_FILTER, savedSongs, saveSongs, sortSongs, withImported } from './library';
 import type { ImportedSong } from './protocol';
 
 /** The songs this device can pick, and how they are filtered. `shared` are the imported songs of the TV, when this is a phone. */
 export function createLibrary(shared: () => Song[] | null = () => null) {
   const [published] = createResource(loadCatalog, { initialValue: [] });
   const [own, setOwn] = createSignal(savedSongs());
-  const songs = createMemo(() => withImported(published(), shared() ?? own().map(({ song }) => song)));
+  const songs = createMemo(() => sortSongs(withImported(published(), shared() ?? own().map(({ song }) => song))));
   const [filter, setFilter] = createStore({ ...NO_FILTER });
 
   return {

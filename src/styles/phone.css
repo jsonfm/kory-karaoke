@@ -1,4 +1,6 @@
 .phone { position: relative; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
+/* With `hidden`, the search bar does not stick */
+@supports (overflow: clip) { .phone { overflow-x: clip; } }
 .phone .backdrop { position: fixed; height: 100vh; height: 100lvh; }
 .phone h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; }
 .phone h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.015em; }
@@ -7,11 +9,18 @@
 .phone-message { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 32px 28px; }
 .phone-message .artwork { width: min(100%, 44vh); margin-bottom: 32px; border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4); }
 .phone-message p { margin-top: 10px; font-size: 18px; color: var(--soft); }
+.phone-message .phone-error { color: var(--ink); }
 
 .phone-link { align-self: flex-start; margin-top: 24px; padding: 12px 0; font-size: 17px; font-weight: 600; color: inherit; }
-.link-row.join-row { margin-top: 24px; }
 .join-back { margin-bottom: 40px; padding: 16px 24px; border-radius: 28px; font-size: 18px; font-weight: 700; text-align: center; text-decoration: none; color: var(--ink); background: #fff; }
-.join-row input { font-size: 22px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.tv-list li { margin-top: 12px; }
+.tv-list li:first-child { margin-top: 24px; }
+.tv-list a { display: block; padding: 22px 24px; border-radius: 22px; font-size: 22px; font-weight: 700; text-decoration: none; color: inherit; background: var(--glass); }
+.tv-list span { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; color: var(--soft); }
+.enter-pin label { margin: 28px 0 10px; font-size: 17px; font-weight: 700; }
+.enter-pin input { height: 56px; padding: 0 20px; border-radius: 28px; font-size: 20px; font-weight: 600; background: var(--glass); }
+.enter-pin .pin { height: 76px; border-radius: 38px; font-size: 36px; font-weight: 800; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+.enter-pin .solid-button { margin-top: 28px; }
 
 .people li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 17px; font-weight: 600; }
 .people li span { font-weight: 500; color: var(--soft); }
@@ -121,15 +130,25 @@
 .lyrics-shift button { width: 44px; height: 44px; border-radius: 50%; font-size: 22px; font-weight: 700; background: none; }
 
 .library-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.library-header button, .filters button, .filters select, .clear-filters { height: 44px; padding: 0 16px; border-radius: 22px; font-size: 15px; font-weight: 600; background: var(--glass); }
-.library-header button { display: flex; align-items: center; gap: 8px; }
-.library-header .icon { font-size: 20px; }
-.search { position: relative; margin-top: 18px; }
-.search > .icon { position: absolute; top: 15px; left: 18px; font-size: 22px; color: var(--soft); pointer-events: none; }
+.library-header button, .filters button, .filters select, .clear-filters, .add-link { height: 44px; padding: 0 16px; border-radius: 22px; font-size: 15px; font-weight: 600; background: var(--glass); }
+.library-header button, .add-link { display: flex; align-items: center; gap: 8px; }
+.library-header .icon, .add-link .icon { font-size: 20px; }
+.add-link { margin-top: 16px; }
+/* Songs scroll behind the bar, so each part needs its own dark background */
+.search-bar { --glass: rgba(48, 36, 40, 0.82); position: -webkit-sticky; position: sticky; top: calc(10px + env(safe-area-inset-top)); z-index: 1; margin-top: 18px; }
+.phone .search input, .phone .filters > * { -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+/* Keeps what the keyboard reaches out of the bar */
+.card, .results button { scroll-margin-top: 200px; }
+/* Only the big screen has room for them */
+.letters { display: none; }
+.search { position: relative; }
+.search > .icon { position: absolute; z-index: 1; top: 15px; left: 18px; font-size: 22px; color: var(--soft); pointer-events: none; }
 .search input { width: 100%; height: 52px; padding: 0 52px; border-radius: 26px; font-size: 16px; background: var(--glass); }
 .search input::placeholder { color: var(--soft); opacity: 1; }
 .search button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 18px; background: none; }
-.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.filters { display: flex; gap: 8px; margin: 10px -20px 0; padding: 0 20px; overflow-x: auto; scrollbar-width: none; }
+.filters::-webkit-scrollbar { display: none; }
+.filters > * { flex: none; }
 .filters select { -webkit-appearance: none; appearance: none; max-width: 100%; padding-right: 38px; text-overflow: ellipsis; cursor: pointer; background: var(--glass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 6.5 7-6.5'/%3E%3C/svg%3E") right 14px center / 16px no-repeat; }
 .filters option { color: var(--ink); background: #fff; }
 .filters button[aria-pressed='true'], .filters select.active { color: var(--ink); background-color: #fff; }
@@ -146,7 +165,7 @@
 .settings-back { display: flex; align-items: center; gap: 6px; height: 44px; margin: -8px 0 8px -6px; padding: 0 12px 0 0; font-size: 17px; font-weight: 600; background: none; }
 .settings-back .icon { font-size: 22px; }
 .settings section { margin-top: 36px; }
-.settings section > p:not(.phone-error) { margin-top: 6px; font-size: 16px; color: var(--soft); }
+.settings section > p:not(.phone-error), .library > form p:not(.phone-error) { margin-top: 6px; font-size: 16px; color: var(--soft); }
 .settings .segments, .settings dl { margin-top: 12px; }
 .library .file-button, .calibrate { display: inline-block; margin-top: 12px; padding: 14px 22px; border-radius: 26px; font-size: 16px; font-weight: 700; letter-spacing: 0; color: var(--ink); background: #fff; cursor: pointer; }
 .calibrate:disabled { opacity: 0.6; }

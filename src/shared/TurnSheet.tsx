@@ -1,4 +1,4 @@
-import { For, createSignal, onMount } from 'solid-js';
+import { For, createSignal, onCleanup, onMount } from 'solid-js';
 import type { Song } from '../game/songs';
 import Artwork from './Artwork';
 import { MAX_SINGERS, type Person } from './protocol';
@@ -15,6 +15,8 @@ export default function TurnSheet(props: {
     setSingers((chosen) => (chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id].slice(-MAX_SINGERS)));
   let dialog!: HTMLDialogElement;
   onMount(() => dialog.showModal());
+  // Closing gives the focus back, and removing it does not
+  onCleanup(() => dialog.close());
 
   return (
     <dialog
@@ -37,7 +39,14 @@ export default function TurnSheet(props: {
           <button aria-pressed={!singers().length} onClick={() => setSingers([])}>Quien quiera</button>
           <For each={props.people}>
             {(person) => (
-              <button aria-pressed={singers().includes(person.id)} onClick={() => toggle(person.id)}>{person.name}</button>
+              <button
+                class="tinted"
+                style={{ '--color': person.color }}
+                aria-pressed={singers().includes(person.id)}
+                onClick={() => toggle(person.id)}
+              >
+                {person.name}
+              </button>
             )}
           </For>
         </div>

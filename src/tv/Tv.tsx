@@ -178,7 +178,9 @@ export default function Tv() {
       <div class="tv-joined" role="status">
         <For each={session.justJoined()}>
           {(id) => (
-            <Show when={phones().find((phone) => phone.id === id)}>{(phone) => <p>{phone().name} se unió</p>}</Show>
+            <Show when={phones().find((phone) => phone.id === id)}>
+              {(phone) => <p style={{ '--color': session.colorOf(id) }}>{phone().name} se unió</p>}
+            </Show>
           )}
         </For>
       </div>

@@ -4,9 +4,9 @@ import { REACTIONS } from '../shared/protocol';
 const VISIBLE_MS = 4000;
 const PAUSE_MS = 200;
 
-type Reaction = { id: number; emoji: string; name: string; left: number };
+type Reaction = { id: number; emoji: string; name: string; color: string; left: number };
 
-export function createReactions(nameOf: (phoneId: string) => string) {
+export function createReactions(nameOf: (phoneId: string) => string, colorOf: (phoneId: string) => string) {
   const [reactions, setReactions] = createSignal<Reaction[]>([]);
   const lastSent = new Map<string, number>();
   let nextId = 0;
@@ -16,7 +16,8 @@ export function createReactions(nameOf: (phoneId: string) => string) {
     if (!REACTIONS[index] || now - (lastSent.get(phoneId) ?? -Infinity) < PAUSE_MS) return;
     lastSent.set(phoneId, now);
     const id = nextId++;
-    setReactions((all) => [...all, { id, emoji: REACTIONS[index].emoji, name: nameOf(phoneId), left: Math.random() }]);
+    const reaction = { id, emoji: REACTIONS[index].emoji, name: nameOf(phoneId), color: colorOf(phoneId), left: Math.random() };
+    setReactions((all) => [...all, reaction]);
     setTimeout(() => setReactions((all) => all.filter((reaction) => reaction.id !== id)), VISIBLE_MS);
   };
   return { reactions, react };
@@ -29,7 +30,7 @@ export default function Reactions(props: { reactions: Reaction[] }) {
         {(reaction) => (
           <div style={{ left: `${reaction.left * 80}%` }}>
             {reaction.emoji}
-            <span>{reaction.name}</span>
+            <span style={{ '--color': reaction.color }}>{reaction.name}</span>
           </div>
         )}
       </For>

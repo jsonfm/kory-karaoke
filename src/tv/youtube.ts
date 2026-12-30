@@ -1,7 +1,6 @@
 import type { VideoTime } from './singing';
 
 const START_TIMEOUT_MS = 8000;
-const NEEDS_PRESS = 'Pulsa OK en el control de la TV para que suene.';
 
 const BLOCKED = /^[\d.]+$/.test(location.hostname)
   ? 'YouTube bloquea este video porque la página se abrió con una IP. Ábrela con localhost o desde la web publicada.'
@@ -39,7 +38,7 @@ export type VideoPlayer = {
 
 export async function createVideoPlayer(
   element: HTMLElement,
-  events: { onError(message: string): void; onPlaying(video: { title: string; author: string }): void; onEnded(): void; onChange(): void },
+  events: { onError(message: string): void; onBlocked(): void; onStalled(): void; onPlaying(video: { title: string; author: string }): void; onEnded(): void; onChange(): void },
 ): Promise<VideoPlayer> {
   const api = await loadApi();
   let startTimer: number | undefined;
@@ -70,7 +69,7 @@ export async function createVideoPlayer(
         },
         onAutoplayBlocked: () => {
           clearTimeout(startTimer);
-          events.onError(NEEDS_PRESS);
+          events.onBlocked();
         },
         onError: ({ data }) => {
           clearTimeout(startTimer);
@@ -83,7 +82,7 @@ export async function createVideoPlayer(
   return {
     load(videoId, startSeconds) {
       clearTimeout(startTimer);
-      startTimer = window.setTimeout(() => events.onError(NEEDS_PRESS), START_TIMEOUT_MS);
+      startTimer = window.setTimeout(events.onStalled, START_TIMEOUT_MS);
       player.loadVideoById(videoId, startSeconds);
     },
     play: () => player.playVideo(),

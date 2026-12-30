@@ -2,7 +2,7 @@
 
 Karaoke for your TV, with phones as microphones.
 
-Open the site on a TV and scan the QR code with your phone. The phone detects the notes you sing and sends only numbers to the TV, never your voice.
+Open the site on a TV and scan the QR code with your phone, or open the site on the phone and pick the TV from the list. Press OK once on the TV to allow sound. The first time, the phone asks for your name and the PIN on the TV. The phone detects the notes you sing and sends only numbers to the TV, never your voice.
 
 ## Run it
 
@@ -67,6 +67,6 @@ You can also add YouTube links after the folder, and it downloads their audio fi
 - `src/shared`: code used by both
 - `tools/ultrastar`: creates songs from audio
 
-The TV and phones connect over WebRTC, and [PeerJS](https://peerjs.com) pairs them. There is no backend. Every push to `main` publishes the site to GitHub Pages.
+The TV and phones connect over WebRTC, and [PeerJS](https://peerjs.com) pairs them. There is no backend. Phones list the TVs that share their public IPv4 address, which a STUN server reveals. Every push to `main` publishes the site to GitHub Pages.
 
 Inspired by [AllKaraoke](https://github.com/Asvarox/allkaraoke).

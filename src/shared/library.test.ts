@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { clearImported, filterSongs, importCharts, newTurn, savedShift, savedSongs, saveShift, withImported } from './library';
+import { clearImported, filterSongs, importCharts, newTurn, savedShift, savedSongs, saveShift, sortSongs, withImported } from './library';
 import type { Song } from '../game/songs';
 import songsZip from './fixtures/songs.zip?url&inline';
 
@@ -25,6 +25,11 @@ test('filters combine with the search', () => {
   expect(titles({ scored: true })).toEqual(['Re: Your Brains']);
   expect(titles({ scored: true, artist: 'Maná' })).toEqual([]);
   expect(titles({ query: 'sol', artist: 'Maná' })).toEqual(['Rayando el sol']);
+});
+
+test('songs go from A to Z by artist and then by title, with accents in their place', () => {
+  const songs = [song('Yo quisiera', 'Reik'), song('Óleo', 'Reik'), song('Creo en ti', 'Reik'), song('Fuiste tú', 'Zoé'), song('Ella', 'Ángela')];
+  expect(sortSongs(songs).map(({ title }) => title)).toEqual(['Ella', 'Creo en ti', 'Óleo', 'Yo quisiera', 'Fuiste tú']);
 });
 
 function stubStorage() {
