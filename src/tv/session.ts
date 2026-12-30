@@ -336,19 +336,19 @@ export function createSession(library: Library) {
     setTimeout(() => showCalibration(null), CALIBRATION_NOTICE_MS);
   };
 
-  const speakers = new Set<HTMLAudioElement>();
+  const speakers = new Map<RTCRtpReceiver, HTMLAudioElement>();
   /** Repeated on every tick: browsers reject them until someone presses OK, and do not say when that changes. */
   const playSpeakers = () => {
-    for (const speaker of speakers) if (speaker.paused) speaker.play().catch(() => {});
+    for (const speaker of speakers.values()) if (speaker.paused) speaker.play().catch(() => {});
   };
-  const playVoice = (voice: MediaStream) => {
+  const playVoice = (receiver: RTCRtpReceiver) => {
     const speaker = new Audio();
-    speaker.srcObject = voice;
-    speakers.add(speaker);
+    speaker.srcObject = new MediaStream([receiver.track]);
+    speakers.set(receiver, speaker);
     playSpeakers();
     return () => {
       speaker.srcObject = null;
-      speakers.delete(speaker);
+      speakers.delete(receiver);
     };
   };
 
@@ -470,11 +470,13 @@ export function createSession(library: Library) {
     onCleanup(announceTv(() => ({ roomId: roomId(), ...tvInfo() })));
     const ticker = setInterval(() => {
       playSpeakers();
+      // A paused singer keeps their speaker, but sends nothing
+      const received = Array.from(speakers).filter(([receiver]) => receiver.getSynchronizationSources().length);
       setState('diagnostics', {
         ...effects.takeStats(),
         quality: player?.quality() ?? '',
-        voicesReceived: speakers.size,
-        voicesPlaying: Array.from(speakers).filter((speaker) => !speaker.paused).length,
+        voicesReceived: received.length,
+        voicesPlaying: received.filter(([, speaker]) => !speaker.paused).length,
       });
       if (needsPress()) player?.retryWithPress();
       refresh();

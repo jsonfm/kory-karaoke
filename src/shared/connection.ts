@@ -1,11 +1,14 @@
-import Peer, { type DataConnection, type MediaConnection } from 'peerjs';
+import Peer, { type DataConnection } from 'peerjs';
 import type { PhoneMessage, TvInfo, TvMessage } from './protocol';
 
 const RETRY_MS = 3000;
 const SILENCE_MS = 8000;
 const FAREWELL_MS = 1000;
 const ATTEMPT_MS = 2000;
-const CALL_MS = 5000;
+/** Adds the voice to the connection that is already open, so it does not need the pairing service. */
+type VoiceOffer = { type: 'voiceOffer'; sdp: string };
+type VoiceAnswer = { type: 'voiceAnswer'; sdp: string };
+
 const peerIdFor = (roomId: string) => `kory-karaoke-${roomId}`;
 
 export type RoomStatus = 'connecting' | 'ready' | 'unsupported';
@@ -29,7 +32,7 @@ export function openRoom(
     isPaired(phoneId: string): boolean;
     pair(phoneId: string, pin: string): Promise<boolean>;
     /** Returns how to stop it. */
-    playVoice(voice: MediaStream): () => void;
+    playVoice(receiver: RTCRtpReceiver): () => void;
   },
   tv: () => TvInfo,
 ): Room {
@@ -50,7 +53,6 @@ export function openRoom(
     peer?.destroy();
     const current = new Peer(peerIdFor(roomId));
     peer = current;
-    const calls = new Map<string, MediaConnection>();
 
     const restart = () => {
       if (closed || peer !== current) return;
@@ -71,17 +73,9 @@ export function openRoom(
       if (error.type === 'browser-incompatible') handlers.onStatus('unsupported');
       else if (error.type === 'unavailable-id' || current.destroyed) restart();
     });
-    current.on('call', (call) => {
-      // Anyone who knows the room's code can call, even without the PIN
-      if (![...phones.values()].some(({ connection }) => connection.peer === call.peer)) return call.close();
-      // A phone that hangs up before the call connects leaves it open here
-      calls.get(call.peer)?.close();
-      calls.set(call.peer, call);
-      call.on('stream', (voice) => call.on('close', handlers.playVoice(voice)));
-      call.answer();
-    });
     current.on('connection', (connection) => {
       let phoneId: string | undefined;
+      let stopVoice: (() => void) | undefined;
       let lastHeard = Date.now();
       // A phone that turns off says nothing, but its pings stop
       const watchdog = window.setInterval(() => {
@@ -91,10 +85,18 @@ export function openRoom(
       }, 1000);
       // Pings get this answer too, so the phone knows the TV is there while someone types the PIN
       const lock = (wrongPin: boolean) => connection.send({ type: 'locked', tv: tv(), wrongPin } satisfies TvMessage);
+      const answerVoice = async (sdp: string) => {
+        const { peerConnection } = connection;
+        await peerConnection.setRemoteDescription({ type: 'offer', sdp });
+        stopVoice = handlers.playVoice(peerConnection.getReceivers()[0]);
+        const answer = await peerConnection.createAnswer();
+        await peerConnection.setLocalDescription(answer);
+        connection.send({ type: 'voiceAnswer', sdp: answer.sdp! } satisfies VoiceAnswer);
+      };
       connection.on('data', async (data) => {
         if (closed) return;
         lastHeard = Date.now();
-        const message = data as PhoneMessage;
+        const message = data as PhoneMessage | VoiceOffer;
         if (message.type === 'hello') {
           if (!handlers.isPaired(message.phoneId)) {
             if (message.pin === undefined) return lock(false);
@@ -107,11 +109,12 @@ export function openRoom(
           reportPhones();
         }
         if (!phoneId) return lock(false);
+        if (message.type === 'voiceOffer') return answerVoice(message.sdp);
         handlers.onMessage(phoneId, message);
       });
       connection.on('close', () => {
         clearInterval(watchdog);
-        calls.get(connection.peer)?.close();
+        stopVoice?.();
         if (closed || !phoneId || phones.get(phoneId)?.connection !== connection) return;
         phones.delete(phoneId);
         reportPhones();
@@ -142,7 +145,7 @@ export function openRoom(
 
 export type RoomLink = {
   send(message: PhoneMessage): void;
-  /** Sends this voice to the TV, or none. Repeat it to recover a lost call: it does nothing while the call works. */
+  /** Sends this voice to the TV, or none. Repeat it after reconnecting: it does nothing if the TV already gets it. */
   shareVoice(voice: MediaStream | undefined): void;
   close(): void;
 };
@@ -158,9 +161,7 @@ export function joinRoom(
   let connection: DataConnection | undefined;
   let lastHeard = 0;
   let attempt: number | undefined;
-  let call: MediaConnection | undefined;
-  let shared: MediaStream | undefined;
-  let calledAt = 0;
+  let voiceSender: RTCRtpSender | undefined;
 
   const start = () => {
     lastHeard = Date.now();
@@ -171,19 +172,22 @@ export function joinRoom(
     current.on('error', () => {});
     // The service does not always report that the TV is still reloading: keep trying until a connection opens
     const connect = () => {
-      if (peer !== current || current.disconnected || connection?.open) return;
+      if (peer !== current || current.disconnected) return;
       clearTimeout(attempt);
       attempt = window.setTimeout(connect, ATTEMPT_MS);
       const next = current.connect(peerIdFor(roomId), { reliable: true });
       next.on('open', () => {
         clearTimeout(attempt);
         connection = next;
+        voiceSender = undefined;
         next.send({ type: 'hello', phoneId, name: name() } satisfies PhoneMessage);
         handlers.onConnected(true);
       });
       next.on('data', (data) => {
         lastHeard = Date.now();
-        handlers.onMessage(data as TvMessage);
+        const message = data as TvMessage | VoiceAnswer;
+        if (message.type === 'voiceAnswer') return void next.peerConnection.setRemoteDescription({ type: 'answer', sdp: message.sdp });
+        handlers.onMessage(message);
       });
       next.on('close', () => {
         // Skip the silence timeout: the watchdog reconnects on its next pass
@@ -204,16 +208,18 @@ export function joinRoom(
     send(message) {
       if (connection?.open) connection.send(message);
     },
-    shareVoice(voice) {
-      if (voice === shared && (!voice || call?.open || Date.now() - calledAt < CALL_MS)) return;
-      call?.close();
-      call = undefined;
-      shared = voice;
-      if (!voice || !peer || peer.destroyed) return;
-      calledAt = Date.now();
-      // Losing the pairing service does not cut the connection to the TV, but a call needs it
-      if (peer.disconnected) peer.reconnect();
-      call = peer.call(peerIdFor(roomId), voice);
+    async shareVoice(voice) {
+      const track = voice?.getAudioTracks()[0] ?? null;
+      if (voiceSender) {
+        if (voiceSender.track !== track) await voiceSender.replaceTrack(track);
+        return;
+      }
+      if (!voice || !track || !connection?.open) return;
+      const { peerConnection } = connection;
+      voiceSender = peerConnection.addTrack(track, voice);
+      const offer = await peerConnection.createOffer();
+      await peerConnection.setLocalDescription(offer);
+      connection.send({ type: 'voiceOffer', sdp: offer.sdp! } satisfies VoiceOffer);
     },
     close() {
       clearInterval(watchdog);
