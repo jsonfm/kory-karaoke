@@ -6,6 +6,8 @@ import { turnSingers } from '../shared/text';
 import type { Session } from './session';
 
 const WALL_COLUMNS = 3;
+/** The animation has a fixed duration: more covers would move faster. */
+const WALL_COVERS = 9;
 const TURNS_ON_SCREEN = 4;
 
 /** In development the screen runs on localhost, and the local server adds ?lan= with the address for phones. */
@@ -16,13 +18,16 @@ function phoneUrl() {
 }
 
 function CoverWall(props: { songs: Song[] }) {
-  const columns = createMemo(() =>
-    Array.from({ length: WALL_COLUMNS }, (_, column) => {
-      const songs = props.songs.filter((_, index) => index % WALL_COLUMNS === column);
+  const columns = createMemo(() => {
+    // Spread over the catalog, which is sorted by artist
+    const step = Math.ceil(props.songs.length / WALL_COVERS);
+    const covers = props.songs.filter((_, index) => index % step === 0);
+    return Array.from({ length: WALL_COLUMNS }, (_, column) => {
+      const songs = covers.filter((_, index) => index % WALL_COLUMNS === column);
       // Two copies in a row: when the first one ends, the animation restarts without a visible jump
       return [...songs, ...songs];
-    }),
-  );
+    });
+  });
   return (
     <div class="wall" aria-hidden="true">
       <For each={columns()}>
