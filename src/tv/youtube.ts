@@ -18,6 +18,10 @@ const ERRORS: Record<number, string> = {
   153: 'YouTube no reconoció el origen de la página (error 153).',
 };
 
+const RESOLUTIONS: Record<string, string> = {
+  tiny: '144p', small: '240p', medium: '360p', large: '480p', hd720: '720p', hd1080: '1080p', hd1440: '1440p', hd2160: '2160p',
+};
+
 function loadApi(): Promise<typeof YT> {
   return new Promise((resolve, reject) => {
     if (window.YT?.Player) return resolve(window.YT);
@@ -38,6 +42,7 @@ export type VideoPlayer = {
   stop(): void;
   seekTo(time: number): void;
   videoTime(): VideoTime;
+  quality(): string;
   position(): { playing: boolean; time: number; duration: number };
 };
 
@@ -107,6 +112,7 @@ export async function createVideoPlayer(
       time: player.getCurrentTime() || 0,
       advancing: player.getPlayerState() === api.PlayerState.PLAYING,
     }),
+    quality: () => RESOLUTIONS[player.getPlaybackQuality()] ?? '',
     position: () => ({
       playing: [api.PlayerState.PLAYING, api.PlayerState.BUFFERING].includes(player.getPlayerState()),
       time: player.getCurrentTime() || 0,

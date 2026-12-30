@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { NAME_LENGTH } from './ids';
-import { deviceName, funnyName } from './names';
+import { deviceName, funnyName, isComputer } from './names';
 
 const ids = Array.from({ length: 2000 }, (_, index) => `phone${index}`);
 
@@ -30,6 +30,16 @@ test.each([
   ['Something else', '', 'TV #90'],
 ])('%s with model "%s" is %s', (userAgent, model, name) => {
   expect(deviceName(userAgent, model, 'ROOM')).toBe(name);
+});
+
+test.each([
+  ['Macintosh; Intel Mac OS X 10_15_7', true],
+  ['Windows NT 10.0; Win64; x64', true],
+  ['SMART-TV; LINUX; Tizen 6.0', false],
+  ['Linux; Android 10; K', false],
+  ['X11; Linux x86_64', false],
+])('%s is a computer: %s', (system, computer) => {
+  expect(isComputer(chrome(system))).toBe(computer);
 });
 
 test('two Macs without a model get different names', () => {

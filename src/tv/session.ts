@@ -7,7 +7,7 @@ import type { Library } from '../shared/createLibrary';
 import { ROOM_CODE_LENGTH, storedId } from '../shared/ids';
 import { isImported } from '../shared/library';
 import { chooseMotion, motionChoice } from '../shared/motion';
-import { deviceModel, deviceName } from '../shared/names';
+import { deviceModel, deviceName, isComputer } from '../shared/names';
 import { initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import type { Effects } from './effects';
@@ -20,6 +20,11 @@ import { createVideoPlayer, PLAYER_FAILED, type VideoPlayer } from './youtube';
 const TICK_MS = 1000;
 const JOIN_NOTICE_MS = 6000;
 const CALIBRATION_NOTICE_MS = 7000;
+/** The browser's player can fail in the middle of a song and work again after loading the video once more. */
+const MAX_RETRIES = 3;
+const RETRY_STEP_MS = 2000;
+/** Failures further apart than this are not counted together. */
+const CALM_MS = 60000;
 const NEEDS_PRESS = 'Pulsa OK una vez en el control de la TV. Su navegador lo pide para activar el sonido.';
 const STALLED = 'El video tarda en cargar. Revisa el internet de la TV.';
 
@@ -45,6 +50,7 @@ const readRoomCode = () => storedId(STORAGE_KEYS.roomCode, ROOM_CODE_LENGTH);
 
 /** The karaoke itself: the room, the current song, the queue and the scores. The TV owns all of it, and phones only send requests. */
 export function createSession(library: Library) {
+  if (motionChoice() === 'auto' && !isComputer(navigator.userAgent)) chooseMotion('low');
   const [roomId, setRoomId] = createSignal(readRoomCode());
   const pairing = createPairing();
   const [savedTvName, setSavedTvName] = createSignal(localStorage.getItem(STORAGE_KEYS.tvName));
@@ -59,7 +65,7 @@ export function createSession(library: Library) {
   const [chart, setChart] = createSignal<Chart | null>(null);
   const [soundReady, setSoundReady] = createSignal(false);
   const [videoVisible, setVideoVisible] = createSignal(false);
-  /** The page was reloaded while paused: the video does not load until someone continues. */
+  /** The page was reloaded while paused, or the video failed too many times: it does not load until someone continues. */
   const [parked, setParked] = createSignal(false);
   const [state, setState] = createStore<TvState>({
     ...initialTvState(),
@@ -75,6 +81,8 @@ export function createSession(library: Library) {
 
   let player: VideoPlayer | undefined;
   let playerError: string | null = null;
+  let failures = 0;
+  let failedAt = -Infinity;
   let room: Room | undefined;
   let current: NewTurn | undefined;
   let queue: QueuedTurn[] = [];
@@ -155,8 +163,27 @@ export function createSession(library: Library) {
   };
 
   const setLight = (on: boolean) => {
-    chooseMotion(on ? 'low' : 'auto');
+    // Not 'auto', which would turn it on again the next time a TV opens the page
+    chooseMotion(on ? 'low' : 'high');
     setState('light', on);
+  };
+
+  const recoverVideo = (message: string) => {
+    const now = performance.now();
+    failures = now - failedAt > CALM_MS ? 1 : failures + 1;
+    failedAt = now;
+    setState('diagnostics', 'videoFailures', (count) => count + 1);
+    setVideoVisible(false);
+    if (!state.light) setLight(true);
+    if (failures > MAX_RETRIES) {
+      failures = 0;
+      setParked(true);
+      setState('error', message);
+    } else {
+      const turn = current;
+      setTimeout(() => current === turn && startVideo(), (failures - 1) * RETRY_STEP_MS);
+    }
+    refresh();
   };
 
   const startTurn = (turn: NewTurn, resumed?: SavedTurn) => {
@@ -215,8 +242,10 @@ export function createSession(library: Library) {
 
   const play = () => {
     if (state.finished) startTurn(currentTurn());
-    else if (parked()) startVideo();
-    else player?.play();
+    else if (parked()) {
+      setState('error', playerError);
+      startVideo();
+    } else player?.play();
   };
   const togglePlay = () => (state.playing ? player?.pause() : play());
 
@@ -393,7 +422,7 @@ export function createSession(library: Library) {
     connect();
     onCleanup(announceTv(() => ({ roomId: roomId(), ...tvInfo() })));
     const ticker = setInterval(() => {
-      setState('diagnostics', effects.takeStats());
+      setState('diagnostics', { ...effects.takeStats(), quality: player?.quality() ?? '' });
       if (needsPress()) player?.retryWithPress();
       refresh();
       save();
@@ -412,10 +441,8 @@ export function createSession(library: Library) {
     };
     createVideoPlayer(videoElement, {
       onError(message, code) {
-        if (code !== PLAYER_FAILED || state.light) return showError(message);
-        setVideoVisible(false);
-        setLight(true);
-        startVideo();
+        if (code === PLAYER_FAILED) recoverVideo(message);
+        else showError(message);
       },
       onBlocked() {
         setSoundReady(false);

@@ -47,6 +47,9 @@ export function deviceName(userAgent: string, modelHint: string, roomId: string)
   return `${brand ?? find(TYPES, userAgent) ?? 'TV'} #${10 + (hashOf(roomId) % 90)}`;
 }
 
+/** TVs are not always recognizable, but computers are. Linux is left out: some TV browsers pretend to be a Linux computer. */
+export const isComputer = (userAgent: string) => /Macintosh|Windows|CrOS/.test(userAgent);
+
 type UserAgentData = { getHighEntropyValues(hints: string[]): Promise<{ model?: string }> };
 
 /** Chrome only gives the model this way, and only on secure pages. */

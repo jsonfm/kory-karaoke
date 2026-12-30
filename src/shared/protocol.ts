@@ -59,6 +59,10 @@ export type Diagnostics = {
   gpu: string;
   fps: number;
   worstFrameMs: number;
+  /** Resolution YouTube chose. */
+  quality: string;
+  /** Times the browser's player failed since the page opened. */
+  videoFailures: number;
 };
 
 export type Singer = {
@@ -116,7 +120,7 @@ export const initialTvState = (): TvState => ({
   awards: [],
   finished: false,
   calibration: null,
-  diagnostics: { browser: '', screen: '', gpu: '', fps: 0, worstFrameMs: 0 },
+  diagnostics: { browser: '', screen: '', gpu: '', fps: 0, worstFrameMs: 0, quality: '', videoFailures: 0 },
 });
 
 /** `id` is a number for this session, not the phone's id: whoever knows that one can control the karaoke. */
