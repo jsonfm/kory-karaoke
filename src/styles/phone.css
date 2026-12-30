@@ -118,7 +118,8 @@
 .sheet-song { display: flex; align-items: center; gap: 14px; }
 .sheet-song .artwork { flex: none; width: 72px; border-radius: 12px; }
 .sheet-song p { margin-top: 2px; font-size: 16px; color: var(--soft); }
-.sheet h3 { margin: 24px 0 10px; font-size: 17px; font-weight: 700; }
+.sheet .sheet-who { margin-top: 24px; font-size: 17px; font-weight: 700; color: #fff; }
+.sheet h3 { margin: 16px 0 10px; font-size: 15px; font-weight: 600; color: var(--soft); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button { min-height: 44px; padding: 0 18px; border-radius: 22px; font-size: 16px; font-weight: 600; background: var(--glass); }
 .chips button[aria-pressed='true'] { color: var(--ink); background: #fff; }

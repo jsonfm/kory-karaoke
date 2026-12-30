@@ -6,7 +6,7 @@ import Score from '../shared/Score';
 import { formatTime, joinNames } from '../shared/text';
 
 /** Covers the video while it loads, is paused or fails. */
-export function WaitingScreen(props: { song: Song; state: TvState; videoReady: boolean }) {
+export function WaitingScreen(props: { song: Song; state: TvState; videoReady: boolean; connected: boolean }) {
   const silentNames = () => props.state.invited.filter((name) => !props.state.singers.some((singer) => singer.name === name));
   const status = () => {
     if (props.state.error) return props.state.error;
@@ -26,6 +26,9 @@ export function WaitingScreen(props: { song: Song; state: TvState; videoReady: b
         </Show>
         <Show when={props.state.hasChart && silentNames().length}>
           <p class="tv-silent">Falta abrir el micrófono: {joinNames(silentNames())}</p>
+        </Show>
+        <Show when={props.connected && props.state.hasChart && !props.state.invited.length && !props.state.singers.length}>
+          <p class="tv-silent">Abre el micrófono en tu teléfono para cantar</p>
         </Show>
         <p class="tv-loading-status" classList={{ alert: props.state.error !== null }} role="status">{status()}</p>
       </div>

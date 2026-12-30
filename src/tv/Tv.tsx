@@ -167,7 +167,7 @@ export default function Tv() {
 
       <Show when={state.finished && state.song}>{(song) => <Results song={song()} state={state} />}</Show>
       <Show when={!singing() && !state.finished && state.song}>
-        {(song) => <WaitingScreen song={song()} state={state} videoReady={session.videoReady()} />}
+        {(song) => <WaitingScreen song={song()} state={state} videoReady={session.videoReady()} connected={phones().length > 0} />}
       </Show>
       <Show when={singing() && state.song}>
         {(song) => <SongIntro song={song()} state={state} visible={introVisible()} />}

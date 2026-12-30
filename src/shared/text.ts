@@ -18,4 +18,4 @@ export const formatPoints = (score: number) => String(score).replace(/\B(?=(\d{3
 export const joinNames = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
 
-export const turnSingers = (names: string[]) => (names.length ? joinNames(names) : 'Canta quien quiera');
+export const turnSingers = (names: string[]) => (names.length ? joinNames(names) : 'Abierta a todos');
