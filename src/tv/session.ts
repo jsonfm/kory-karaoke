@@ -26,6 +26,11 @@ const RETRY_STEP_MS = 2000;
 /** Failures further apart than this are not counted together. */
 const CALM_MS = 60000;
 const NEEDS_PRESS = 'Pulsa OK una vez en el control de la TV. Su navegador lo pide para activar el sonido.';
+const CUT_BY_YOUTUBE =
+  'YouTube corta el video al minuto en el navegador de la TV. En TV Bro, abre Ajustes del sitio, pon la vista en Móvil y recarga. Si no es TV Bro, prueba otro navegador.';
+/** Browsers that YouTube does not trust only get this much of each video. TV Bro is one, because it pretends to be Chrome on a tablet. */
+const CUT_SECONDS = 60;
+const CUT_MARGIN = 1.5;
 const STALLED = 'El video tarda en cargar. Revisa el internet de la TV.';
 
 function browserName() {
@@ -83,6 +88,8 @@ export function createSession(library: Library) {
   let playerError: string | null = null;
   let failures = 0;
   let failedAt = -Infinity;
+  let loadedUntil = 0;
+  let cutByYouTube = false;
   let room: Room | undefined;
   let current: NewTurn | undefined;
   let queue: QueuedTurn[] = [];
@@ -150,6 +157,8 @@ export function createSession(library: Library) {
   const refresh = () => {
     if (player && state.song) {
       const position = player.position();
+      // It goes back to 0 when the video fails
+      loadedUntil = player.loadedUntil() || loadedUntil;
       // Before it starts, YouTube reports 0, which would erase the point to resume from
       setState(videoVisible() ? position : { playing: position.playing });
     }
@@ -159,6 +168,7 @@ export function createSession(library: Library) {
   /** If YouTube has not loaded yet, `start` loads the video once it is ready. */
   const startVideo = () => {
     setParked(false);
+    loadedUntil = 0;
     player?.load(state.song!.youtube_video_id, state.time);
   };
 
@@ -174,6 +184,13 @@ export function createSession(library: Library) {
     failedAt = now;
     setState('diagnostics', 'videoFailures', (count) => count + 1);
     setVideoVisible(false);
+    cutByYouTube ||= state.duration > CUT_SECONDS + CUT_MARGIN && Math.abs(loadedUntil - CUT_SECONDS) < CUT_MARGIN;
+    if (cutByYouTube) {
+      // Loading it again would stop at the same second
+      setParked(true);
+      setState('error', CUT_BY_YOUTUBE);
+      return refresh();
+    }
     if (!state.light) setLight(true);
     if (failures > MAX_RETRIES) {
       failures = 0;
@@ -448,7 +465,7 @@ export function createSession(library: Library) {
         setSoundReady(false);
         showError(NEEDS_PRESS);
       },
-      onStalled: () => showError(soundReady() ? STALLED : NEEDS_PRESS),
+      onStalled: () => showError(!soundReady() ? NEEDS_PRESS : cutByYouTube ? CUT_BY_YOUTUBE : STALLED),
       onPlaying(video) {
         setSoundReady(true);
         setVideoVisible(true);

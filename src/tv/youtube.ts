@@ -43,6 +43,8 @@ export type VideoPlayer = {
   seekTo(time: number): void;
   videoTime(): VideoTime;
   quality(): string;
+  /** Second of the video up to which it is downloaded. */
+  loadedUntil(): number;
   position(): { playing: boolean; time: number; duration: number };
 };
 
@@ -113,6 +115,7 @@ export async function createVideoPlayer(
       advancing: player.getPlayerState() === api.PlayerState.PLAYING,
     }),
     quality: () => RESOLUTIONS[player.getPlaybackQuality()] ?? '',
+    loadedUntil: () => (player.getVideoLoadedFraction() || 0) * (player.getDuration() || 0),
     position: () => ({
       playing: [api.PlayerState.PLAYING, api.PlayerState.BUFFERING].includes(player.getPlayerState()),
       time: player.getCurrentTime() || 0,
