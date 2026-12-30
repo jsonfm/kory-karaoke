@@ -119,8 +119,10 @@ export function createMicrophone(measuring: () => boolean, send: (frame: Frame) 
   const [interrupted, setInterrupted] = createSignal(sessionStorage.getItem(OPEN_KEY) === location.hash);
   let capture: Capture | undefined;
   let watchdog: number | undefined;
+  let cancelled = false;
 
   const close = () => {
+    cancelled = true;
     capture?.stop();
     capture = undefined;
     clearInterval(watchdog);
@@ -138,10 +140,11 @@ export function createMicrophone(measuring: () => boolean, send: (frame: Frame) 
     if (open()) return close();
     setError(null);
     setOpening(true);
+    cancelled = false;
     let soundAt = performance.now();
     let noteAt = -Infinity;
     try {
-      capture = await startCapture(measuring, (frame) => {
+      const started = await startCapture(measuring, (frame) => {
         const now = performance.now();
         if (frame.volume > 0) soundAt = now;
         if (frame.pitch !== null) noteAt = now;
@@ -149,6 +152,9 @@ export function createMicrophone(measuring: () => boolean, send: (frame: Frame) 
         setSinging(now - noteAt < NOTE_HOLD_MS);
         send(frame);
       });
+      // Closed during the permission prompt
+      if (cancelled) return started.stop();
+      capture = started;
       // Apart from the frames, which stop when iOS suspends the audio
       watchdog = window.setInterval(() => setDead(performance.now() - soundAt > DEAD_MS), 500);
       setInput(capture.input);
