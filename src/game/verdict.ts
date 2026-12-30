@@ -1,5 +1,7 @@
 /** How Kory reacts to a grade, and which music plays with it. */
 export type Mood = 'star' | 'happy' | 'wink' | 'dizzy' | 'asleep';
+/** The moods that deserve confetti and a singing Kory. */
+export const celebrates = (mood: Mood) => mood === 'star' || mood === 'happy';
 export type Verdict = { mood: Mood; message: string };
 
 /** From the best grade to the worst. */

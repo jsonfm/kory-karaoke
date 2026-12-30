@@ -1,6 +1,6 @@
 import { For, Show, createSignal, onCleanup, onMount } from 'solid-js';
 import type { Song } from '../game/songs';
-import { verdictOf } from '../game/verdict';
+import { celebrates, verdictOf } from '../game/verdict';
 import Artwork from '../shared/Artwork';
 import Kory, { GOLD, type Heard } from '../shared/Kory';
 import { DRUM_ROLL_MS, type Singer, type TvState } from '../shared/protocol';
@@ -112,7 +112,7 @@ export function Results(props: { state: TvState }) {
   return (
     <section class="tv-results">
       <Kory
-        heard={() => (revealed() && ['star', 'happy'].includes(verdict().mood) ? LONG_NOTE : SILENCE)}
+        heard={() => (revealed() && celebrates(verdict().mood) ? LONG_NOTE : SILENCE)}
         me={null}
         color={(revealed() || solo() ? winner()?.color : null) ?? GOLD}
         asleep={false}

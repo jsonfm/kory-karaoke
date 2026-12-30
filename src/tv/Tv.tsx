@@ -1,6 +1,6 @@
 import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js';
 import { createLibrary } from '../shared/createLibrary';
-import { verdictOf } from '../game/verdict';
+import { celebrates, verdictOf } from '../game/verdict';
 import Icon from '../shared/Icon';
 import { songColor } from '../shared/songColor';
 import Catalog from './Catalog';
@@ -144,7 +144,7 @@ export default function Tv() {
 
     const celebrating = () => {
       const winner = state.revealed && winnerOf(state.singers);
-      return winner && ['star', 'happy'].includes(verdictOf(winner).mood);
+      return winner && celebrates(verdictOf(winner).mood);
     };
     // The confetti celebrates good grades and powers, even when it is off over the video
     createEffect(() => {

@@ -1,18 +1,10 @@
-import { For, Show, createSignal } from 'solid-js';
+import { Show, createSignal } from 'solid-js';
 import type { Library } from './createLibrary';
 import type { EffectsLevel, HostControls, VoiceLevel } from './protocol';
+import Segments from './Segments';
 
-const LEVELS: { level: EffectsLevel; label: string }[] = [
-  { level: 'off', label: 'Nada' },
-  { level: 'medium', label: 'Poco' },
-  { level: 'high', label: 'Mucho' },
-];
-const VOICE_LEVELS: { level: VoiceLevel; label: string }[] = [
-  { level: 'off', label: 'No' },
-  { level: 'normal', label: 'Normal' },
-  { level: 'high', label: 'Alta' },
-  { level: 'max', label: 'Máxima' },
-];
+const CONFETTI: Record<EffectsLevel, string> = { off: 'Nada', medium: 'Poco', high: 'Mucho' };
+const VOICE: Record<VoiceLevel, string> = { off: 'No', normal: 'Normal', high: 'Alta', max: 'Máxima' };
 
 function Confirm(props: { label: string; question: string; detail: string; action: string; onConfirm(): void }) {
   const [confirming, setConfirming] = createSignal(false);
@@ -102,15 +94,7 @@ export function LiveVoice(props: { controls: HostControls }) {
     <section>
       <h2 id="live-voice">Voz en la TV</h2>
       <p>La TV reproduce a quien canta, con algo de retraso. Alta y Máxima bajan la música para que la voz destaque. Si chilla, baja el volumen de la TV o aleja el teléfono.</p>
-      <div class="segments" role="group" aria-labelledby="live-voice">
-        <For each={VOICE_LEVELS}>
-          {({ level, label }) => (
-            <button aria-pressed={tv.state.voiceLevel === level} onClick={() => send({ type: 'voiceLevel', level })}>
-              {label}
-            </button>
-          )}
-        </For>
-      </div>
+      <Segments labelledby="live-voice" labels={VOICE} value={tv.state.voiceLevel} onChoose={(level) => send({ type: 'voiceLevel', level })} />
     </section>
   );
 }
@@ -120,15 +104,7 @@ export function Confetti(props: { controls: HostControls }) {
   return (
     <section>
       <h2 id="confetti">Confeti sobre el video</h2>
-      <div class="segments" role="group" aria-labelledby="confetti">
-        <For each={LEVELS}>
-          {({ level, label }) => (
-            <button aria-pressed={tv.state.effects === level} onClick={() => send({ type: 'effects', level })}>
-              {label}
-            </button>
-          )}
-        </For>
-      </div>
+      <Segments labelledby="confetti" labels={CONFETTI} value={tv.state.effects} onChoose={(level) => send({ type: 'effects', level })} />
     </section>
   );
 }
@@ -139,10 +115,12 @@ export function LightMode(props: { controls: HostControls }) {
     <section>
       <h2 id="light">Modo ligero</h2>
       <p>Baja la calidad del video y quita animaciones y confeti. En las TVs viene activado.</p>
-      <div class="segments" role="group" aria-labelledby="light">
-        <button aria-pressed={!tv.state.light} onClick={() => send({ type: 'light', on: false })}>No</button>
-        <button aria-pressed={tv.state.light} onClick={() => send({ type: 'light', on: true })}>Sí</button>
-      </div>
+      <Segments
+        labelledby="light"
+        labels={{ off: 'No', on: 'Sí' }}
+        value={tv.state.light ? 'on' : 'off'}
+        onChoose={(choice) => send({ type: 'light', on: choice === 'on' })}
+      />
     </section>
   );
 }

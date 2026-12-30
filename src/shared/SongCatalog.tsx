@@ -168,8 +168,8 @@ export default function SongCatalog(props: {
   children?: JSX.Element;
 }) {
   const { songs, filter, setFilter } = props.library;
-  const filtering = () =>
-    filter.query.trim() !== '' || filter.artist !== '' || filter.language !== '' || filter.genre !== '' || filter.scored || filter.imported;
+  /** A filter that is off is always empty or false. */
+  const filtering = () => Object.values({ ...filter, query: filter.query.trim() }).some(Boolean);
   const results = createMemo(() => filterSongs(songs(), filter));
   let bar!: HTMLDivElement;
   let list!: HTMLDivElement;
@@ -180,7 +180,7 @@ export default function SongCatalog(props: {
   // The bar stays in view, so a search can start far down the list, where the new results would be out of sight
   createEffect(
     on(
-      () => [filter.query, filter.artist, filter.language, filter.genre, filter.scored, filter.imported],
+      () => ({ ...filter }),
       () => list.getBoundingClientRect().top < bar.getBoundingClientRect().bottom && showBelowBar(list),
       { defer: true },
     ),

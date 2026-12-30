@@ -21,7 +21,6 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .icon { display: block; width: 1em; height: 1em; }
 /* A person's name next to their color */
 .tinted::before { content: ''; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.45em; border-radius: 50%; background: var(--color); }
-.backdrop { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .artwork { position: relative; display: block; overflow: hidden; background: var(--panel); }
 .artwork::before { content: ''; display: block; padding-top: 100%; }
 .artwork img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }

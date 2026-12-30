@@ -139,7 +139,7 @@ export function filterSongs(songs: Song[], { query, artist, language, genre, sco
 }
 
 /** Notes and lyrics of a song. Fetched only when it is picked. The TV adds those of imported songs. */
-export async function chartText(song: Song): Promise<string | null> {
+async function chartText(song: Song): Promise<string | null> {
   if (isImported(song)) return null;
   const source = song.chart ?? (song.lrclib_id && `https://lrclib.net/api/get/${song.lrclib_id}`);
   if (!source) return null;

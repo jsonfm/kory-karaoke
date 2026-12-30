@@ -17,6 +17,9 @@ export const COLORS = ['#ff5d73', '#43d3ff', '#6fe37c', '#a98bff', '#ff8a2b', '#
 /** Voices arrive late, by the microphone's delay plus the network. */
 const HEARD_MS = 450;
 
+/** In steps, so the screens are not updated for changes nobody would notice. */
+const energyStep = ({ energy }: Performance) => Math.floor(energy * 20) / 20;
+
 /** What changes on every frame, unlike `Singer`. */
 export type LiveSinger = { score: number; energy: number; heard: boolean; hit: boolean };
 
@@ -139,7 +142,7 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
         multiplier: singer.multiplier,
         rating: singer.rating,
         comeback: singer.comeback,
-        energy: Math.floor(singer.energy * 20) / 20,
+        energy: energyStep(singer),
         powered: isPowered(singer, time),
         judged,
       }));
@@ -153,7 +156,7 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
         const heard = last !== undefined && time - last.time < HEARD_MS;
         return {
           score: judge!.liveScore(singer, performances),
-          energy: Math.floor(singer.energy * 20) / 20,
+          energy: energyStep(singer),
           heard,
           hit: heard && last.hit,
         };
