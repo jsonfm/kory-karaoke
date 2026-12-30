@@ -54,8 +54,15 @@ async function startCapture(onFrame: (frame: { time: number; pitch: number | nul
   const gain = context.createGain();
   gain.gain.value = /iPhone/.test(navigator.userAgent) ? IPHONE_GAIN : 1;
   context.createMediaStreamSource(stream).connect(gain).connect(analyser);
+  // Enough volume to score is still far below the music: -33 dB on an iPhone. This brings any voice to about -13 dB.
+  const leveler = context.createDynamicsCompressor();
+  leveler.threshold.value = -40;
+  leveler.knee.value = 10;
+  leveler.ratio.value = 12;
+  const boost = context.createGain();
+  boost.gain.value = 2.5;
   const output = context.createMediaStreamDestination();
-  gain.connect(output);
+  gain.connect(leveler).connect(boost).connect(output);
   const samples = new Float32Array(WINDOW);
   const halfWindow = (WINDOW / context.sampleRate) * 500;
 

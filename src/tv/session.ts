@@ -337,18 +337,20 @@ export function createSession(library: Library) {
   };
 
   const speakers = new Set<HTMLAudioElement>();
+  /** Repeated on every tick: browsers reject them until someone presses OK, and do not say when that changes. */
+  const playSpeakers = () => {
+    for (const speaker of speakers) if (speaker.paused) speaker.play().catch(() => {});
+  };
   const playVoice = (voice: MediaStream) => {
     const speaker = new Audio();
     speaker.srcObject = voice;
     speakers.add(speaker);
-    speaker.play().catch(() => {});
+    playSpeakers();
     return () => {
       speaker.srcObject = null;
       speakers.delete(speaker);
     };
   };
-  // The browser rejects them until someone presses OK
-  createEffect(() => soundReady() && speakers.forEach((speaker) => speaker.play().catch(() => {})));
 
   const connect = () => {
     room = openRoom(
@@ -467,7 +469,13 @@ export function createSession(library: Library) {
     connect();
     onCleanup(announceTv(() => ({ roomId: roomId(), ...tvInfo() })));
     const ticker = setInterval(() => {
-      setState('diagnostics', { ...effects.takeStats(), quality: player?.quality() ?? '' });
+      playSpeakers();
+      setState('diagnostics', {
+        ...effects.takeStats(),
+        quality: player?.quality() ?? '',
+        voicesReceived: speakers.size,
+        voicesPlaying: Array.from(speakers).filter((speaker) => !speaker.paused).length,
+      });
       if (needsPress()) player?.retryWithPress();
       refresh();
       save();

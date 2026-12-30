@@ -32,6 +32,8 @@ export default function Settings(props: { link: TvLink; library: Library; onClos
           <dd>{tv.state.diagnostics.fps} fps, peor cuadro {tv.state.diagnostics.worstFrameMs} ms</dd>
           <dt>Video</dt>
           <dd>{tv.state.diagnostics.quality || 'Sin video'}, fallos: {tv.state.diagnostics.videoFailures}</dd>
+          <dt>Voces en la TV</dt>
+          <dd>{tv.state.diagnostics.voicesReceived} recibidas, {tv.state.diagnostics.voicesPlaying} sonando</dd>
           <dt>Ida y vuelta</dt>
           <dd>{roundTrip() === null ? 'Midiendo…' : `${roundTrip()} ms`}</dd>
           <dt>Navegador</dt>
