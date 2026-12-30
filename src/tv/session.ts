@@ -25,7 +25,7 @@ const MAX_RETRIES = 3;
 const RETRY_STEP_MS = 2000;
 /** Failures further apart than this are not counted together. */
 const CALM_MS = 60000;
-const NEEDS_PRESS = 'Pulsa OK una vez en el control de la TV. Su navegador lo pide para activar el sonido.';
+const NEEDS_PRESS = 'Pulsa OK en el control, o activa Reproducción automática en los ajustes de TV Bro y reinícialo.';
 const CUT_BY_YOUTUBE =
   'YouTube corta el video al minuto en el navegador de la TV. En TV Bro, abre Ajustes del sitio, pon la vista en Móvil y recarga. Si no es TV Bro, prueba otro navegador.';
 /** Browsers that YouTube does not trust only get this much of each video. TV Bro is one, because it pretends to be Chrome on a tablet. */
