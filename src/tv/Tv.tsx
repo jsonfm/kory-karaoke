@@ -10,6 +10,7 @@ import Lobby from './Lobby';
 import Reactions from './Reactions';
 import { createSession, type Session } from './session';
 import { Results, SongIntro, WaitingScreen, winnerOf } from './SongScreens';
+import { downloadMusic } from './showMusic';
 import Stage from './Stage';
 
 const INTRO_SECONDS = 7;
@@ -132,6 +133,7 @@ export default function Tv() {
     state.time < INTRO_SECONDS && (chart()?.phrases[0].start ?? Infinity) / 1000 - state.time > LYRICS_LEAD_SECONDS;
 
   createEffect(() => state.song && setCatalogOpen(false));
+  createEffect(() => chart() && downloadMusic());
 
   let videoElement!: HTMLDivElement;
   let canvas!: HTMLCanvasElement;

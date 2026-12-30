@@ -66,6 +66,7 @@ You can also add YouTube links after the folder, and it downloads their audio fi
 - `src/phone`: the phone screen
 - `src/shared`: code used by both
 - `tools/ultrastar`: creates songs from audio
+- `tools/show-music`: composes the music of the results with instruments from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)
 
 The TV and phones connect over WebRTC, and [PeerJS](https://peerjs.com) pairs them. There is no backend. Phones list the TVs that share their public IPv4 address, which a STUN server reveals. Every push to `main` publishes the site to GitHub Pages.
 
