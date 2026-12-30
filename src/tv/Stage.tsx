@@ -1,4 +1,5 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
+import { createStore, reconcile } from 'solid-js/store';
 import type { Chart, Phrase } from '../game/chart';
 import { createLane } from './lane';
 import type { Singer } from '../shared/protocol';
@@ -38,7 +39,8 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
   let line: HTMLParagraphElement | undefined;
   const [phraseIndex, setPhraseIndex] = createSignal(0);
   const [near, setNear] = createSignal(false);
-  const [live, setLive] = createSignal<LiveSinger[]>([]);
+  /** A store, so each frame only touches what changed. */
+  const [live, setLive] = createStore<LiveSinger[]>([]);
   const phrase = createMemo(() => props.chart.phrases[phraseIndex()]);
 
   onMount(() => {
@@ -59,7 +61,7 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
         const done = Math.min(1, Math.max(0, (time - note.start) / (note.end - note.start)));
         (line?.children[i] as HTMLElement | undefined)?.style.setProperty('--done', `${done * 100}%`);
       });
-      setLive(props.voices.live(time));
+      setLive(reconcile(props.voices.live(time)));
       lane.draw(time, props.voices.active());
     });
     onCleanup(() => {
@@ -77,17 +79,17 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
           {(singer, i) => (
             <div
               class="stage-singer"
-              classList={{ powered: singer.powered, heard: live()[i()]?.heard, hit: live()[i()]?.hit }}
+              classList={{ powered: singer.powered, heard: live[i()]?.heard, hit: live[i()]?.hit }}
               style={{ '--color': singer.color }}
             >
               <Face />
               <strong>{singer.name}</strong>
-              <span class="stage-score"><Score value={live()[i()]?.score ?? singer.score} /></span>
+              <span class="stage-score"><Score value={live[i()]?.score ?? singer.score} /></span>
               <Show when={singer.multiplier > 1 && singer.multiplier} keyed>
                 {(multiplier) => <span class="stage-combo">x{multiplier}</span>}
               </Show>
               <div class="stage-energy">
-                <div style={{ transform: `scaleX(${singer.powered ? 1 : (live()[i()]?.energy ?? singer.energy)})` }} />
+                <div style={{ transform: `scaleX(${singer.powered ? 1 : (live[i()]?.energy ?? singer.energy)})` }} />
               </div>
               <Show when={singer.judged} keyed>
                 <span class="stage-rating">

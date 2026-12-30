@@ -162,7 +162,7 @@ export function createSession(library: Library) {
       // Before it starts, YouTube reports 0, which would erase the point to resume from
       setState(videoVisible() ? position : { playing: position.playing });
     }
-    broadcast();
+    updateSingers();
   };
 
   /** If YouTube has not loaded yet, `start` loads the video once it is ready. */

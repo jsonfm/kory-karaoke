@@ -128,10 +128,13 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
 
     views(): SingerView[] {
       const time = clock.at(performance.now()) - shift;
-      return active().map(({ phoneId, color, performance: singer }) => ({
+      const singers = active();
+      const performances = singers.map(({ performance }) => performance);
+      return singers.map(({ phoneId, color, performance: singer }) => ({
         phoneId,
         color,
-        score: singer.score,
+        // The phones show the same score as the TV, but the results only count judged phrases
+        score: judge && !final ? judge.liveScore(singer, performances) : singer.score,
         grade: judge?.grade(singer) ?? null,
         multiplier: singer.multiplier,
         rating: singer.rating,

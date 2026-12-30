@@ -1,24 +1,23 @@
-import { createEffect, createSignal, onCleanup } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 import { formatPoints } from './text';
 
-const COUNT_MS = 700;
+/** A slow TV cannot afford to draw the number again on every frame. */
+const STEP_MS = 100;
+/** Part of what is missing that each step adds. */
+const STEP_SHARE = 0.4;
 
-/** Score that counts up instead of jumping. */
+/** Score that counts up instead of jumping. It keeps counting when the value changes on the way. */
 export default function Score(props: { value: number }) {
   const [shown, setShown] = createSignal(0);
-  let request = 0;
-  createEffect(() => {
-    const target = props.value;
-    const from = shown();
-    const began = performance.now();
-    cancelAnimationFrame(request);
-    const step = (now: number) => {
-      const progress = Math.min(1, Math.max(0, (now - began) / COUNT_MS));
-      setShown(Math.round(from + (target - from) * (1 - (1 - progress) ** 3)));
-      if (progress < 1) request = requestAnimationFrame(step);
-    };
-    request = requestAnimationFrame(step);
-  });
-  onCleanup(() => cancelAnimationFrame(request));
+  let timer: number | undefined;
+  const step = () => {
+    const missing = props.value - shown();
+    setShown(shown() + Math.sign(missing) * Math.ceil(Math.abs(missing) * STEP_SHARE));
+    if (shown() !== props.value) return;
+    clearInterval(timer);
+    timer = undefined;
+  };
+  createEffect(on(() => props.value, () => (timer ??= window.setInterval(step, STEP_MS))));
+  onCleanup(() => clearInterval(timer));
   return <>{formatPoints(shown())}</>;
 }
