@@ -1,12 +1,14 @@
 import type { Chart, Note } from '../game/chart';
 import { isPowered, type Performance } from '../game/scoring';
 import { GOLD, INK } from '../shared/Kory';
+import { isComputer } from '../shared/names';
 
 const WINDOW_MS = 5500;
 const NOW_AT = 0.28;
 const TRAIL_MS = 900;
 const MIN_RANGE = 10;
-const MAX_WIDTH = 1920;
+/** Without a GPU for the canvas, the cost depends on its pixels. From the sofa, fewer look the same. */
+const MAX_WIDTH = isComputer(navigator.userAgent) ? 1920 : 1280;
 const SPARK_MS = 650;
 const MAX_SPARKS = 160;
 /** Room for a voice at the top and bottom, in note thicknesses: half of it with its ring. */
@@ -71,17 +73,16 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
     context.fillStyle = INK;
     context.fill();
 
-    const stripe = thickness / voices.length;
-    voices.forEach(({ color, performance }, i) => {
-      const segments = performance.hits.get(note);
-      if (!segments) return;
-      context.fillStyle = color;
+    if (voices.some(({ performance }) => performance.hits.has(note))) {
+      const stripe = thickness / voices.length;
       context.save();
-      pill(x, y, width, thickness);
       context.clip();
-      for (const [from, to] of segments) context.fillRect(xOf(from), y + i * stripe, xOf(to) - xOf(from) + 1, stripe);
+      voices.forEach(({ color, performance }, i) => {
+        context.fillStyle = color;
+        for (const [from, to] of performance.hits.get(note) ?? []) context.fillRect(xOf(from), y + i * stripe, xOf(to) - xOf(from) + 1, stripe);
+      });
       context.restore();
-    });
+    }
     // Freestyle notes do not score, so they stay without an outline
     if (note.kind === 'freestyle') return;
     pill(x, y, width, thickness);
@@ -172,9 +173,9 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
       const view = viewAt(time);
       context.clearRect(0, 0, width, height);
       context.fillStyle = INK;
-      context.fillRect(width * NOW_AT - 5, 0, 10, height);
+      context.fillRect(width * NOW_AT - view.thickness / 8, 0, view.thickness / 4, height);
       context.fillStyle = '#fff';
-      context.fillRect(width * NOW_AT - 2, 0, 4, height);
+      context.fillRect(width * NOW_AT - view.thickness / 20, 0, view.thickness / 10, height);
 
       for (const phrase of chart.phrases) {
         if (view.xOf(phrase.end) < 0 || view.xOf(phrase.start) > width) continue;
