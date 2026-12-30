@@ -75,13 +75,18 @@
 .mic-icon.on { color: var(--ink); background: var(--color); box-shadow: 0 0 0 calc(var(--level) * 9px) #fff; }
 .phone-note { margin-top: 16px; font-size: 17px; font-weight: 600; text-align: center; }
 .reactions { display: flex; justify-content: space-between; margin-top: 14px; }
-.reactions button { width: 58px; height: 58px; padding: 0; border-radius: 50%; font-size: 30px; line-height: 1; background: var(--panel); transition: transform 0.12s; }
-.reactions button:active { transform: scale(1.25); }
+.reactions button { width: 58px; height: 58px; padding: 0; border-radius: 50%; font-size: 30px; line-height: 1; background: var(--panel); }
+.reaction-copy { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; display: grid; place-items: center; font-size: 30px; line-height: 1; pointer-events: none; }
+.haptic { position: relative; touch-action: manipulation; }
+.haptic button { transition: transform 0.12s; }
+.haptic:active button { transform: scale(0.85); }
+.haptic input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: manipulation; }
 /* Takes no space at the end of the player, so it floats over Kory. It opens sideways to keep off the buttons above. */
 .reaction-menu { position: relative; height: 0; }
 .reaction-menu > * { position: absolute; right: -10px; bottom: calc(14px + env(safe-area-inset-bottom)); }
-.reaction-menu > button { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; font-size: 28px; background: var(--panel); }
-.reaction-menu .reactions { margin: 0; padding: 0 52px 0 6px; border-radius: 26px; background: var(--panel); }
+.reaction-menu > .haptic button { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; font-size: 28px; background: var(--panel); }
+.reaction-menu .reactions { margin: 0; padding: 0 52px 0 6px; border-radius: 26px; background: var(--panel); transform-origin: calc(100% - 26px) 50%; animation: open-reactions 0.32s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes open-reactions { from { transform: scale(0.2); opacity: 0; } }
 .reaction-menu .reactions button { width: 48px; height: 52px; font-size: 26px; background: none; }
 
 .sing { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; overflow: hidden; text-align: center; animation: rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
