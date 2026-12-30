@@ -33,6 +33,9 @@
 .tv-controls .icon { font-size: 3.6vh; }
 .tv-controls span { margin: 0 1vh 0 1.2vh; }
 .tv-controls .tv-sound { padding: 0 2.8vh; border-radius: 4vh; line-height: 7.2vh; font-size: 2.6vh; font-weight: 800; color: var(--ink); background: var(--gold); }
+/* The press has to land on YouTube's frame, which is behind everything */
+.needs-press .tv-video { pointer-events: auto; }
+.needs-press .tv-waiting { pointer-events: none; }
 .tv.idle { cursor: none; }
 .tv.idle .tv-controls { opacity: 0; }
 .tv.idle .tv-controls:focus-within { opacity: 1; }

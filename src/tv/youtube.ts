@@ -29,6 +29,8 @@ function loadApi(): Promise<typeof YT> {
 export type VideoPlayer = {
   load(videoId: string, startSeconds: number): void;
   play(): void;
+  /** Some TV browsers only count a press inside YouTube's frame. This sends the next one there and tries to play. */
+  retryWithPress(): void;
   pause(): void;
   stop(): void;
   seekTo(time: number): void;
@@ -63,6 +65,7 @@ export async function createVideoPlayer(
           events.onChange();
           if (data !== api.PlayerState.PLAYING) return;
           clearTimeout(startTimer);
+          created.getIframe().blur();
           // Undocumented: turns off automatic captions, which would cover the lyrics
           (created as unknown as { unloadModule?(name: string): void }).unloadModule?.('captions');
           events.onPlaying(created.getVideoData());
@@ -86,10 +89,15 @@ export async function createVideoPlayer(
       player.loadVideoById(videoId, startSeconds);
     },
     play: () => player.playVideo(),
+    retryWithPress() {
+      if (document.activeElement === document.body) player.getIframe().focus();
+      player.playVideo();
+    },
     pause: () => player.pauseVideo(),
     stop() {
       clearTimeout(startTimer);
       player.stopVideo();
+      player.getIframe().blur();
     },
     seekTo: (time) => player.seekTo(Math.max(0, time), true),
     videoTime: () => ({

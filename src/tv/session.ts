@@ -69,6 +69,8 @@ export function createSession(library: Library) {
     },
   });
 
+  const needsPress = () => state.error === NEEDS_PRESS;
+
   let player: VideoPlayer | undefined;
   let playerError: string | null = null;
   let room: Room | undefined;
@@ -382,6 +384,7 @@ export function createSession(library: Library) {
     onCleanup(announceTv(() => ({ roomId: roomId(), ...tvInfo() })));
     const ticker = setInterval(() => {
       setState('diagnostics', effects.takeStats());
+      if (needsPress()) player?.retryWithPress();
       refresh();
       save();
     }, TICK_MS);
@@ -442,6 +445,8 @@ export function createSession(library: Library) {
     voices,
     reactions,
     soundReady,
+    /** The browser blocked the video until someone presses OK. */
+    needsPress,
     /** The video is on screen. YouTube draws its own buttons over it when paused, so it is covered then. */
     singing: () => videoVisible() && state.playing,
     /** The video has started, or waits for someone to continue it. */

@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
+import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js';
 import { createLibrary } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
 import { songColor } from '../shared/songColor';
@@ -61,6 +61,10 @@ function listenToPresses(session: Session) {
     if (inDialog() || (event.target as Element).closest('button')) session.unlockSound();
     else unlockSound();
   };
+  // That press went to YouTube's frame, so onKey and onClick did not see it
+  createEffect(on(session.needsPress, (needed, before) => {
+    if (before && !needed && session.videoReady() && canFullscreen && !fullscreen()) toggleFullscreen();
+  }));
   window.addEventListener('keydown', onKey);
   window.addEventListener('click', onClick);
   onCleanup(() => {
@@ -70,18 +74,21 @@ function listenToPresses(session: Session) {
 }
 
 function SongControls(props: { session: Session }) {
-  const { state, togglePlay, nextTurn, exitSong } = props.session;
+  const { state, needsPress, togglePlay, nextTurn, exitSong } = props.session;
   return (
     <div class="tv-controls">
-      <button
-        aria-label={state.playing ? 'Pausar' : state.finished ? 'Cantar otra vez' : 'Reproducir'}
-        onClick={(event) => {
-          togglePlay();
-          event.currentTarget.blur();
-        }}
-      >
-        <Icon name={state.playing ? 'pause' : 'play'} />
-      </button>
+      {/* A press on this button would not reach YouTube's frame */}
+      <Show when={!needsPress()}>
+        <button
+          aria-label={state.playing ? 'Pausar' : state.finished ? 'Cantar otra vez' : 'Reproducir'}
+          onClick={(event) => {
+            togglePlay();
+            event.currentTarget.blur();
+          }}
+        >
+          <Icon name={state.playing ? 'pause' : 'play'} />
+        </button>
+      </Show>
       <Show when={state.turns.length > 0}>
         <button onClick={nextTurn}>
           <span>Siguiente turno</span>
@@ -142,7 +149,7 @@ export default function Tv() {
   return (
     <main
       class="tv"
-      classList={{ idle: singing() && state.time >= INTRO_SECONDS && !pointerActive() }}
+      classList={{ idle: singing() && state.time >= INTRO_SECONDS && !pointerActive(), 'needs-press': session.needsPress() }}
       style={{ '--song': songColor(state.song) }}
     >
       <div class="tv-video">
