@@ -360,7 +360,7 @@ export function createSession(library: Library) {
   const connect = () => {
     room = openRoom(
       roomId(),
-      { onStatus: setStatus, onMessage: handleMessage, onPhones: updatePhones, isPaired: pairing.isPaired, pair: pairing.pair, playVoice },
+      { onStatus: setStatus, onMessage: handleMessage, onPhones: updatePhones, authorize: pairing.authorize, playVoice },
       tvInfo,
     );
   };

@@ -1,4 +1,5 @@
 import Peer, { type DataConnection } from 'peerjs';
+import { NAME_LENGTH } from './ids';
 import type { PhoneMessage, TvInfo, TvMessage } from './protocol';
 
 const RETRY_MS = 3000;
@@ -29,8 +30,8 @@ export function openRoom(
     onStatus(status: RoomStatus): void;
     onMessage(phoneId: string, message: PhoneMessage): void;
     onPhones(phones: ConnectedPhone[]): void;
-    isPaired(phoneId: string): boolean;
-    pair(phoneId: string, pin: string): Promise<boolean>;
+    /** Lets a phone in by its token, or by the PIN, which returns a fresh token to send back. */
+    authorize(phoneId: string, credentials: { pin?: string; token?: string }): Promise<{ ok: boolean; token?: string }>;
     /** Returns how to stop it. */
     playVoice(receiver: RTCRtpReceiver): () => void;
   },
@@ -98,14 +99,12 @@ export function openRoom(
         lastHeard = Date.now();
         const message = data as PhoneMessage | VoiceOffer;
         if (message.type === 'hello') {
-          if (!handlers.isPaired(message.phoneId)) {
-            if (message.pin === undefined) return lock(false);
-            const right = await handlers.pair(message.phoneId, message.pin);
-            if (closed || !connection.open) return;
-            if (!right) return lock(true);
-          }
+          const { ok, token } = await handlers.authorize(message.phoneId, { pin: message.pin, token: message.token });
+          if (closed || !connection.open) return;
+          if (!ok) return lock(message.pin !== undefined);
           phoneId = message.phoneId;
-          phones.set(phoneId, { connection, name: message.name });
+          phones.set(phoneId, { connection, name: message.name.slice(0, NAME_LENGTH) });
+          if (token) connection.send({ type: 'paired', token } satisfies TvMessage);
           reportPhones();
         }
         if (!phoneId) return lock(false);
@@ -155,6 +154,7 @@ export function joinRoom(
   roomId: string,
   phoneId: string,
   name: () => string,
+  token: () => string | undefined,
   handlers: { onConnected(connected: boolean): void; onMessage(message: TvMessage): void },
 ): RoomLink {
   let peer: Peer | undefined;
@@ -180,7 +180,7 @@ export function joinRoom(
         clearTimeout(attempt);
         connection = next;
         voiceSender = undefined;
-        next.send({ type: 'hello', phoneId, name: name() } satisfies PhoneMessage);
+        next.send({ type: 'hello', phoneId, name: name(), token: token() } satisfies PhoneMessage);
         handlers.onConnected(true);
       });
       next.on('data', (data) => {

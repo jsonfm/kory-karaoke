@@ -8,6 +8,7 @@ beforeEach(() => {
     setItem: (key: string, value: string) => saved.set(key, value),
     removeItem: (key: string) => saved.delete(key),
   });
+  vi.stubGlobal('crypto', globalThis.crypto);
   vi.useFakeTimers();
 });
 afterEach(() => {
@@ -17,33 +18,41 @@ afterEach(() => {
 
 const wrongFor = (pin: string) => (pin === '0000' ? '1111' : '0000');
 
-test('remembers a phone that gave the PIN, even after a reload', async () => {
+test('a phone with its token enters without the PIN, even after a reload', async () => {
   const pairing = createPairing();
   expect(pairing.pin()).toMatch(/^\d{4}$/);
-  expect(await pairing.pair('ana', wrongFor(pairing.pin()))).toBe(false);
-  expect(pairing.isPaired('ana')).toBe(false);
+  expect((await pairing.authorize('ana', { pin: wrongFor(pairing.pin()) })).ok).toBe(false);
+  // A phone id on its own, with no token, is not let in
+  expect((await pairing.authorize('ana', {})).ok).toBe(false);
 
-  const right = pairing.pair('ana', pairing.pin());
+  const paired = pairing.authorize('ana', { pin: pairing.pin() });
   await vi.runAllTimersAsync();
-  expect(await right).toBe(true);
-  expect(createPairing().isPaired('ana')).toBe(true);
+  const { ok, token } = await paired;
+  expect(ok).toBe(true);
+  expect(token).toMatch(/^\w{32}$/);
+
+  // The token works without the PIN, even on a TV that reloaded
+  expect((await createPairing().authorize('ana', { token })).ok).toBe(true);
+  // A leaked phone id without the token still cannot stand in
+  expect((await createPairing().authorize('ana', {})).ok).toBe(false);
+  expect((await createPairing().authorize('ana', { token: 'x'.repeat(32) })).ok).toBe(false);
 });
 
 test('a wrong PIN delays the next check', async () => {
   const pairing = createPairing();
-  await pairing.pair('ana', wrongFor(pairing.pin()));
+  await pairing.authorize('ana', { pin: wrongFor(pairing.pin()) });
   const checked = vi.fn();
-  pairing.pair('ana', pairing.pin()).then(checked);
+  pairing.authorize('ana', { pin: pairing.pin() }).then(({ ok }) => checked(ok));
   await vi.advanceTimersByTimeAsync(900);
   expect(checked).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(200);
   expect(checked).toHaveBeenCalledWith(true);
 });
 
-test('ending the session forgets every phone', async () => {
+test('ending the session forgets every token', async () => {
   const pairing = createPairing();
-  await pairing.pair('ana', pairing.pin());
+  const { token } = await pairing.authorize('ana', { pin: pairing.pin() });
   pairing.reset();
-  expect(pairing.isPaired('ana')).toBe(false);
-  expect(createPairing().isPaired('ana')).toBe(false);
+  expect((await pairing.authorize('ana', { token: token! })).ok).toBe(false);
+  expect((await createPairing().authorize('ana', { token: token! })).ok).toBe(false);
 });

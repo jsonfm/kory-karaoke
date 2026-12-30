@@ -48,8 +48,8 @@ export type HostMessage =
 
 export type PhoneMessage =
   | HostMessage
-  /** `pin` is only needed the first time. */
-  | { type: 'hello'; phoneId: string; name: string; pin?: string }
+  /** `pin` is only needed the first time; after that `token` is what the TV gave back and proves who this phone is. */
+  | { type: 'hello'; phoneId: string; name: string; pin?: string; token?: string }
   | { type: 'power' }
   /** Index into REACTIONS, so nobody can put free text on the screen. */
   | { type: 'reaction'; index: number }
@@ -167,4 +167,6 @@ export type TvMessage =
   | { type: 'songs'; songs: Song[] }
   /** The answer to a phone that has not given the right PIN yet. */
   | { type: 'locked'; tv: TvInfo; wrongPin: boolean }
+  /** The secret to send back on every later `hello`, so a leaked phone id alone cannot stand in for this phone. */
+  | { type: 'paired'; token: string }
   | { type: 'ended' };

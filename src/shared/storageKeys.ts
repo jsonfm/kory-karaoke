@@ -7,6 +7,7 @@ export const STORAGE_KEYS = {
   host: 'karaoke.anfitrion',
   microphoneDelays: 'karaoke.retrasos',
   phoneId: 'karaoke.telefono',
+  pairTokens: 'karaoke.fichas',
   phoneName: 'karaoke.nombre',
   lastRoom: 'karaoke.ultima-sala',
   importedCharts: 'karaoke.letras',

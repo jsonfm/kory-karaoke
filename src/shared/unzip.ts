@@ -10,7 +10,8 @@ export async function unzipCharts(zip: ArrayBuffer): Promise<[name: string, cont
     const view = new DataView(zip);
     const charts: [string, ArrayBuffer][] = [];
     let end = zip.byteLength - END_SIZE;
-    while (view.getUint32(end, true) !== END_OF_DIRECTORY) end--;
+    while (end >= 0 && view.getUint32(end, true) !== END_OF_DIRECTORY) end--;
+    if (end < 0) throw new Error('missing end of directory');
 
     let entry = view.getUint32(end + 16, true);
     for (let left = view.getUint16(end + 10, true); left > 0; left--) {

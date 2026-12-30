@@ -17,3 +17,16 @@ export function phoneId() {
 
 export const phoneName = () => localStorage.getItem(STORAGE_KEYS.phoneName) || funnyName(phoneId());
 export const savePhoneName = (name: string) => localStorage.setItem(STORAGE_KEYS.phoneName, name.trim());
+
+const readTokens = (): Record<string, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEYS.pairTokens) ?? '{}');
+  } catch {
+    return {};
+  }
+};
+
+/** The secret this phone keeps for each TV it has entered, so it skips the PIN next time. */
+export const pairToken = (roomId: string): string | undefined => readTokens()[roomId];
+export const savePairToken = (roomId: string, token: string) =>
+  localStorage.setItem(STORAGE_KEYS.pairTokens, JSON.stringify({ ...readTokens(), [roomId]: token }));

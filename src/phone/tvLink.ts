@@ -4,7 +4,7 @@ import type { Song } from '../game/songs';
 import { joinRoom } from '../shared/connection';
 import { initialTvState, type PhoneMessage, type PhoneView, type TvInfo, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
-import { phoneId, phoneName, savePhoneName } from './identity';
+import { pairToken, phoneId, phoneName, savePairToken, savePhoneName } from './identity';
 import { createMicrophone } from './microphone';
 
 const PING_MS = 2000;
@@ -32,7 +32,8 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
   let clocks: { roundTrip: number; offset: number }[] = [];
 
   const id = phoneId();
-  const room = joinRoom(roomId, id, phoneName, {
+  const [token, setToken] = createSignal(pairToken(roomId));
+  const room = joinRoom(roomId, id, phoneName, token, {
     onConnected(isConnected) {
       setConnected(isConnected);
       if (!isConnected) return setSongs(null);
@@ -52,6 +53,9 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
           return setLocked(true);
         case 'songs':
           return setSongs(message.songs);
+        case 'paired':
+          savePairToken(roomId, message.token);
+          return setToken(message.token);
         case 'pong': {
           const now = performance.now();
           const elapsed = now - message.sentAt;
@@ -118,13 +122,13 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
     pair(name: string, pin: string) {
       savePhoneName(name);
       setPinCheck('checking');
-      send({ type: 'hello', phoneId: id, name: phoneName(), pin });
+      send({ type: 'hello', phoneId: id, name: phoneName(), pin, token: token() });
     },
     /** This phone's singer while their song is playing. */
     performer: () => (tv.state.hasChart && tv.state.playing ? tv.me : null),
     rename(name: string) {
       savePhoneName(name);
-      send({ type: 'hello', phoneId: id, name: phoneName() });
+      send({ type: 'hello', phoneId: id, name: phoneName(), token: token() });
     },
     // These two show the change right away, without waiting for the TV
     seek(time: number) {

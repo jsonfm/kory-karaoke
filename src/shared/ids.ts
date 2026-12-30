@@ -19,3 +19,6 @@ export function storedId(key: string, length: number, alphabet = ALPHABET) {
 }
 
 export const storedPin = (key: string) => storedId(key, PIN_LENGTH, DIGITS);
+
+/** The secret the TV gives a phone once it enters the PIN, so later messages prove who they are without the PIN. */
+export const makeToken = () => randomId(32, ALPHABET);
