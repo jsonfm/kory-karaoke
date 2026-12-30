@@ -279,6 +279,7 @@ export function createSession(library: Library) {
       members: members.map((id) => ({ id, name: names.get(id)! })),
       queue,
       effects: state.effects,
+      liveVoice: state.liveVoice,
       current: state.song && {
         turn: currentTurn(),
         time: videoVisible() ? voices.resumeAt(state.time) : state.time,
@@ -298,7 +299,7 @@ export function createSession(library: Library) {
       names.set(id, name);
     }
     nextTurnId = Math.max(-1, ...game.queue.map(({ id }) => id)) + 1;
-    setState('effects', game.effects);
+    setState({ effects: game.effects, liveVoice: game.liveVoice });
     changeQueue(game.queue);
     if (game.current) startTurn(game.current.turn, game.current);
   };
@@ -326,10 +327,24 @@ export function createSession(library: Library) {
     setTimeout(() => showCalibration(null), CALIBRATION_NOTICE_MS);
   };
 
+  const speakers = new Set<HTMLAudioElement>();
+  const playVoice = (voice: MediaStream) => {
+    const speaker = new Audio();
+    speaker.srcObject = voice;
+    speakers.add(speaker);
+    speaker.play().catch(() => {});
+    return () => {
+      speaker.srcObject = null;
+      speakers.delete(speaker);
+    };
+  };
+  // The browser rejects them until someone presses OK
+  createEffect(() => soundReady() && speakers.forEach((speaker) => speaker.play().catch(() => {})));
+
   const connect = () => {
     room = openRoom(
       roomId(),
-      { onStatus: setStatus, onMessage: handleMessage, onPhones: updatePhones, isPaired: pairing.isPaired, pair: pairing.pair },
+      { onStatus: setStatus, onMessage: handleMessage, onPhones: updatePhones, isPaired: pairing.isPaired, pair: pairing.pair, playVoice },
       tvInfo,
     );
   };
@@ -340,6 +355,7 @@ export function createSession(library: Library) {
     updatePhones([]);
     if (state.song) exitSong();
     changeQueue([]);
+    setState('liveVoice', false);
     members.length = 0;
     names.clear();
     save();
@@ -427,6 +443,9 @@ export function createSession(library: Library) {
         break;
       case 'light':
         setLight(message.on);
+        break;
+      case 'liveVoice':
+        setState('liveVoice', message.on);
         break;
     }
     broadcast();

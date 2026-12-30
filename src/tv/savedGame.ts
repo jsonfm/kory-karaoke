@@ -22,6 +22,7 @@ export type SavedGame = {
   members: { id: string; name: string }[];
   queue: QueuedTurn[];
   effects: EffectsLevel;
+  liveVoice: boolean;
   current: SavedTurn | null;
 };
 

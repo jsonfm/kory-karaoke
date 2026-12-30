@@ -90,6 +90,20 @@ export function MicrophoneDelay(props: { controls: HostControls }) {
   );
 }
 
+export function LiveVoice(props: { controls: HostControls }) {
+  const { tv, send } = props.controls;
+  return (
+    <section>
+      <h2 id="live-voice">Voz en la TV</h2>
+      <p>La TV reproduce a quien canta, con algo de retraso. Si chilla, baja el volumen o aleja el teléfono de la TV.</p>
+      <div class="segments" role="group" aria-labelledby="live-voice">
+        <button aria-pressed={!tv.state.liveVoice} onClick={() => send({ type: 'liveVoice', on: false })}>No</button>
+        <button aria-pressed={tv.state.liveVoice} onClick={() => send({ type: 'liveVoice', on: true })}>Sí</button>
+      </div>
+    </section>
+  );
+}
+
 export function Confetti(props: { controls: HostControls }) {
   const { tv, send } = props.controls;
   return (

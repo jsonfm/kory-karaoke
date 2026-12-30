@@ -1,10 +1,11 @@
-import Peer, { type DataConnection } from 'peerjs';
+import Peer, { type DataConnection, type MediaConnection } from 'peerjs';
 import type { PhoneMessage, TvInfo, TvMessage } from './protocol';
 
 const RETRY_MS = 3000;
 const SILENCE_MS = 8000;
 const FAREWELL_MS = 1000;
 const ATTEMPT_MS = 2000;
+const CALL_MS = 5000;
 const peerIdFor = (roomId: string) => `kory-karaoke-${roomId}`;
 
 export type RoomStatus = 'connecting' | 'ready' | 'unsupported';
@@ -27,6 +28,8 @@ export function openRoom(
     onPhones(phones: ConnectedPhone[]): void;
     isPaired(phoneId: string): boolean;
     pair(phoneId: string, pin: string): Promise<boolean>;
+    /** Returns how to stop it. */
+    playVoice(voice: MediaStream): () => void;
   },
   tv: () => TvInfo,
 ): Room {
@@ -47,6 +50,7 @@ export function openRoom(
     peer?.destroy();
     const current = new Peer(peerIdFor(roomId));
     peer = current;
+    const calls = new Map<string, MediaConnection>();
 
     const restart = () => {
       if (closed || peer !== current) return;
@@ -66,6 +70,15 @@ export function openRoom(
     current.on('error', (error) => {
       if (error.type === 'browser-incompatible') handlers.onStatus('unsupported');
       else if (error.type === 'unavailable-id' || current.destroyed) restart();
+    });
+    current.on('call', (call) => {
+      // Anyone who knows the room's code can call, even without the PIN
+      if (![...phones.values()].some(({ connection }) => connection.peer === call.peer)) return call.close();
+      // A phone that hangs up before the call connects leaves it open here
+      calls.get(call.peer)?.close();
+      calls.set(call.peer, call);
+      call.on('stream', (voice) => call.on('close', handlers.playVoice(voice)));
+      call.answer();
     });
     current.on('connection', (connection) => {
       let phoneId: string | undefined;
@@ -98,6 +111,7 @@ export function openRoom(
       });
       connection.on('close', () => {
         clearInterval(watchdog);
+        calls.get(connection.peer)?.close();
         if (closed || !phoneId || phones.get(phoneId)?.connection !== connection) return;
         phones.delete(phoneId);
         reportPhones();
@@ -128,6 +142,8 @@ export function openRoom(
 
 export type RoomLink = {
   send(message: PhoneMessage): void;
+  /** Sends this voice to the TV, or none. Repeat it to recover a lost call: it does nothing while the call works. */
+  shareVoice(voice: MediaStream | undefined): void;
   close(): void;
 };
 
@@ -142,6 +158,9 @@ export function joinRoom(
   let connection: DataConnection | undefined;
   let lastHeard = 0;
   let attempt: number | undefined;
+  let call: MediaConnection | undefined;
+  let shared: MediaStream | undefined;
+  let calledAt = 0;
 
   const start = () => {
     lastHeard = Date.now();
@@ -152,7 +171,7 @@ export function joinRoom(
     current.on('error', () => {});
     // The service does not always report that the TV is still reloading: keep trying until a connection opens
     const connect = () => {
-      if (peer !== current || current.disconnected) return;
+      if (peer !== current || current.disconnected || connection?.open) return;
       clearTimeout(attempt);
       attempt = window.setTimeout(connect, ATTEMPT_MS);
       const next = current.connect(peerIdFor(roomId), { reliable: true });
@@ -184,6 +203,17 @@ export function joinRoom(
   return {
     send(message) {
       if (connection?.open) connection.send(message);
+    },
+    shareVoice(voice) {
+      if (voice === shared && (!voice || call?.open || Date.now() - calledAt < CALL_MS)) return;
+      call?.close();
+      call = undefined;
+      shared = voice;
+      if (!voice || !peer || peer.destroyed) return;
+      calledAt = Date.now();
+      // Losing the pairing service does not cut the connection to the TV, but a call needs it
+      if (peer.disconnected) peer.reconnect();
+      call = peer.call(peerIdFor(roomId), voice);
     },
     close() {
       clearInterval(watchdog);

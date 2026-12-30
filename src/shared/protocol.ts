@@ -34,6 +34,7 @@ export type HostMessage =
   | { type: 'shift'; ms: number }
   | { type: 'effects'; level: EffectsLevel }
   | { type: 'light'; on: boolean }
+  | { type: 'liveVoice'; on: boolean }
   | { type: 'calibrate' }
   | { type: 'handOver'; to: number }
   | { type: 'addSongs'; songs: ImportedSong[] }
@@ -89,6 +90,8 @@ export type TvState = {
   effects: EffectsLevel;
   /** For slow TVs: a smaller video and fewer animations. */
   light: boolean;
+  /** The TV plays the voices of whoever is singing. */
+  liveVoice: boolean;
   error: string | null;
   hasChart: boolean;
   singers: Singer[];
@@ -112,6 +115,7 @@ export const initialTvState = (): TvState => ({
   shift: 0,
   effects: 'off',
   light: false,
+  liveVoice: false,
   error: null,
   hasChart: false,
   singers: [],

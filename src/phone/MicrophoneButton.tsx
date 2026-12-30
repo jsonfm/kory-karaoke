@@ -24,7 +24,7 @@ export function microphoneSwitch(link: TvLink, onSing: () => void) {
     },
     hint() {
       if (opening()) return 'Acepta el permiso si aparece';
-      if (!open()) return 'Tu voz nunca sale del teléfono';
+      if (!open()) return tv.state.liveVoice ? 'Tu voz sonará en la TV' : 'Tu voz no sale del teléfono';
       return inSong() ? 'El micrófono sigue encendido' : 'Toca para apagarlo';
     },
     press() {

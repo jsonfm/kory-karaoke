@@ -1,6 +1,6 @@
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
-import { Confetti, EndSession, ImportCharts, LightMode, MicrophoneDelay } from '../shared/settings';
+import { Confetti, EndSession, ImportCharts, LightMode, LiveVoice, MicrophoneDelay } from '../shared/settings';
 import MicrophoneTest from './MicrophoneTest';
 import MotionSetting from './MotionSetting';
 import People from './People';
@@ -20,6 +20,7 @@ export default function Settings(props: { link: TvLink; library: Library; onClos
       <ImportCharts library={props.library} />
       <MicrophoneTest microphone={props.link.microphone} />
       <MicrophoneDelay controls={props.link} />
+      <LiveVoice controls={props.link} />
       <LightMode controls={props.link} />
       <Confetti controls={props.link} />
       <MotionSetting />

@@ -2,7 +2,7 @@
 
 Karaoke for your TV, with phones as microphones.
 
-Open the site on a TV and scan the QR code with your phone, or open the site on the phone and pick the TV from the list. Press OK once on the TV to allow sound. The first time, the phone asks for your name and the PIN on the TV. The phone detects the notes you sing and sends only numbers to the TV, never your voice.
+Open the site on a TV and scan the QR code with your phone, or open the site on the phone and pick the TV from the list. Press OK once on the TV to allow sound. The first time, the phone asks for your name and the PIN on the TV. The phone detects the notes you sing and sends only numbers to the TV, not your voice. Whoever controls the session can turn on **Voz en la TV** (Voice on the TV) in **Ajustes** (Settings) to hear the singers on the TV. Then the phone also sends the voice while a song plays, and nothing is recorded.
 
 ## Run it
 

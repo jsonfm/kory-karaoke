@@ -18,7 +18,7 @@ const OPEN_KEY = 'karaoke.microphone-open';
 
 /** What the browser really opened, which may differ from what was asked. */
 type Input = { label: string; sampleRate: number; filters: string[] };
-type Capture = { input: Input; stop(): void };
+type Capture = { input: Input; voice: MediaStream; stop(): void };
 
 /** `level` goes from 0 to 1. `pitch` is a MIDI note, or null when the sound is not a note that can score. */
 const NOTHING: Heard = { level: 0, pitch: null };
@@ -30,7 +30,7 @@ export const decibels = (level: number) => Math.round(QUIETEST_DB + level * (LOU
 /** Below this level no note is looked for. */
 export const NOTE_LEVEL = loudness(MIN_VOLUME);
 
-/** Must be called from a tap. The voice never leaves the phone: only the note is handed over. */
+/** Must be called from a tap. */
 async function startCapture(onFrame: (frame: { time: number; pitch: number | null; volume: number }) => void): Promise<Capture> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('El micrófono necesita una página segura (https). Escanea de nuevo el QR de la pantalla.');
@@ -54,6 +54,8 @@ async function startCapture(onFrame: (frame: { time: number; pitch: number | nul
   const gain = context.createGain();
   gain.gain.value = /iPhone/.test(navigator.userAgent) ? IPHONE_GAIN : 1;
   context.createMediaStreamSource(stream).connect(gain).connect(analyser);
+  const output = context.createMediaStreamDestination();
+  gain.connect(output);
   const samples = new Float32Array(WINDOW);
   const halfWindow = (WINDOW / context.sampleRate) * 500;
 
@@ -81,6 +83,7 @@ async function startCapture(onFrame: (frame: { time: number; pitch: number | nul
   const filters = Object.entries({ eco: echoCancellation, ruido: noiseSuppression, volumen: autoGainControl });
 
   return {
+    voice: output.stream,
     input: { label: track.label, sampleRate: context.sampleRate, filters: filters.filter(([, on]) => on).map(([name]) => name) },
     stop() {
       clearInterval(timer);
@@ -148,5 +151,5 @@ export function createMicrophone(send: (frame: { time: number; pitch: number | n
     }
   };
   onCleanup(close);
-  return { open, opening, heard, singing, dead, error, input, interrupted, toggle, close };
+  return { open, opening, heard, singing, dead, error, input, interrupted, toggle, close, voice: () => capture?.voice };
 }
