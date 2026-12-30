@@ -1,15 +1,20 @@
 import os
+from collections import Counter
 from pathlib import Path
 from subprocess import CalledProcessError
 
 # The models are public. An expired Hugging Face login on this computer would block them
 os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
 
+import mlx.core as mx
 import mlx_whisper
 import numpy as np
 import torch
 from demucs.api import Separator
 from demucs.audio import AudioFile, convert_audio
+from mlx_whisper.audio import N_FRAMES, N_SAMPLES, log_mel_spectrogram, pad_or_trim
+from mlx_whisper.decoding import detect_language
+from mlx_whisper.transcribe import ModelHolder
 from swift_f0 import SwiftF0, segment_notes
 
 from .chart import Pitch, Word
@@ -41,11 +46,21 @@ class Models:
         notes = segment_notes(self.pitch.detect(voice, VOICE_RATE), pitch_hold_ms=PITCH_HOLD)
         return [Pitch(note.start, note.end, round(69 + 12 * np.log2(note.pitch_hz / 440))) for note in notes]
 
-    def transcribe(self, voice: np.ndarray, first_note: float) -> list[Word]:
-        """Starts at the first note: Whisper picks the language from the first 30 seconds, often an intro."""
+    def likely_languages(self, voice: np.ndarray) -> list[str]:
+        """The two most likely ones in the whole song. By itself, Whisper only hears the first 30 seconds."""
+        whisper = ModelHolder.get_model(WHISPER, mx.float16)
+        total: Counter[str] = Counter()
+        for start in range(0, len(voice), N_SAMPLES):
+            mel = log_mel_spectrogram(voice[start : start + N_SAMPLES], n_mels=whisper.dims.n_mels)
+            _, languages = detect_language(whisper, pad_or_trim(mel, N_FRAMES, axis=-2).astype(mx.float16))
+            total.update(languages)
+        return [language for language, _ in total.most_common(2)]
+
+    def transcribe(self, voice: np.ndarray, first_note: float, language: str) -> list[Word]:
         result = mlx_whisper.transcribe(
             voice[int(first_note * VOICE_RATE) :],
             path_or_hf_repo=WHISPER,
+            language=language,
             word_timestamps=True,
             condition_on_previous_text=False,
             hallucination_silence_threshold=2,

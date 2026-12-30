@@ -3,7 +3,6 @@ import re
 import unicodedata
 from bisect import bisect
 from dataclasses import replace
-from difflib import SequenceMatcher
 from itertools import pairwise
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -54,20 +53,37 @@ def plain(word: Word) -> str:
     return re.sub(r"[\W_]", "", unicodedata.normalize("NFD", word.text.lower()))
 
 
-def match(heard: list[Word], lyrics: list[Word]) -> SequenceMatcher:
-    return SequenceMatcher(None, [plain(word) for word in heard], [plain(word) for word in lyrics], autojunk=False)
+def match(heard: list[Word], lyrics: list[Word]) -> list[tuple[int, int]]:
+    """The longest sequence of words in both. difflib is not enough: it pairs a chorus with its repetition and drops the rest."""
+    a, b = [plain(word) for word in heard], [plain(word) for word in lyrics]
+    longest = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in reversed(range(len(a))):
+        for j in reversed(range(len(b))):
+            longest[i][j] = longest[i + 1][j + 1] + 1 if a[i] == b[j] else max(longest[i + 1][j], longest[i][j + 1])
+    pairs = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            pairs.append((i, j))
+            i, j = i + 1, j + 1
+        elif longest[i + 1][j] >= longest[i][j + 1]:
+            i += 1
+        else:
+            j += 1
+    return pairs
 
 
 def correct(heard: list[Word], versions: list[list[Word]], pitches: list[Pitch]) -> list[Word] | None:
     """The words of the closest lyrics at the times of the audio, or None if no lyrics are close."""
-    matchers = [(match(heard, lyrics), lyrics) for lyrics in versions]
-    closest = max((matcher.ratio() for matcher, _ in matchers), default=0)
+    matches = [(match(heard, lyrics), lyrics) for lyrics in versions]
+    matches = [(2 * len(pairs) / (len(heard) + len(lyrics)), pairs, lyrics) for pairs, lyrics in matches if pairs]
+    closest = max((likeness for likeness, _, _ in matches), default=0)
     if closest < SAME_SONG:
         return None
     # Many versions have the same words, and some have better times
-    synced = [sync(matcher, heard, lyrics, pitches) for matcher, lyrics in matchers if matcher.ratio() > closest - SAME_WORDS]
-    _, lyrics, matcher = min(synced, key=lambda version: version[0])
-    return place(matcher, heard, lyrics)
+    synced = [(*sync(pairs, heard, lyrics, pitches), pairs) for likeness, pairs, lyrics in matches if likeness > closest - SAME_WORDS]
+    _, lyrics, pairs = min(synced, key=lambda version: version[0])
+    return place(pairs, heard, lyrics)
 
 
 def line_starts(lyrics: list[Word]) -> list[int]:
@@ -75,30 +91,29 @@ def line_starts(lyrics: list[Word]) -> list[int]:
 
 
 def sync(
-    matcher: SequenceMatcher, heard: list[Word], lyrics: list[Word], pitches: list[Pitch]
-) -> tuple[float, list[Word], SequenceMatcher]:
+    pairs: list[tuple[int, int]], heard: list[Word], lyrics: list[Word], pitches: list[Pitch]
+) -> tuple[float, list[Word]]:
     """Shifts the lyrics so their lines start where the voice comes in. Also returns how far they are from it, in seconds."""
     entrances = np.array([b.start for a, b in pairwise([None, *pitches]) if a is None or b.start - a.end > BREATH])
     starts = np.array([lyrics[i].start for i in line_starts(lyrics)])
-    rough = np.median([heard[a + i].start - lyrics[b + i].start for a, b, size in matcher.get_matching_blocks() for i in range(size)])
+    rough = np.median([heard[i].start - lyrics[j].start for i, j in pairs])
 
     def distance(shift: float) -> float:
         return float(np.median(np.abs(entrances[:, None] - starts - shift).min(axis=0)))
 
     shift = min(rough + np.arange(-ROUGH_ERROR, ROUGH_ERROR, 0.05), key=distance)
-    return distance(shift), [replace(word, start=word.start + shift, end=word.end + shift) for word in lyrics], matcher
+    return distance(shift), [replace(word, start=word.start + shift, end=word.end + shift) for word in lyrics]
 
 
-def place(matcher: SequenceMatcher, heard: list[Word], lyrics: list[Word]) -> list[Word]:
+def place(pairs: list[tuple[int, int]], heard: list[Word], lyrics: list[Word]) -> list[Word]:
     """LRCLIB knows better when a line starts, and Whisper when each word inside it does."""
     lines = line_starts(lyrics)
     known = {i: lyrics[i].start for i in lines}
-    for a, b, size in matcher.get_matching_blocks():
-        for i in range(size):
-            line = bisect(lines, b + i)
-            line_end = lyrics[lines[line]].start if line < len(lines) else float("inf")
-            if lyrics[lines[line - 1]].start < heard[a + i].start < line_end:
-                known.setdefault(b + i, heard[a + i].start)
+    for i, j in pairs:
+        line = bisect(lines, j)
+        line_end = lyrics[lines[line]].start if line < len(lines) else float("inf")
+        if lyrics[lines[line - 1]].start < heard[i].start < line_end:
+            known.setdefault(j, heard[i].start)
     # The rest goes between the words around it, in proportion to the times of the lyrics
     order = sorted(known)
     starts = np.interp([word.start for word in lyrics], [lyrics[i].start for i in order], [known[i] for i in order])

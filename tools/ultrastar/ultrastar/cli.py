@@ -49,8 +49,12 @@ def create_charts(songs: list[Song]) -> bool:
             pitches = models.find_pitches(voice)
             if not pitches:
                 raise ValueError("no se encontró ninguna voz")
-            heard = gpu.submit(models.transcribe, voice, pitches[0].start).result()
+            languages = gpu.submit(models.likely_languages, voice).result()
+            heard = gpu.submit(models.transcribe, voice, pitches[0].start, languages[0]).result()
             words = correct(heard, versions, pitches)
+            if versions and not words:
+                # In the wrong language, Whisper translates the song, and no lyrics match
+                words = correct(gpu.submit(models.transcribe, voice, pitches[0].start, languages[1]).result(), versions, pitches)
             chart = to_ultrastar(song.title, song.artist, song.video, words or heard, pitches)
             song.chart.write_text(chart, encoding="utf-8")
             return "lista" if words else "lista, pero LRCLIB no tiene su letra: revísala"

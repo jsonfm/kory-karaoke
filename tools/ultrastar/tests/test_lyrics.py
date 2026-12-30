@@ -1,7 +1,7 @@
 import pytest
 
 from ultrastar.chart import Pitch, Word
-from ultrastar.lyrics import correct, parse_lrc
+from ultrastar.lyrics import correct, match, parse_lrc
 
 LYRICS = parse_lrc("[00:10.00] Alumbra el día ♪\n[00:14.00] que nace hoy\n[00:18.00]")
 # The same two lines in the audio, ten seconds later
@@ -32,6 +32,13 @@ def test_a_word_heard_wrong_is_corrected_and_the_others_keep_their_time():
 def test_a_word_not_heard_goes_between_its_neighbors():
     heard = [word for word in hear("alumbra el día", "que nace hoy") if word.text != " nace"]
     assert 24 < correct(heard, [LYRICS], VOICE)[4].start < 26
+
+
+def test_a_repeated_chorus_does_not_hide_the_rest():
+    verse, chorus, bridge = "uno dos tres", "canta canta corazón mío", "cuatro cinco seis"
+    lyrics = parse_lrc(f"[00:10.00] {verse}\n[00:14.00] {chorus}\n[00:18.00] {bridge}\n[00:22.00] {chorus}")
+    heard = [Word(20 + i, 20.5 + i, f" {text}") for i, text in enumerate(f"{chorus} {bridge} {chorus}".split())]
+    assert len(match(heard, lyrics)) == len(heard)
 
 
 def test_a_line_starts_with_the_voice_even_if_whisper_hears_it_early():
