@@ -1,31 +1,39 @@
 import { createMemo, createResource, createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import { loadCatalog } from '../game/songs';
-import { clearImported, importCharts, isImported, NO_FILTER, withImported } from './library';
+import { loadCatalog, type Song } from '../game/songs';
+import { clearImported, importCharts, isImported, mergeSongs, NO_FILTER, savedSongs, saveSongs, withImported } from './library';
+import type { ImportedSong } from './protocol';
 
-/** The songs this device can pick, and how they are filtered. */
-export function createLibrary() {
+/** The songs this device can pick, and how they are filtered. `shared` are the imported songs of the TV, when this is a phone. */
+export function createLibrary(shared: () => Song[] | null = () => null) {
   const [published] = createResource(loadCatalog, { initialValue: [] });
-  const [imports, setImports] = createSignal(0);
-  const songs = createMemo(() => {
-    imports();
-    return withImported(published());
-  });
+  const [own, setOwn] = createSignal(savedSongs());
+  const songs = createMemo(() => withImported(published(), shared() ?? own().map(({ song }) => song)));
   const [filter, setFilter] = createStore({ ...NO_FILTER });
 
   return {
     songs,
+    /** The imported songs saved on this device. */
+    own,
     filter,
     setFilter,
     importedCount: () => songs().filter(isImported).length,
     async importFiles(files: File[]) {
       const result = await importCharts(files, published());
-      setImports(imports() + 1);
+      setOwn(savedSongs());
       return result;
+    },
+    add(added: ImportedSong[]) {
+      setOwn(mergeSongs(own(), added));
+      try {
+        saveSongs(own());
+      } catch {
+        // They last until the page closes, and the host's phone sends its copy again
+      }
     },
     clearImported() {
       clearImported();
-      setImports(imports() + 1);
+      setOwn([]);
       // The filter could point at songs or artists that no longer exist
       setFilter(NO_FILTER);
     },

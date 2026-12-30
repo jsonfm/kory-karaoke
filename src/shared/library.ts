@@ -1,24 +1,22 @@
 import { parseChart } from '../game/chart';
 import { lrcToUltraStar } from '../game/lrc';
 import type { Song } from '../game/songs';
-import type { NewTurn } from './protocol';
+import type { ImportedSong, NewTurn } from './protocol';
 import { STORAGE_KEYS } from './storageKeys';
 import { unzipCharts } from './unzip';
 
-/** Value of `Song.chart` for songs whose chart is stored on this device. */
+/** Value of `Song.chart` for songs whose chart is on the TV. */
 const IMPORTED = 'imported';
 
-export type ImportResult = { added: Song[]; errors: string[] };
-
-type Stored = { song: Song; text: string };
+export type ImportResult = { added: ImportedSong[]; errors: string[] };
 
 /** Phones still hold songs imported when the YouTube ids were called `video` and `cover`. */
 type OldSong = Omit<Song, 'youtube_video_id' | 'youtube_cover_id'> & { video: string; cover: string };
 
 function upgrade(song: Song | OldSong): Song {
-  if (!('video' in song)) return song;
+  if (!('video' in song)) return { ...song, chart: IMPORTED };
   const { video, cover, ...rest } = song;
-  return { ...rest, youtube_video_id: video, youtube_cover_id: cover };
+  return { ...rest, youtube_video_id: video, youtube_cover_id: cover, chart: IMPORTED };
 }
 
 const read = <T>(key: string): Record<string, T> => JSON.parse(localStorage.getItem(key) ?? '{}');
@@ -53,12 +51,25 @@ function toSong(text: string, catalog: Song[]): Song {
     artist: known?.artist ?? chart.artist,
     youtube_video_id: video,
     youtube_cover_id: known?.youtube_cover_id ?? video,
+    chart: IMPORTED,
   };
 }
 
-/** Stores the charts on this device only. A song already in the catalog gains its notes. */
+export const savedSongs = (): ImportedSong[] =>
+  Object.values(read<{ song: Song | OldSong; text: string }>(STORAGE_KEYS.importedCharts)).map(({ song, text }) => ({ song: upgrade(song), text }));
+
+export const saveSongs = (songs: ImportedSong[]) =>
+  write(STORAGE_KEYS.importedCharts, Object.fromEntries(songs.map((imported) => [imported.song.id, imported])));
+
+/** A song replaces the one with the same id. */
+export function mergeSongs(songs: ImportedSong[], added: ImportedSong[]): ImportedSong[] {
+  const ids = new Set(added.map(({ song }) => song.id));
+  return [...songs.filter(({ song }) => !ids.has(song.id)), ...added];
+}
+
+/** Saves the songs on this device. A song already in the catalog gains its notes. */
 export async function importCharts(files: Iterable<File>, catalog: Song[]): Promise<ImportResult> {
-  const added: Record<string, Stored> = {};
+  let added: ImportedSong[] = [];
   const errors: string[] = [];
   const attempt = async (name: string, action: () => void | Promise<void>) => {
     try {
@@ -71,25 +82,27 @@ export async function importCharts(files: Iterable<File>, catalog: Song[]): Prom
     await attempt(file.name, async () => {
       for (const [name, text] of await readCharts(file)) {
         await attempt(name, () => {
-          const song = toSong(text, catalog);
-          added[song.id] = { song, text };
+          added = mergeSongs(added, [{ song: toSong(text, catalog), text }]);
         });
       }
     });
   }
   try {
-    write(STORAGE_KEYS.importedCharts, { ...read<Stored>(STORAGE_KEYS.importedCharts), ...added });
+    saveSongs(mergeSongs(savedSongs(), added));
   } catch {
     return { added: [], errors: ['No caben tantas letras en este dispositivo. No se guardó ninguna.'] };
   }
-  return { added: Object.values(added).map(({ song }) => song), errors };
+  // The new notes have other times, so an old adjustment would move them out of place
+  const shifts = read<number>(STORAGE_KEYS.lyricsShifts);
+  for (const { song } of added) delete shifts[shiftKey(song)];
+  write(STORAGE_KEYS.lyricsShifts, shifts);
+  return { added, errors };
 }
 
 export const clearImported = () => localStorage.removeItem(STORAGE_KEYS.importedCharts);
 
 /** The catalog plus the imported songs. */
-export function withImported(catalog: Song[]): Song[] {
-  const imported = Object.values(read<{ song: Song | OldSong }>(STORAGE_KEYS.importedCharts)).map(({ song }) => ({ ...upgrade(song), chart: IMPORTED }));
+export function withImported(catalog: Song[], imported: Song[]): Song[] {
   const ids = new Set(catalog.map((song) => song.id));
   return [
     ...catalog.map((song) => imported.find(({ id }) => id === song.id) ?? song),
@@ -116,10 +129,9 @@ export function filterSongs(songs: Song[], { query, artist, scored, imported }: 
   });
 }
 
-/** Notes and lyrics of a song. Fetched only when it is picked. */
+/** Notes and lyrics of a song. Fetched only when it is picked. The TV adds those of imported songs. */
 export async function chartText(song: Song): Promise<string | null> {
-  const stored = read<Stored>(STORAGE_KEYS.importedCharts)[song.id];
-  if (stored) return stored.text;
+  if (isImported(song)) return null;
   const source = song.chart ?? (song.lrclib_id && `https://lrclib.net/api/get/${song.lrclib_id}`);
   if (!source) return null;
   const response = await fetch(source).catch(() => null);
@@ -127,8 +139,10 @@ export async function chartText(song: Song): Promise<string | null> {
   return song.chart ? response.text() : lrcToUltraStar((await response.json()).syncedLyrics);
 }
 
-export const savedShift = (song: Song) => read<number>(STORAGE_KEYS.lyricsShifts)[song.id] ?? song.shift ?? 0;
-export const saveShift = (song: Song, ms: number) => write(STORAGE_KEYS.lyricsShifts, { ...read<number>(STORAGE_KEYS.lyricsShifts), [song.id]: ms });
+/** The published lyrics and the imported notes of a song have different times. */
+const shiftKey = (song: Song) => (isImported(song) ? `${song.id}/${IMPORTED}` : song.id);
+export const savedShift = (song: Song) => read<number>(STORAGE_KEYS.lyricsShifts)[shiftKey(song)] ?? song.shift ?? 0;
+export const saveShift = (song: Song, ms: number) => write(STORAGE_KEYS.lyricsShifts, { ...read<number>(STORAGE_KEYS.lyricsShifts), [shiftKey(song)]: ms });
 
 /** Everything the TV needs to play a song. Downloads its lyrics. */
 export const newTurn = async (song: Song, singers: number[]): Promise<NewTurn> => ({

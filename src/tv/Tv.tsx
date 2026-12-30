@@ -113,9 +113,9 @@ function FullscreenButton() {
 }
 
 export default function Tv() {
-  const session = createSession();
-  const { state, phones, chart, voices, singing } = session;
   const library = createLibrary();
+  const session = createSession(library);
+  const { state, phones, chart, voices, singing } = session;
   const { songs } = library;
   const [catalogOpen, setCatalogOpen] = createSignal(false);
   const [colorTurn, setColorTurn] = createSignal(1);

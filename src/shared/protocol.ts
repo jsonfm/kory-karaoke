@@ -14,7 +14,10 @@ export const REACTIONS = [
   { emoji: '🎉', label: 'Fiesta' },
 ];
 
-/** `chart` is the UltraStar text. `singers` holds Person ids, and empty means anyone can sing. */
+/** A song with its UltraStar text, from a file that someone imported. */
+export type ImportedSong = { song: Song; text: string };
+
+/** `chart` is the UltraStar text, or null when the TV already has it or there is none. `singers` holds Person ids, and empty means anyone can sing. */
 export type NewTurn = { song: Song; chart: string | null; shift: number; singers: number[] };
 export type Turn = { id: number; song: Song; singers: string[] };
 
@@ -32,6 +35,8 @@ export type HostMessage =
   | { type: 'effects'; level: EffectsLevel }
   | { type: 'calibrate' }
   | { type: 'handOver'; to: number }
+  | { type: 'addSongs'; songs: ImportedSong[] }
+  | { type: 'clearSongs' }
   | { type: 'end' };
 
 export type PhoneMessage =
@@ -128,4 +133,6 @@ export type HostControls = { tv: Pick<PhoneView, 'isHost' | 'state'>; send(messa
 export type TvMessage =
   | ({ type: 'state' } & PhoneView)
   | { type: 'pong'; sentAt: number; tvTime: number }
+  /** The imported songs that the TV holds, without their text. Only for the host. */
+  | { type: 'songs'; songs: Song[] }
   | { type: 'ended' };

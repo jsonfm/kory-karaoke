@@ -9,8 +9,8 @@ import { filterSongs, isImported, NO_FILTER, type SongFilter } from './library';
 const artistsOf = (songs: Song[]) => [...new Set(songs.map((song) => song.artist))];
 
 const scoringLabel = (song: Song) => {
-  if (song.chart) return 'Con puntaje';
-  return song.lrclib_id ? 'Con letra' : null;
+  if (song.chart) return 'Puntúa afinación';
+  return song.lrclib_id ? 'Puntúa ritmo' : null;
 };
 
 function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStoreFunction<SongFilter> }) {
@@ -35,7 +35,7 @@ function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStore
         </Show>
       </div>
       <div class="filters" role="group" aria-label="Filtros">
-        <button aria-pressed={props.filter.scored} onClick={() => props.setFilter('scored', !props.filter.scored)}>Con puntaje</button>
+        <button aria-pressed={props.filter.scored} onClick={() => props.setFilter('scored', !props.filter.scored)}>Con afinación</button>
         <Show when={props.songs.some(isImported)}>
           <button aria-pressed={props.filter.imported} onClick={() => props.setFilter('imported', !props.filter.imported)}>
             Mis letras

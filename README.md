@@ -38,7 +38,7 @@ E
 2. On the big screen, open **Canciones** (Songs) and then **Ajustes** (Settings). You can also open **Ajustes** on the phone that controls the session.
 3. Tap **Elegir archivos** (Choose files) and select the `.zip`.
 
-The songs stay on that device, and only its list shows them.
+The TV keeps the songs, so whoever controls the session sees them. A phone that imports songs also keeps a copy, and sends it again if the TV loses them.
 
 ## Create songs
 

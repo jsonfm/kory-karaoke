@@ -2,10 +2,10 @@ import { Match, Show, Switch, createEffect, createSignal, on } from 'solid-js';
 import type { Song } from '../game/songs';
 import Artwork from '../shared/Artwork';
 import Backdrop from '../shared/Backdrop';
-import { createLibrary } from '../shared/createLibrary';
 import { newTurn } from '../shared/library';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
+import { createSharedLibrary } from './createSharedLibrary';
 import { JOIN_HASH } from './Join';
 import { MicrophoneIcon } from './MicrophoneButton';
 import { motion } from './motion';
@@ -101,7 +101,6 @@ function MiniPlayer(props: { link: TvLink; song: Song; onOpen(): void }) {
 }
 
 export default function Phone(props: { roomId: string }) {
-  const library = createLibrary();
   const [picking, setPicking] = createSignal<Song | null>(null);
   const [loadError, setLoadError] = createSignal<string | null>(null);
   const [playerOpen, setPlayerOpen] = createSignal(false);
@@ -112,6 +111,7 @@ export default function Phone(props: { roomId: string }) {
     if (state.song) setPlayerOpen(true);
   });
   const { tv, status, microphone } = link;
+  const library = createSharedLibrary(link);
   const song = () => tv.state.song;
 
   // A turn can start from the TV, and whoever sings needs to see their power

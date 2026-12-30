@@ -1,8 +1,10 @@
-import { createSignal, onCleanup } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 import { parseChart, type Chart } from '../game/chart';
 import { openRoom, type ConnectedPhone, type Room, type RoomStatus } from '../shared/connection';
+import type { Library } from '../shared/createLibrary';
 import { ROOM_CODE_LENGTH, storedId } from '../shared/ids';
+import { isImported } from '../shared/library';
 import { initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import type { Effects } from './effects';
@@ -24,7 +26,7 @@ function browserName() {
 const readRoomCode = () => storedId(STORAGE_KEYS.roomCode, ROOM_CODE_LENGTH);
 
 /** The karaoke itself: the room, the current song, the queue and the scores. The TV owns all of it, and phones only send requests. */
-export function createSession() {
+export function createSession(library: Library) {
   const [roomId, setRoomId] = createSignal(readRoomCode());
   const [status, setStatus] = createSignal<RoomStatus>('connecting');
   const [phones, setPhones] = createSignal<ConnectedPhone[]>([]);
@@ -97,7 +99,11 @@ export function createSession() {
     }
   };
 
+  const sendSongs = (phoneId: string) => room?.send(phoneId, { type: 'songs', songs: library.own().map(({ song }) => song) });
+  createEffect(on(library.own, () => host() && sendSongs(host()!), { defer: true }));
+
   const giveControl = (phoneId: string) => {
+    sendSongs(phoneId);
     localStorage.setItem(STORAGE_KEYS.host, phoneId);
     setHost(phoneId);
     broadcast();
@@ -264,7 +270,9 @@ export function createSession() {
       case 'ping':
         return room?.send(phoneId, { type: 'pong', sentAt: message.sentAt, tvTime: performance.now() });
       case 'hello':
-        return host() ? broadcast() : giveControl(phoneId);
+        if (!host()) return giveControl(phoneId);
+        if (phoneId === host()) sendSongs(phoneId);
+        return broadcast();
       case 'voice':
         return voices.hear(phoneId, message);
       case 'microphone':
@@ -284,7 +292,8 @@ export function createSession() {
   const handleHostMessage = (message: HostMessage) => {
     switch (message.type) {
       case 'addTurn': {
-        const { type, now, ...turn } = message;
+        const { type, now, ...sent } = message;
+        const turn = isImported(sent.song) ? { ...sent, chart: library.own().find(({ song }) => song.id === sent.song.id)?.text ?? null } : sent;
         if (now) return startTurn(turn);
         return changeQueue([...queue, { ...turn, id: nextTurnId++, names: namesOf(turn.singers) }]);
       }
@@ -307,6 +316,10 @@ export function createSession() {
         if (next) giveControl(next.id);
         return;
       }
+      case 'addSongs':
+        return library.add(message.songs);
+      case 'clearSongs':
+        return library.clearImported();
       case 'end':
         return endSession();
       case 'play':

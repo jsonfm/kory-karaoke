@@ -43,14 +43,14 @@ export function ImportCharts(props: { library: Library }) {
     const { added, errors } = await importFiles([...(input.files ?? [])]);
     input.value = '';
     const messages = [...errors];
-    if (added.length === 1) messages.unshift(`${added[0].title}: lista para cantar.`);
-    else if (added.length) messages.unshift(`${added.length} canciones listas para cantar.`);
+    if (added.length === 1) messages.unshift(`${added[0].song.title}: ahora puntúa afinación.`);
+    else if (added.length) messages.unshift(`${added.length} canciones ahora puntúan afinación.`);
     setNotice(messages.join(' '));
   };
   return (
     <section class="import">
       <h2>Agregar letras</h2>
-      <p>Elige un .zip con archivos UltraStar, o los .txt sueltos. Se guardan solo en este dispositivo.</p>
+      <p>Elige un .zip con archivos UltraStar, o los .txt sueltos. La TV las guarda para quien controle el karaoke.</p>
       <label class="file-button">
         Elegir archivos
         <input type="file" accept=".zip,.txt,application/zip,text/plain" multiple onChange={(event) => importFrom(event.currentTarget)} />
@@ -62,7 +62,7 @@ export function ImportCharts(props: { library: Library }) {
         <Confirm
           label="Borrar letras importadas"
           question={importedCount() === 1 ? '¿Borrar la canción importada?' : `¿Borrar las ${importedCount()} canciones importadas?`}
-          detail="Se borran solo de este dispositivo. Tus archivos no cambian."
+          detail="Se borran de la TV y del teléfono que controla el karaoke. Tus archivos no cambian."
           action="Borrar"
           onConfirm={() => {
             clearImported();

@@ -1,5 +1,6 @@
 import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
+import type { Song } from '../game/songs';
 import { joinRoom } from '../shared/connection';
 import { initialTvState, type PhoneMessage, type PhoneView, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
@@ -23,13 +24,14 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
     canSing: true,
     state: initialTvState(),
   });
+  const [songs, setSongs] = createSignal<Song[] | null>(null);
   let clocks: { roundTrip: number; offset: number }[] = [];
 
   const id = phoneId();
   const room = joinRoom(roomId, id, phoneName, {
     onConnected(isConnected) {
       setConnected(isConnected);
-      if (!isConnected) return;
+      if (!isConnected) return setSongs(null);
       localStorage.setItem(STORAGE_KEYS.lastRoom, roomId);
       // If the TV was reloaded, its clock started from zero
       clocks = [];
@@ -40,6 +42,8 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
       switch (message.type) {
         case 'ended':
           return leave();
+        case 'songs':
+          return setSongs(message.songs);
         case 'pong': {
           const now = performance.now();
           const elapsed = now - message.sentAt;
@@ -83,6 +87,8 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
 
   return {
     tv,
+    /** The imported songs that the TV holds, or null until it says so. It only tells the host. */
+    songs,
     microphone,
     roundTrip,
     send,
