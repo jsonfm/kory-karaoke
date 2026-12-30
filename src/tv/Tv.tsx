@@ -142,6 +142,7 @@ export default function Tv() {
     // The confetti celebrates results and powers, even when it is off over the video
     createEffect(() => {
       const powered = singing() && state.singers.some((singer) => singer.powered);
+      if (state.light) return effects.setLevel('off');
       effects.setLevel(state.finished ? 'high' : powered && state.effects === 'off' ? 'medium' : state.effects);
     });
   });
@@ -149,7 +150,7 @@ export default function Tv() {
   return (
     <main
       class="tv"
-      classList={{ idle: singing() && state.time >= INTRO_SECONDS && !pointerActive(), 'needs-press': session.needsPress() }}
+      classList={{ idle: singing() && state.time >= INTRO_SECONDS && !pointerActive(), 'needs-press': session.needsPress(), light: state.light }}
       style={{ '--song': songColor(state.song) }}
     >
       <div class="tv-video">
@@ -166,7 +167,7 @@ export default function Tv() {
 
       <Show when={chart()} keyed>
         {(current) => (
-          <Stage chart={current} voices={voices} singers={state.singers} visible={singing()} onScored={session.updateSingers} />
+          <Stage chart={current} voices={voices} singers={state.singers} visible={singing()} light={state.light} onScored={session.updateSingers} />
         )}
       </Show>
 

@@ -33,6 +33,7 @@ export type HostMessage =
   | { type: 'seek'; time: number }
   | { type: 'shift'; ms: number }
   | { type: 'effects'; level: EffectsLevel }
+  | { type: 'light'; on: boolean }
   | { type: 'calibrate' }
   | { type: 'handOver'; to: number }
   | { type: 'addSongs'; songs: ImportedSong[] }
@@ -82,6 +83,8 @@ export type TvState = {
   /** Milliseconds the lyrics lag behind the video. */
   shift: number;
   effects: EffectsLevel;
+  /** For slow TVs: a smaller video and fewer animations. */
+  light: boolean;
   error: string | null;
   hasChart: boolean;
   singers: Singer[];
@@ -104,6 +107,7 @@ export const initialTvState = (): TvState => ({
   duration: 0,
   shift: 0,
   effects: 'off',
+  light: false,
   error: null,
   hasChart: false,
   singers: [],

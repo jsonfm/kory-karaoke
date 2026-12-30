@@ -107,3 +107,17 @@ export function Confetti(props: { controls: HostControls }) {
     </section>
   );
 }
+
+export function LightMode(props: { controls: HostControls }) {
+  const { tv, send } = props.controls;
+  return (
+    <section>
+      <h2 id="light">Modo ligero</h2>
+      <p>Para TVs lentas: baja la calidad del video y quita animaciones y confeti. Se activa solo si la TV no puede con un video.</p>
+      <div class="segments" role="group" aria-labelledby="light">
+        <button aria-pressed={!tv.state.light} onClick={() => send({ type: 'light', on: false })}>No</button>
+        <button aria-pressed={tv.state.light} onClick={() => send({ type: 'light', on: true })}>Sí</button>
+      </div>
+    </section>
+  );
+}

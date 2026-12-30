@@ -74,11 +74,11 @@ export function startEffects(canvas: HTMLCanvasElement): Effects {
     frames++;
     worst = Math.max(worst, now - last);
     last = now;
-    if (!gl) return;
+    if (!gl || !count) return;
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1f(timeUniform, now / 1000);
-    if (count) gl.drawArrays(gl.POINTS, 0, count);
+    gl.drawArrays(gl.POINTS, 0, count);
   };
   request = requestAnimationFrame(draw);
 
@@ -86,6 +86,8 @@ export function startEffects(canvas: HTMLCanvasElement): Effects {
     gpu: gl ? gpuName(gl) : 'Sin WebGL',
     setLevel(level) {
       count = PARTICLES[level];
+      // An empty layer would still be blended over the video on every frame
+      canvas.style.display = count ? '' : 'none';
     },
     takeStats() {
       const now = performance.now();

@@ -6,6 +6,7 @@ import { announceTv } from '../shared/discovery';
 import type { Library } from '../shared/createLibrary';
 import { ROOM_CODE_LENGTH, storedId } from '../shared/ids';
 import { isImported } from '../shared/library';
+import { chooseMotion, motionChoice } from '../shared/motion';
 import { deviceModel, deviceName } from '../shared/names';
 import { initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
@@ -14,7 +15,7 @@ import { createPairing } from './pairing';
 import { createReactions } from './Reactions';
 import { readGame, saveGame, type QueuedTurn, type SavedTurn } from './savedGame';
 import { COLORS, createSinging } from './singing';
-import { createVideoPlayer, type VideoPlayer } from './youtube';
+import { createVideoPlayer, PLAYER_FAILED, type VideoPlayer } from './youtube';
 
 const TICK_MS = 1000;
 const JOIN_NOTICE_MS = 6000;
@@ -62,6 +63,7 @@ export function createSession(library: Library) {
   const [parked, setParked] = createSignal(false);
   const [state, setState] = createStore<TvState>({
     ...initialTvState(),
+    light: motionChoice() === 'low',
     diagnostics: {
       ...initialTvState().diagnostics,
       browser: browserName(),
@@ -150,6 +152,11 @@ export function createSession(library: Library) {
   const startVideo = () => {
     setParked(false);
     player?.load(state.song!.youtube_video_id, state.time);
+  };
+
+  const setLight = (on: boolean) => {
+    chooseMotion(on ? 'low' : 'auto');
+    setState('light', on);
   };
 
   const startTurn = (turn: NewTurn, resumed?: SavedTurn) => {
@@ -372,6 +379,9 @@ export function createSession(library: Library) {
       case 'effects':
         setState('effects', message.level);
         break;
+      case 'light':
+        setLight(message.on);
+        break;
     }
     broadcast();
   };
@@ -401,7 +411,12 @@ export function createSession(library: Library) {
       refresh();
     };
     createVideoPlayer(videoElement, {
-      onError: showError,
+      onError(message, code) {
+        if (code !== PLAYER_FAILED || state.light) return showError(message);
+        setVideoVisible(false);
+        setLight(true);
+        startVideo();
+      },
       onBlocked() {
         setSoundReady(false);
         showError(NEEDS_PRESS);

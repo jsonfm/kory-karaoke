@@ -18,7 +18,7 @@ function phoneUrl() {
   return `${location.origin}${location.pathname}`;
 }
 
-function CoverWall(props: { songs: Song[] }) {
+function CoverWall(props: { songs: Song[]; light: boolean }) {
   const columns = createMemo(() => {
     // Spread over the catalog, which is sorted by artist
     const step = Math.ceil(props.songs.length / WALL_COVERS);
@@ -34,7 +34,7 @@ function CoverWall(props: { songs: Song[] }) {
       <For each={columns()}>
         {(songs) => (
           <div class="wall-column">
-            <For each={songs}>{(song) => <Artwork song={song} large />}</For>
+            <For each={songs}>{(song) => <Artwork song={song} large={!props.light} />}</For>
           </div>
         )}
       </For>
@@ -143,7 +143,7 @@ export function People(props: { session: Session }) {
 export default function Lobby(props: { session: Session; songs: Song[]; onOpenCatalog(): void }) {
   return (
     <>
-      <CoverWall songs={props.songs} />
+      <CoverWall songs={props.songs} light={props.session.state.light} />
       <Welcome session={props.session} />
       <NextTurns session={props.session} />
       <People session={props.session} />

@@ -8,6 +8,8 @@ import type { Singing } from './singing';
 
 const SHOW_AHEAD_MS = 5000;
 const LINGER_MS = 300;
+/** About 30 frames per second, with some slack for uneven ones. */
+const LIGHT_FRAME_MS = 1000 / 30 - 5;
 const MAX_FONT_VH = 9;
 const LETTER_WIDTH = 0.54;
 
@@ -17,7 +19,7 @@ const fontSize = (phrase: Phrase) => {
   return `${Math.min((MAX_FONT_VH * window.innerHeight) / 100, (0.88 * window.innerWidth) / (letters * LETTER_WIDTH))}px`;
 };
 
-export default function Stage(props: { chart: Chart; voices: Singing; singers: Singer[]; visible: boolean; onScored(): void }) {
+export default function Stage(props: { chart: Chart; voices: Singing; singers: Singer[]; visible: boolean; light: boolean; onScored(): void }) {
   let canvas!: HTMLCanvasElement;
   let line: HTMLParagraphElement | undefined;
   const [phraseIndex, setPhraseIndex] = createSignal(0);
@@ -26,11 +28,13 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
 
   onMount(() => {
     const lane = createLane(canvas, props.chart);
+    let drawn = 0;
     let request = requestAnimationFrame(function frame(now) {
       request = requestAnimationFrame(frame);
       const { time, scored } = props.voices.tick(now);
       if (scored) props.onScored();
-      if (!props.visible) return;
+      if (!props.visible || (props.light && now - drawn < LIGHT_FRAME_MS)) return;
+      drawn = now;
 
       const { phrases } = props.chart;
       const current = phrases.findIndex(({ end }) => end + LINGER_MS > time);

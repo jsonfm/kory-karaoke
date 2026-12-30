@@ -6,9 +6,12 @@ const BLOCKED = /^[\d.]+$/.test(location.hostname)
   ? 'YouTube bloquea este video porque la página se abrió con una IP. Ábrela con localhost o desde la web publicada.'
   : 'Este video no existe o su dueño no permite usarlo fuera de YouTube.';
 
+/** The browser's own player failed. A lighter video may still work. */
+export const PLAYER_FAILED = 5;
+
 const ERRORS: Record<number, string> = {
   2: 'El enlace del video no es válido.',
-  5: 'El navegador de la TV no pudo reproducir este video.',
+  [PLAYER_FAILED]: 'El navegador de la TV no pudo reproducir este video.',
   100: 'El video ya no existe o es privado.',
   101: BLOCKED,
   150: BLOCKED,
@@ -40,7 +43,7 @@ export type VideoPlayer = {
 
 export async function createVideoPlayer(
   element: HTMLElement,
-  events: { onError(message: string): void; onBlocked(): void; onStalled(): void; onPlaying(video: { title: string; author: string }): void; onEnded(): void; onChange(): void },
+  events: { onError(message: string, code?: number): void; onBlocked(): void; onStalled(): void; onPlaying(video: { title: string; author: string }): void; onEnded(): void; onChange(): void },
 ): Promise<VideoPlayer> {
   const api = await loadApi();
   let startTimer: number | undefined;
@@ -76,7 +79,7 @@ export async function createVideoPlayer(
         },
         onError: ({ data }) => {
           clearTimeout(startTimer);
-          events.onError(ERRORS[data] ?? `YouTube devolvió el error ${data}.`);
+          events.onError(ERRORS[data] ?? `YouTube devolvió el error ${data}.`, data);
         },
       },
     });
