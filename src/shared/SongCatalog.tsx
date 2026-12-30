@@ -8,10 +8,14 @@ import { filterSongs, isImported, NO_FILTER, type SongFilter } from './library';
 
 const artistsOf = (songs: Song[]) => [...new Set(songs.map((song) => song.artist))];
 
-const scoringLabel = (song: Song) => {
-  if (song.chart) return 'Puntúa afinación';
-  return song.lrclib_id ? 'Puntúa ritmo' : null;
-};
+/** Songs with notes stand out with the bars that the big screen draws for them. */
+function Scoring(props: { song: Song }) {
+  return (
+    <Show when={props.song.chart} fallback={props.song.lrclib_id && <span class="scoring">Ritmo</span>}>
+      <span class="scoring pitch"><Icon name="notes" />Afinación</span>
+    </Show>
+  );
+}
 
 function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStoreFunction<SongFilter> }) {
   const artists = () => artistsOf(props.songs).filter(Boolean).sort((a, b) => a.localeCompare(b));
@@ -35,7 +39,10 @@ function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStore
         </Show>
       </div>
       <div class="filters" role="group" aria-label="Filtros">
-        <button aria-pressed={props.filter.scored} onClick={() => props.setFilter('scored', !props.filter.scored)}>Con afinación</button>
+        <button aria-pressed={props.filter.scored} onClick={() => props.setFilter('scored', !props.filter.scored)}>
+          <Icon name="notes" />
+          Con afinación
+        </button>
         <Show when={props.songs.some(isImported)}>
           <button aria-pressed={props.filter.imported} onClick={() => props.setFilter('imported', !props.filter.imported)}>
             Mis letras
@@ -68,9 +75,7 @@ function Shelves(props: { songs: Song[]; onPick(song: Song): void }) {
                   <button class="card" onClick={() => props.onPick(song)}>
                     <Artwork song={song} large />
                     <span>{song.title}</span>
-                    <Show when={scoringLabel(song)}>
-                      <span class="card-sing">{scoringLabel(song)}</span>
-                    </Show>
+                    <Scoring song={song} />
                   </button>
                 )}
               </For>
@@ -96,7 +101,7 @@ function SearchResults(props: { songs: Song[]; onPick(song: Song): void; onClear
                 <Artwork song={song} />
                 <span>
                   <strong>{song.title}</strong>
-                  <span>{[song.artist, scoringLabel(song)].filter((part) => part !== null).join(' · ')}</span>
+                  <span>{song.artist}<Scoring song={song} /></span>
                 </span>
               </button>
             </li>
