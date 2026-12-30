@@ -1,11 +1,17 @@
 import { For, Show, createSignal } from 'solid-js';
 import type { Library } from './createLibrary';
-import type { EffectsLevel, HostControls } from './protocol';
+import type { EffectsLevel, HostControls, VoiceLevel } from './protocol';
 
 const LEVELS: { level: EffectsLevel; label: string }[] = [
   { level: 'off', label: 'Nada' },
   { level: 'medium', label: 'Poco' },
   { level: 'high', label: 'Mucho' },
+];
+const VOICE_LEVELS: { level: VoiceLevel; label: string }[] = [
+  { level: 'off', label: 'No' },
+  { level: 'normal', label: 'Normal' },
+  { level: 'high', label: 'Alta' },
+  { level: 'max', label: 'Máxima' },
 ];
 
 function Confirm(props: { label: string; question: string; detail: string; action: string; onConfirm(): void }) {
@@ -95,10 +101,15 @@ export function LiveVoice(props: { controls: HostControls }) {
   return (
     <section>
       <h2 id="live-voice">Voz en la TV</h2>
-      <p>La TV reproduce a quien canta, con algo de retraso. Si chilla, baja el volumen o aleja el teléfono de la TV.</p>
+      <p>La TV reproduce a quien canta, con algo de retraso. Alta y Máxima bajan la música para que la voz destaque. Si chilla, baja el volumen de la TV o aleja el teléfono.</p>
       <div class="segments" role="group" aria-labelledby="live-voice">
-        <button aria-pressed={!tv.state.liveVoice} onClick={() => send({ type: 'liveVoice', on: false })}>No</button>
-        <button aria-pressed={tv.state.liveVoice} onClick={() => send({ type: 'liveVoice', on: true })}>Sí</button>
+        <For each={VOICE_LEVELS}>
+          {({ level, label }) => (
+            <button aria-pressed={tv.state.voiceLevel === level} onClick={() => send({ type: 'voiceLevel', level })}>
+              {label}
+            </button>
+          )}
+        </For>
       </div>
     </section>
   );

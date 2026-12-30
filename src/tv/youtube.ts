@@ -41,6 +41,8 @@ export type VideoPlayer = {
   pause(): void;
   stop(): void;
   seekTo(time: number): void;
+  /** From 0 to 100. */
+  setVolume(volume: number): void;
   videoTime(): VideoTime;
   quality(): string;
   /** Second of the video up to which it is downloaded. */
@@ -109,6 +111,7 @@ export async function createVideoPlayer(
       player.stopVideo();
       player.getIframe().blur();
     },
+    setVolume: (volume) => player.setVolume(volume),
     seekTo: (time) => player.seekTo(Math.max(0, time), true),
     videoTime: () => ({
       time: player.getCurrentTime() || 0,

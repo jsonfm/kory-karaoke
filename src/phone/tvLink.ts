@@ -69,7 +69,7 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
           setTv(reconcile(view));
           setJoined(true);
           setLocked(false);
-          room.shareVoice(tv.state.liveVoice && tv.state.playing && tv.me ? microphone.voice() : undefined);
+          room.shareVoice(tv.state.voiceLevel !== 'off' && tv.state.playing && tv.me ? microphone.voice() : undefined);
         }
       }
     },

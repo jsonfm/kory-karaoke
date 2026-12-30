@@ -8,7 +8,7 @@ import { ROOM_CODE_LENGTH, storedId } from '../shared/ids';
 import { isImported } from '../shared/library';
 import { chooseMotion, motionChoice } from '../shared/motion';
 import { deviceModel, deviceName, isComputer } from '../shared/names';
-import { DRUM_ROLL_MS, initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState } from '../shared/protocol';
+import { DRUM_ROLL_MS, initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState, type VoiceLevel } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import type { Effects } from './effects';
 import { createPairing } from './pairing';
@@ -31,6 +31,8 @@ const CUT_BY_YOUTUBE =
 /** Browsers that YouTube does not trust only get this much of each video. TV Bro is one, because it pretends to be Chrome on a tablet. */
 const CUT_SECONDS = 60;
 const CUT_MARGIN = 1.5;
+/** The voices already play as loud as they can without distortion, so the music makes room for them: 6 and 12 dB. */
+const MUSIC_VOLUME: Record<VoiceLevel, number> = { off: 100, normal: 100, high: 50, max: 25 };
 const STALLED = 'El video tarda en cargar. Revisa el internet de la TV.';
 
 function browserName() {
@@ -288,7 +290,7 @@ export function createSession(library: Library) {
       members: members.map((id) => ({ id, name: names.get(id)! })),
       queue,
       effects: state.effects,
-      liveVoice: state.liveVoice,
+      voiceLevel: state.voiceLevel,
       current: state.song && {
         turn: currentTurn(),
         time: videoVisible() ? voices.resumeAt(state.time) : state.time,
@@ -308,7 +310,7 @@ export function createSession(library: Library) {
       names.set(id, name);
     }
     nextTurnId = Math.max(-1, ...game.queue.map(({ id }) => id)) + 1;
-    setState({ effects: game.effects, liveVoice: game.liveVoice });
+    setState({ effects: game.effects, voiceLevel: game.voiceLevel ?? 'off' });
     changeQueue(game.queue);
     if (game.current) startTurn(game.current.turn, game.current);
   };
@@ -335,6 +337,9 @@ export function createSession(library: Library) {
     showCalibration(await measureDelays());
     setTimeout(() => showCalibration(null), CALIBRATION_NOTICE_MS);
   };
+
+  const setMusicVolume = () => player?.setVolume(MUSIC_VOLUME[state.voiceLevel]);
+  createEffect(on(() => state.voiceLevel, setMusicVolume));
 
   const speakers = new Map<RTCRtpReceiver, HTMLAudioElement>();
   /** Repeated on every tick: browsers reject them until someone presses OK, and do not say when that changes. */
@@ -366,7 +371,7 @@ export function createSession(library: Library) {
     updatePhones([]);
     if (state.song) exitSong();
     changeQueue([]);
-    setState('liveVoice', false);
+    setState('voiceLevel', 'off');
     members.length = 0;
     names.clear();
     save();
@@ -455,8 +460,8 @@ export function createSession(library: Library) {
       case 'light':
         setLight(message.on);
         break;
-      case 'liveVoice':
-        setState('liveVoice', message.on);
+      case 'voiceLevel':
+        setState('voiceLevel', message.level);
         break;
     }
     broadcast();
@@ -507,6 +512,8 @@ export function createSession(library: Library) {
       onPlaying(video) {
         setSoundReady(true);
         setVideoVisible(true);
+        // YouTube remembers the volume of another day
+        setMusicVolume();
         if (!state.song?.id) setState('song', (song) => song && { ...song, title: video.title, artist: video.author });
         setState('error', null);
         refresh();

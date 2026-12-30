@@ -3,6 +3,8 @@ import type { Rating } from '../game/scoring';
 import type { Song } from '../game/songs';
 
 export type EffectsLevel = 'off' | 'medium' | 'high';
+/** How much the voices stand out from the music on the TV. */
+export type VoiceLevel = 'off' | 'normal' | 'high' | 'max';
 
 export const MAX_SINGERS = 4;
 
@@ -37,7 +39,7 @@ export type HostMessage =
   | { type: 'shift'; ms: number }
   | { type: 'effects'; level: EffectsLevel }
   | { type: 'light'; on: boolean }
-  | { type: 'liveVoice'; on: boolean }
+  | { type: 'voiceLevel'; level: VoiceLevel }
   | { type: 'calibrate' }
   | { type: 'handOver'; to: number }
   | { type: 'addSongs'; songs: ImportedSong[] }
@@ -98,8 +100,8 @@ export type TvState = {
   effects: EffectsLevel;
   /** For slow TVs: a smaller video and fewer animations. */
   light: boolean;
-  /** The TV plays the voices of whoever is singing. */
-  liveVoice: boolean;
+  /** Unless it is off, the TV plays the voices of whoever is singing. */
+  voiceLevel: VoiceLevel;
   error: string | null;
   hasChart: boolean;
   singers: Singer[];
@@ -125,7 +127,7 @@ export const initialTvState = (): TvState => ({
   shift: 0,
   effects: 'off',
   light: false,
-  liveVoice: false,
+  voiceLevel: 'off',
   error: null,
   hasChart: false,
   singers: [],
