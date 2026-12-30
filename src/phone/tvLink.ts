@@ -64,6 +64,8 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
             localStorage.setItem(STORAGE_KEYS.lastRoom, roomId);
             onJoined(view.state);
           }
+          // The TV ignores everything sent before the PIN, and the microphone may have been open since before
+          if (locked()) sendMicrophone();
           setTv(reconcile(view));
           setJoined(true);
           setLocked(false);
