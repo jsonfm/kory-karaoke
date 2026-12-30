@@ -40,12 +40,30 @@ E
 
 The songs stay on that phone.
 
+## Create songs
+
+On a Mac with Apple Silicon, `tools/ultrastar` creates that `.zip` from audio or video files. You need [uv](https://docs.astral.sh/uv/) and [ffmpeg](https://ffmpeg.org).
+
+1. Put the files in a folder and name them `Artist - Title [YouTube video id].mp3`.
+2. Run:
+
+```bash
+uv run --project tools/ultrastar ultrastar songs
+```
+
+It writes a `.txt` next to each file and `songs.zip` next to the folder. The first run downloads about 1.7 GB of models.
+
+The notes and lyrics are a draft. Correct the `.txt` files by hand and run it again: songs that have a `.txt` are not processed again, only zipped.
+
+You can also add YouTube links after the folder, and it downloads their audio first. Use only videos you have permission to download.
+
 ## Code
 
 - `src/game`: songs, lyrics and scoring
 - `src/tv`: the TV screen
 - `src/phone`: the phone screen
 - `src/shared`: code used by both
+- `tools/ultrastar`: creates songs from audio
 
 The TV and phones connect over WebRTC, and [PeerJS](https://peerjs.com) pairs them. There is no backend. Every push to `main` publishes the site to GitHub Pages.
 

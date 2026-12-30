@@ -1,5 +1,7 @@
 node_modules
 dist
 .DS_Store
+__pycache__
 .claude/settings.local.json
 /songs/
+/songs.zip
