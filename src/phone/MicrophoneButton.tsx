@@ -1,49 +1,36 @@
 import { Show } from 'solid-js';
 import Icon from '../shared/Icon';
-import { MAX_SINGERS } from '../shared/protocol';
+import Kory from './Kory';
 import type { TvLink } from './tvLink';
-import VoiceWave from './VoiceWave';
 
 const colorOf = (link: TvLink) => link.tv.me?.color ?? '#fff';
 
-/** The switch says whether the microphone is on, and the wave shows what it hears. */
-export default function MicrophoneButton(props: { link: TvLink }) {
+/** The way into the singing screen, where the microphone is turned off. Without a song, it only turns the microphone on and off. */
+export default function MicrophoneButton(props: { link: TvLink; onSing(): void }) {
   const { tv, microphone } = props.link;
-  const { open, opening, heard, singing, dead, error, toggle } = microphone;
+  const { open, opening, heard, error, toggle } = microphone;
+  const inSong = () => tv.state.song && !tv.state.finished;
   const title = () => {
     if (opening()) return 'Encendiendo…';
-    return open() ? 'Micrófono encendido' : 'Micrófono apagado';
+    if (!open()) return 'Cantar';
+    return inSong() ? 'Volver a cantar' : 'Micrófono listo';
   };
   const hint = () => {
     if (opening()) return 'Acepta el permiso si aparece';
-    if (!open()) return 'Toca para cantar. Tu voz nunca sale del teléfono';
-    if (dead()) return 'No llega sonido. Apágalo y enciéndelo otra vez';
-    if (!tv.me && tv.state.singers.length >= MAX_SINGERS) return 'Ya cantan cuatro. Espera un turno';
-    return singing() ? '¡Te escucho!' : 'Canta y verás tu voz aquí';
+    if (!open()) return 'Tu voz nunca sale del teléfono';
+    return inSong() ? 'El micrófono sigue encendido' : 'Toca para apagarlo';
+  };
+  const press = () => {
+    if (!open() || !inSong()) void toggle();
+    if (inSong()) props.onSing();
   };
   return (
     <div class="mic" style={{ '--color': colorOf(props.link) }}>
-      <button
-        class="mic-panel"
-        classList={{ on: open(), opening: opening() }}
-        role="switch"
-        aria-checked={open()}
-        aria-label="Micrófono"
-        aria-describedby="mic-hint"
-        onClick={toggle}
-      >
-        <Show when={open()}>
-          <VoiceWave heard={heard} color={colorOf(props.link)} />
-        </Show>
-        <span class="mic-row">
-          <span class="mic-dot">
-            <Icon name={open() ? 'mic' : 'micOff'} />
-          </span>
-          <span class="mic-text">
-            <strong>{title()}</strong>
-            <span id="mic-hint">{hint()}</span>
-          </span>
-          <span class="mic-switch" />
+      <button class="mic-panel" classList={{ on: open() }} onClick={press}>
+        <Kory heard={heard} me={tv.me} asleep={!open()} />
+        <span>
+          <strong>{title()}</strong>
+          <span>{hint()}</span>
         </span>
       </button>
       <Show when={error()}>
@@ -53,7 +40,7 @@ export default function MicrophoneButton(props: { link: TvLink }) {
   );
 }
 
-/** The same switch where only an icon fits. */
+/** A switch for the microphone where only an icon fits. */
 export function MicrophoneIcon(props: { link: TvLink }) {
   const { open, heard, toggle } = props.link.microphone;
   return (

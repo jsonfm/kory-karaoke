@@ -40,7 +40,7 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
-export default function Backdrop(props: { song: Song | null }) {
+export default function Backdrop(props: { song: Song | null; still?: boolean }) {
   let canvas!: HTMLCanvasElement;
   let current: Color[] | undefined;
   let target: Color[] | undefined;
@@ -66,19 +66,27 @@ export default function Backdrop(props: { song: Song | null }) {
     const timeUniform = gl.getUniformLocation(program, 'time');
     const colorsUniform = gl.getUniformLocation(program, 'colors');
 
-    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let request = 0;
     let last = 0;
+    let time = 12;
+    let settled = false;
+    let drawn: Color[] | undefined;
     const draw = (now: number) => {
       request = requestAnimationFrame(draw);
       if (now - last < FRAME_MS || !current || !target) return;
       last = now;
+      const still = props.still || reduced.matches;
+      if (!still) time = now / 1000;
+      else if (settled && drawn === target) return;
       current = current.map((color, i) =>
         color.map((value, channel) => value + (target![i][channel] - value) * BLEND),
       ) as Color[];
-      gl.uniform1f(timeUniform, still.matches ? 12 : now / 1000);
+      gl.uniform1f(timeUniform, time);
       gl.uniform3fv(colorsUniform, current.reduce<number[]>((all, color) => all.concat(color), []));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      drawn = target;
+      settled = current.every((color, i) => color.every((value, channel) => Math.abs(value - target![i][channel]) < 0.002));
     };
     request = requestAnimationFrame(draw);
     onCleanup(() => {

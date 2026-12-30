@@ -3,7 +3,7 @@ import { createStore, reconcile } from 'solid-js/store';
 import { parseChart, type Chart } from '../game/chart';
 import { openRoom, type ConnectedPhone, type Room, type RoomStatus } from '../shared/connection';
 import { ROOM_CODE_LENGTH, storedId } from '../shared/ids';
-import { initialTvState, type HostMessage, type NewTurn, type PhoneMessage, type TvState } from '../shared/protocol';
+import { initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import type { Effects } from './effects';
 import { createReactions } from './Reactions';
@@ -60,15 +60,16 @@ export function createSession() {
 
   const { reactions, react } = createReactions((phoneId) => names.get(phoneId) ?? '');
 
+  const people = (): Person[] => phones().map(({ id, name }) => ({ id: members.indexOf(id), name, isHost: id === host() }));
+
   const broadcast = () => {
-    const people = phones().map(({ id, name }) => ({ id: members.indexOf(id), name, isHost: id === host() }));
     const singerIds = voices.views().map((singer) => singer.phoneId);
     for (const { id } of phones()) {
       const position = singerIds.indexOf(id);
       room?.send(id, {
         type: 'state',
         isHost: id === host(),
-        people,
+        people: people(),
         me: state.singers[position] ?? null,
         award: state.awards[position] ?? null,
         canSing: !current?.singers.length || current.singers.includes(members.indexOf(id)),
@@ -373,6 +374,7 @@ export function createSession() {
     roomId,
     status,
     phones,
+    people,
     justJoined,
     host,
     chart,
@@ -384,6 +386,8 @@ export function createSession() {
     /** The video has started, or waits for someone to continue it. */
     videoReady: () => videoVisible() || parked(),
     start,
+    /** Whoever is at the TV can do the same as the host, even before any phone joins. */
+    controls: { tv: { isHost: true, state }, send: handleHostMessage } satisfies HostControls,
     giveControl,
     updateSingers,
     nextTurn,

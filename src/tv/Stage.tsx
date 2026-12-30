@@ -3,7 +3,7 @@ import type { Chart, Phrase } from '../game/chart';
 import { createLane } from './lane';
 import type { Singer } from '../shared/protocol';
 import Score from '../shared/Score';
-import { RATING_LABELS } from '../shared/text';
+import { ratingWord } from '../shared/text';
 import type { Singing } from './singing';
 
 const SHOW_AHEAD_MS = 5000;
@@ -66,7 +66,7 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
               </div>
               <Show when={singer.judged} keyed>
                 <span class="stage-rating">
-                  {singer.rating && RATING_LABELS[singer.rating]}
+                  {singer.rating && ratingWord(singer.rating, singer.judged)}
                   {singer.comeback ? ' ¡Remontas!' : ''}
                 </span>
               </Show>

@@ -15,9 +15,9 @@ const OPEN_KEY = 'karaoke.microphone-open';
 
 type Capture = { stop(): void };
 
-/** `level` goes from 0 to 1. `note` is whether the sound is a note that can score. */
-export type Heard = { level: number; note: boolean };
-const NOTHING: Heard = { level: 0, note: false };
+/** `level` goes from 0 to 1. `pitch` is a MIDI note, or null when the sound is not a note that can score. */
+export type Heard = { level: number; pitch: number | null };
+const NOTHING: Heard = { level: 0, pitch: null };
 
 /** In decibels, because a voice held away from the phone barely moves a linear scale. */
 const loudness = (volume: number) =>
@@ -115,7 +115,7 @@ export function createMicrophone(send: (frame: { time: number; pitch: number | n
         const now = performance.now();
         if (frame.volume > 0) soundAt = now;
         if (frame.pitch !== null) noteAt = now;
-        setHeard({ level: loudness(frame.volume), note: frame.pitch !== null });
+        setHeard({ level: loudness(frame.volume), pitch: frame.pitch });
         setSinging(now - noteAt < NOTE_HOLD_MS);
         send(frame);
       });

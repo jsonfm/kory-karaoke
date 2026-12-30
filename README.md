@@ -35,10 +35,10 @@ E
 ```
 
 1. Put your `.txt` files in a `.zip`.
-2. On the phone that controls the session, open **Ajustes** (Settings).
+2. On the big screen, open **Canciones** (Songs) and then **Ajustes** (Settings). You can also open **Ajustes** on the phone that controls the session.
 3. Tap **Elegir archivos** (Choose files) and select the `.zip`.
 
-The songs stay on that phone.
+The songs stay on that device, and only its list shows them.
 
 ## Create songs
 

@@ -1,12 +1,12 @@
 import { For, Show } from 'solid-js';
-import Artwork from '../shared/Artwork';
-import Icon from '../shared/Icon';
-import { turnSingers } from '../shared/text';
-import type { TvLink } from './tvLink';
+import Artwork from './Artwork';
+import Icon from './Icon';
+import type { HostControls } from './protocol';
+import { turnSingers } from './text';
 
 /** The queue. Only the host can change it. */
-export default function Turns(props: { link: TvLink }) {
-  const { tv, send } = props.link;
+export default function Turns(props: { controls: HostControls }) {
+  const { tv, send } = props.controls;
   return (
     <Show when={tv.state.turns.length > 0}>
       <section class="turns">

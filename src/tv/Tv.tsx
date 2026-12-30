@@ -1,7 +1,8 @@
-import { For, Show, createEffect, createResource, createSignal, onCleanup, onMount } from 'solid-js';
-import { loadCatalog } from '../game/songs';
+import { For, Show, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 import Backdrop from '../shared/Backdrop';
+import { createLibrary } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
+import Catalog from './Catalog';
 import { startEffects } from './effects';
 import { canFullscreen, fullscreen, toggleFullscreen } from './fullscreen';
 import Lobby from './Lobby';
@@ -32,6 +33,9 @@ function createPointerActivity() {
   return active;
 }
 
+/** An open dialog keeps the keyboard and the clicks for itself. */
+const inDialog = () => document.querySelector('dialog[open]') !== null;
+
 /** The remote's OK button arrives as Enter. */
 function listenToPresses(session: Session) {
   const { state, soundReady } = session;
@@ -42,6 +46,7 @@ function listenToPresses(session: Session) {
     session.resume();
   };
   const onKey = (event: KeyboardEvent) => {
+    if (inDialog()) return;
     if (event.key.toLowerCase() === 'f' && canFullscreen && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) {
       return toggleFullscreen();
     }
@@ -54,7 +59,7 @@ function listenToPresses(session: Session) {
   const onClick = (event: MouseEvent) => {
     if (soundReady()) return;
     // Buttons already do their own thing, and the fullscreen one would cancel itself out
-    if ((event.target as Element).closest('button')) session.unlockSound();
+    if (inDialog() || (event.target as Element).closest('button')) session.unlockSound();
     else unlockSound();
   };
   window.addEventListener('keydown', onKey);
@@ -110,14 +115,18 @@ function FullscreenButton() {
 export default function Tv() {
   const session = createSession();
   const { state, phones, chart, voices, singing } = session;
-  const [catalog] = createResource(loadCatalog, { initialValue: [] });
+  const library = createLibrary();
+  const { songs } = library;
+  const [catalogOpen, setCatalogOpen] = createSignal(false);
   const [colorTurn, setColorTurn] = createSignal(1);
   const pointerActive = createPointerActivity();
   listenToPresses(session);
 
-  const backdropSong = () => state.song ?? catalog()[colorTurn() % catalog().length] ?? null;
+  const backdropSong = () => state.song ?? songs()[colorTurn() % songs().length] ?? null;
   const introVisible = () =>
     state.time < INTRO_SECONDS && (chart()?.phrases[0].start ?? Infinity) / 1000 - state.time > LYRICS_LEAD_SECONDS;
+
+  createEffect(() => state.song && setCatalogOpen(false));
 
   let videoElement!: HTMLDivElement;
   let canvas!: HTMLCanvasElement;
@@ -147,7 +156,7 @@ export default function Tv() {
       <canvas ref={canvas} class="tv-effects" />
 
       <Show when={!state.song}>
-        <Lobby session={session} songs={catalog()} />
+        <Lobby session={session} songs={songs()} onOpenCatalog={() => setCatalogOpen(true)} />
       </Show>
 
       <Show when={chart()} keyed>
@@ -185,6 +194,9 @@ export default function Tv() {
       </Show>
       <Show when={canFullscreen}>
         <FullscreenButton />
+      </Show>
+      <Show when={catalogOpen()}>
+        <Catalog session={session} library={library} onClose={() => setCatalogOpen(false)} />
       </Show>
     </main>
   );

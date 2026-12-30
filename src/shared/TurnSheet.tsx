@@ -1,7 +1,7 @@
 import { For, createSignal, onMount } from 'solid-js';
 import type { Song } from '../game/songs';
-import Artwork from '../shared/Artwork';
-import { MAX_SINGERS, type Person } from '../shared/protocol';
+import Artwork from './Artwork';
+import { MAX_SINGERS, type Person } from './protocol';
 
 /** After picking a song: who sings it, and whether it starts now or joins the queue. */
 export default function TurnSheet(props: {

@@ -122,6 +122,9 @@ export type PhoneView = {
   state: TvState;
 };
 
+/** What the queue and the settings need. The host's phone and the TV itself both provide it. */
+export type HostControls = { tv: Pick<PhoneView, 'isHost' | 'state'>; send(message: HostMessage): void };
+
 export type TvMessage =
   | ({ type: 'state' } & PhoneView)
   | { type: 'pong'; sentAt: number; tvTime: number }

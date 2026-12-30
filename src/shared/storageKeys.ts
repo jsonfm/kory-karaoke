@@ -8,4 +8,5 @@ export const STORAGE_KEYS = {
   lastRoom: 'karaoke.ultima-sala',
   importedCharts: 'karaoke.letras',
   lyricsShifts: 'karaoke.ajustes-letra',
+  motion: 'karaoke.animacion',
 };

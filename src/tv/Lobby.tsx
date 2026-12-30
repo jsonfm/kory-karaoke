@@ -2,6 +2,7 @@ import { For, Show, createMemo } from 'solid-js';
 import { renderSVG } from 'uqr';
 import type { Song } from '../game/songs';
 import Artwork from '../shared/Artwork';
+import Icon from '../shared/Icon';
 import { turnSingers } from '../shared/text';
 import type { Session } from './session';
 
@@ -41,11 +42,23 @@ function CoverWall(props: { songs: Song[] }) {
   );
 }
 
+export function RoomQr(props: { roomId: string }) {
+  return (
+    <div
+      class="tv-qr"
+      role="img"
+      aria-label="Código QR para entrar"
+      innerHTML={renderSVG(`${phoneUrl()}#${props.roomId}`, { border: 1 })}
+    />
+  );
+}
+
 function Welcome(props: { session: Session }) {
   const { state, roomId, status, phones, host, soundReady } = props.session;
   const message = () => {
     if (status() === 'unsupported') return 'Este navegador no puede conectarse con teléfonos. Prueba con otro.';
     if (status() === 'connecting') return 'Preparando la sala…';
+    if (phones().length === 0 && state.turns.length) return 'Pulsa OK para empezar. Quien entre con su teléfono canta con puntaje.';
     if (phones().length === 0) return 'Usa la cámara de tu teléfono. Quien entra primero controla el karaoke.';
     if (!phones().some((phone) => phone.id === host())) return 'Falta quien controla el karaoke. Elige a otra persona en la lista.';
     if (state.turns.length) return 'Todo listo. Pulsa OK para empezar el siguiente turno.';
@@ -56,12 +69,7 @@ function Welcome(props: { session: Session }) {
   return (
     <section class="tv-hero">
       <p class="tv-brand">Kory Karaoke</p>
-      <div
-        class="tv-qr"
-        role="img"
-        aria-label="Código QR para entrar"
-        innerHTML={renderSVG(`${phoneUrl()}#${roomId()}`, { border: 1 })}
-      />
+      <RoomQr roomId={roomId()} />
       <h1>Escanea y entra</h1>
       <p role="status">{message()}</p>
       <p class="tv-code">
@@ -128,13 +136,26 @@ function People(props: { session: Session }) {
 }
 
 /** What the TV shows between songs. */
-export default function Lobby(props: { session: Session; songs: Song[] }) {
+export default function Lobby(props: { session: Session; songs: Song[]; onOpenCatalog(): void }) {
   return (
     <>
       <CoverWall songs={props.songs} />
       <Welcome session={props.session} />
       <NextTurns session={props.session} />
       <People session={props.session} />
+      <div class="tv-controls">
+        <button
+          class="tv-open-catalog"
+          onClick={(event) => {
+            // Without focus, Enter goes back to starting the next turn
+            event.currentTarget.blur();
+            props.onOpenCatalog();
+          }}
+        >
+          <Icon name="search" />
+          <span>Canciones</span>
+        </button>
+      </div>
     </>
   );
 }

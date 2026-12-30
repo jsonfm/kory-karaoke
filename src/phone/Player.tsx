@@ -2,11 +2,10 @@ import { Show, createSignal } from 'solid-js';
 import type { Song } from '../game/songs';
 import Artwork from '../shared/Artwork';
 import Icon from '../shared/Icon';
+import { saveShift } from '../shared/library';
 import { formatTime } from '../shared/text';
-import { saveShift } from './library';
 import MyResult from './MyResult';
 import PlayButton from './PlayButton';
-import PowerButton from './PowerButton';
 import SingOrCheer from './SingOrCheer';
 import type { TvLink } from './tvLink';
 
@@ -85,23 +84,16 @@ function AfterSong(props: { link: TvLink }) {
 }
 
 /** The host's full-screen controls for the current song. */
-export default function Player(props: { link: TvLink; song: Song; onClose(): void }) {
-  const { tv, send, performer } = props.link;
+export default function Player(props: { link: TvLink; song: Song; onSing(): void; onClose(): void }) {
+  const { tv, send } = props.link;
   return (
     <section class="player">
       <button class="player-close" aria-label="Minimizar" onClick={props.onClose}>
         <Icon name="down" />
       </button>
-      <Show
-        when={performer()}
-        fallback={
-          <div class="player-art" classList={{ paused: !tv.state.playing }}>
-            <Artwork song={props.song} large />
-          </div>
-        }
-      >
-        {(me) => <PowerButton me={me()} onUse={() => send({ type: 'power' })} />}
-      </Show>
+      <div class="player-art" classList={{ paused: !tv.state.playing }}>
+        <Artwork song={props.song} large />
+      </div>
       <div class="player-text">
         <h1>{props.song.title}</h1>
         <p>{props.song.artist}</p>
@@ -116,7 +108,7 @@ export default function Player(props: { link: TvLink; song: Song; onClose(): voi
           <LyricsShift link={props.link} song={props.song} />
         </Show>
       </Show>
-      <SingOrCheer link={props.link} />
+      <SingOrCheer link={props.link} onSing={props.onSing} />
       <button class="player-exit" onClick={() => send({ type: 'exit' })}>Salir de la canción</button>
     </section>
   );

@@ -27,6 +27,7 @@
 }
 .tv-controls .icon { font-size: 3.6vh; }
 .tv-controls span { margin: 0 1vh 0 1.2vh; }
+.tv-controls .tv-open-catalog { background: rgba(28, 20, 22, 0.92); }
 .tv.idle { cursor: none; }
 .tv.idle .tv-controls { opacity: 0; }
 .tv.idle .tv-controls:focus-within { opacity: 1; }
@@ -183,4 +184,35 @@
   .tv-loading .artwork { width: 38vh; margin: 0 0 4vh; }
   .tv-loading h1 { font-size: 6vh; }
   .tv-loading p { font-size: 3vh; }
+}
+
+/* The catalog is used up close with a mouse, so it is sized in px like the phone. */
+.tv-catalog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow-y: auto; color: #fff; background: #21171a; }
+.tv-catalog h1 { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; }
+.tv-catalog h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.015em; }
+/* Undoes the soft color of `.tv p` */
+.tv-catalog .phone-error { color: var(--ink); }
+.tv-catalog-columns { display: flex; align-items: flex-start; max-width: 1480px; margin: 0 auto; padding: 12px 28px; }
+.tv-catalog .library { flex: 1; min-width: 0; max-width: none; margin: 0; }
+.tv-catalog .settings > section { max-width: 560px; }
+.tv-catalog .shelves { display: flex; flex-wrap: wrap; }
+.tv-catalog .shelves section { margin-right: 28px; }
+/* Two artists with three songs fit side by side */
+.tv-catalog .card { width: 148px; }
+.tv-catalog .shelf { flex-wrap: wrap; margin: 12px 0 0; padding: 0; overflow: visible; }
+.tv-catalog button:hover { opacity: 0.85; }
+.tv-catalog aside { position: -webkit-sticky; position: sticky; top: 0; flex: none; width: 300px; max-height: 100vh; margin-left: 28px; padding: 28px 0; overflow-y: auto; }
+.tv-catalog aside p { font-size: 16px; line-height: 1.35; color: var(--soft); }
+.tv-catalog aside p strong { color: #fff; letter-spacing: 0.12em; }
+.tv-catalog .tv-qr { width: 200px; height: 200px; margin: 24px 0 14px; padding: 8px; border-radius: 18px; box-shadow: none; }
+.tv-catalog .turns { margin-top: 32px; }
+.tv-catalog-close { display: flex; align-items: center; height: 44px; margin-left: auto; padding: 0 18px 0 14px; border-radius: 22px; font-size: 15px; font-weight: 600; background: var(--glass); }
+.tv-catalog-close .icon { margin-right: 8px; font-size: 18px; }
+.tv-catalog .sheet { margin: auto; border-radius: 28px; }
+@media (max-width: 1400px) {
+  .tv-catalog .card { width: 130px; }
+}
+@media (max-width: 860px) {
+  .tv-catalog-columns { flex-direction: column-reverse; align-items: stretch; padding: 0; }
+  .tv-catalog aside { position: static; width: auto; max-height: none; margin: 0; padding: 20px 20px 0; }
 }

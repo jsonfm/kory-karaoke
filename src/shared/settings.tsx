@@ -1,0 +1,109 @@
+import { For, Show, createSignal } from 'solid-js';
+import type { Library } from './createLibrary';
+import type { EffectsLevel, HostControls } from './protocol';
+
+const LEVELS: { level: EffectsLevel; label: string }[] = [
+  { level: 'off', label: 'Apagadas' },
+  { level: 'medium', label: 'Pocas' },
+  { level: 'high', label: 'Muchas' },
+];
+
+function Confirm(props: { label: string; question: string; detail: string; action: string; onConfirm(): void }) {
+  const [confirming, setConfirming] = createSignal(false);
+  return (
+    <div class="confirm">
+      <Show when={confirming()} fallback={<button class="quiet-button" onClick={() => setConfirming(true)}>{props.label}</button>}>
+        <h2>{props.question}</h2>
+        <p>{props.detail}</p>
+        <button class="solid-button" onClick={props.onConfirm}>{props.action}</button>
+        <button class="quiet-button" onClick={() => setConfirming(false)}>Cancelar</button>
+      </Show>
+    </div>
+  );
+}
+
+export function EndSession(props: { onEnd(): void }) {
+  return (
+    <section>
+      <Confirm
+        label="Cerrar la sesión"
+        question="¿Cerrar la sesión para todos?"
+        detail="Se desconectan todos los teléfonos y la TV muestra un código nuevo."
+        action="Cerrar para todos"
+        onConfirm={props.onEnd}
+      />
+    </section>
+  );
+}
+
+export function ImportCharts(props: { library: Library }) {
+  const { importedCount, importFiles, clearImported } = props.library;
+  const [notice, setNotice] = createSignal<string | null>(null);
+  const importFrom = async (input: HTMLInputElement) => {
+    const { added, errors } = await importFiles([...(input.files ?? [])]);
+    input.value = '';
+    const messages = [...errors];
+    if (added.length === 1) messages.unshift(`${added[0].title}: lista para cantar.`);
+    else if (added.length) messages.unshift(`${added.length} canciones listas para cantar.`);
+    setNotice(messages.join(' '));
+  };
+  return (
+    <section class="import">
+      <h2>Agregar letras</h2>
+      <p>Elige un .zip con archivos UltraStar, o los .txt sueltos. Se guardan solo en este dispositivo.</p>
+      <label class="file-button">
+        Elegir archivos
+        <input type="file" accept=".zip,.txt,application/zip,text/plain" multiple onChange={(event) => importFrom(event.currentTarget)} />
+      </label>
+      <Show when={notice()}>
+        <p class="phone-error" role="status">{notice()}</p>
+      </Show>
+      <Show when={importedCount() > 0}>
+        <Confirm
+          label="Borrar letras importadas"
+          question={importedCount() === 1 ? '¿Borrar la canción importada?' : `¿Borrar las ${importedCount()} canciones importadas?`}
+          detail="Se borran solo de este dispositivo. Tus archivos no cambian."
+          action="Borrar"
+          onConfirm={() => {
+            clearImported();
+            setNotice('Letras borradas.');
+          }}
+        />
+      </Show>
+    </section>
+  );
+}
+
+export function MicrophoneDelay(props: { controls: HostControls }) {
+  const { tv, send } = props.controls;
+  return (
+    <section>
+      <h2>Retraso del micrófono</h2>
+      <p>Abre los micrófonos, acerca los teléfonos a la TV y guarda silencio unos segundos.</p>
+      <button class="calibrate" disabled={tv.state.calibration !== null} onClick={() => send({ type: 'calibrate' })}>
+        Medir retraso
+      </button>
+      <Show when={tv.state.calibration}>
+        <p class="phone-error" role="status">{tv.state.calibration}</p>
+      </Show>
+    </section>
+  );
+}
+
+export function Lights(props: { controls: HostControls }) {
+  const { tv, send } = props.controls;
+  return (
+    <section>
+      <h2 id="lights">Luces sobre el video</h2>
+      <div class="segments" role="group" aria-labelledby="lights">
+        <For each={LEVELS}>
+          {({ level, label }) => (
+            <button aria-pressed={tv.state.effects === level} onClick={() => send({ type: 'effects', level })}>
+              {label}
+            </button>
+          )}
+        </For>
+      </div>
+    </section>
+  );
+}

@@ -1,10 +1,11 @@
 import { parseChart } from '../game/chart';
 import { lrcToUltraStar } from '../game/lrc';
 import type { Song } from '../game/songs';
-import { STORAGE_KEYS } from '../shared/storageKeys';
+import type { NewTurn } from './protocol';
+import { STORAGE_KEYS } from './storageKeys';
 import { unzipCharts } from './unzip';
 
-/** Value of `Song.chart` for songs whose chart is stored on this phone. */
+/** Value of `Song.chart` for songs whose chart is stored on this device. */
 const IMPORTED = 'imported';
 
 export type ImportResult = { added: Song[]; errors: string[] };
@@ -55,7 +56,7 @@ function toSong(text: string, catalog: Song[]): Song {
   };
 }
 
-/** Stores the charts on this phone only. A song already in the catalog gains its notes. */
+/** Stores the charts on this device only. A song already in the catalog gains its notes. */
 export async function importCharts(files: Iterable<File>, catalog: Song[]): Promise<ImportResult> {
   const added: Record<string, Stored> = {};
   const errors: string[] = [];
@@ -79,7 +80,7 @@ export async function importCharts(files: Iterable<File>, catalog: Song[]): Prom
   try {
     write(STORAGE_KEYS.importedCharts, { ...read<Stored>(STORAGE_KEYS.importedCharts), ...added });
   } catch {
-    return { added: [], errors: ['No caben tantas letras en este teléfono. No se guardó ninguna.'] };
+    return { added: [], errors: ['No caben tantas letras en este dispositivo. No se guardó ninguna.'] };
   }
   return { added: Object.values(added).map(({ song }) => song), errors };
 }
@@ -99,6 +100,7 @@ export function withImported(catalog: Song[]): Song[] {
 export const isImported = (song: Song) => song.chart === IMPORTED;
 
 export type SongFilter = { query: string; artist: string; scored: boolean; imported: boolean };
+export const NO_FILTER: SongFilter = { query: '', artist: '', scored: false, imported: false };
 
 /** Every searched word must be in the title or artist, ignoring accents and order. */
 export function filterSongs(songs: Song[], { query, artist, scored, imported }: SongFilter): Song[] {
@@ -121,9 +123,17 @@ export async function chartText(song: Song): Promise<string | null> {
   const source = song.chart ?? (song.lrclib_id && `https://lrclib.net/api/get/${song.lrclib_id}`);
   if (!source) return null;
   const response = await fetch(source).catch(() => null);
-  if (!response?.ok) throw new Error('No se pudo descargar la letra. Revisa el internet del teléfono.');
+  if (!response?.ok) throw new Error('No se pudo descargar la letra. Revisa la conexión a internet.');
   return song.chart ? response.text() : lrcToUltraStar((await response.json()).syncedLyrics);
 }
 
 export const savedShift = (song: Song) => read<number>(STORAGE_KEYS.lyricsShifts)[song.id] ?? song.shift ?? 0;
 export const saveShift = (song: Song, ms: number) => write(STORAGE_KEYS.lyricsShifts, { ...read<number>(STORAGE_KEYS.lyricsShifts), [song.id]: ms });
+
+/** Everything the TV needs to play a song. Downloads its lyrics. */
+export const newTurn = async (song: Song, singers: number[]): Promise<NewTurn> => ({
+  song: { ...song },
+  chart: await chartText(song),
+  shift: savedShift(song),
+  singers,
+});
