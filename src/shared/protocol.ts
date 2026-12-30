@@ -53,7 +53,7 @@ export type PhoneMessage =
   | { type: 'reaction'; index: number }
   | { type: 'microphone'; open: boolean }
   /** `time` is already on the TV's clock. `pitch` is a MIDI note. */
-  | { type: 'voice'; time: number; pitch: number | null }
+  | { type: 'voice'; time: number; pitch: number | null; volume: number }
   | { type: 'ping'; sentAt: number };
 
 /** Measured by the TV, to know how many effects it can handle. */

@@ -78,11 +78,11 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
   const ping = () => send({ type: 'ping', sentAt: performance.now() });
   const pinger = setInterval(ping, PING_MS);
 
-  const microphone = createMicrophone(({ time, pitch }) => {
+  const microphone = createMicrophone(() => tv.state.calibration !== null, ({ time, ...sound }) => {
     if (!clocks.length) return;
     // The fastest reply gives the best comparison between the phone's clock and the TV's
     const { offset } = clocks.reduce((best, sample) => (sample.roundTrip < best.roundTrip ? sample : best));
-    send({ type: 'voice', time: time + offset, pitch });
+    send({ type: 'voice', time: time + offset, ...sound });
   });
   const sendMicrophone = () => send({ type: 'microphone', open: microphone.open() });
   createEffect(on(microphone.open, sendMicrophone, { defer: true }));

@@ -1,6 +1,5 @@
 const LOWEST_HZ = 75;
 const HIGHEST_HZ = 1100;
-export const MIN_VOLUME = 0.012;
 const MIN_CLARITY = 0.6;
 /** Accept the first peak almost as high as the tallest: avoids dropping an octave. */
 const PEAK_RATIO = 0.88;
@@ -16,8 +15,6 @@ export function volume(samples: Float32Array) {
  * McLeod method: normalized autocorrelation and the first clear peak. Written from scratch, with no code from aubio.
  */
 export function detectPitch(input: Float32Array, inputRate: number): number | null {
-  if (volume(input) < MIN_VOLUME) return null;
-
   // Half the sample rate is precise enough for a voice and costs four times less
   const size = input.length >> 1;
   const samples = new Float32Array(size);

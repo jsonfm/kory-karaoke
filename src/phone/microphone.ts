@@ -1,11 +1,13 @@
 import type { Heard } from '../shared/Kory';
 import { createSignal, onCleanup } from 'solid-js';
-import { MIN_VOLUME, detectPitch, volume } from './pitch';
+import { detectPitch, volume } from './pitch';
 
 const FRAME_MS = 40;
 const WINDOW = 2048;
 /** With the call filters off, an iPhone hands over a voice some 17 dB too quiet: held notes measured -50 dB. */
 const IPHONE_GAIN = 7;
+/** Keeps out the song playing on the TV, which would score by itself. */
+const MIN_VOLUME = 0.012;
 const QUIETEST_DB = -60;
 const LOUDEST_DB = -12;
 /** A working microphone always picks up some noise. */
@@ -18,6 +20,7 @@ const OPEN_KEY = 'karaoke.microphone-open';
 
 /** What the browser really opened, which may differ from what was asked. */
 type Input = { label: string; sampleRate: number; filters: string[] };
+type Frame = { time: number; pitch: number | null; volume: number };
 type Capture = { input: Input; voice: MediaStream; stop(): void };
 
 /** `level` goes from 0 to 1. `pitch` is a MIDI note, or null when the sound is not a note that can score. */
@@ -31,7 +34,7 @@ export const decibels = (level: number) => Math.round(QUIETEST_DB + level * (LOU
 export const NOTE_LEVEL = loudness(MIN_VOLUME);
 
 /** Must be called from a tap. */
-async function startCapture(onFrame: (frame: { time: number; pitch: number | null; volume: number }) => void): Promise<Capture> {
+async function startCapture(measuring: () => boolean, onFrame: (frame: Frame) => void): Promise<Capture> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('El micrófono necesita una página segura (https). Escanea de nuevo el QR de la pantalla.');
   }
@@ -70,10 +73,11 @@ async function startCapture(onFrame: (frame: { time: number; pitch: number | nul
     // iOS suspends audio on a call or when switching apps
     if (context.state !== 'running') return void context.resume();
     analyser.getFloatTimeDomainData(samples);
+    const loud = volume(samples);
     onFrame({
       time: performance.now() - halfWindow,
-      pitch: detectPitch(samples, context.sampleRate),
-      volume: volume(samples),
+      pitch: loud >= MIN_VOLUME || measuring() ? detectPitch(samples, context.sampleRate) : null,
+      volume: loud,
     });
   }, FRAME_MS);
 
@@ -102,8 +106,8 @@ async function startCapture(onFrame: (frame: { time: number; pitch: number | nul
   };
 }
 
-/** This phone's microphone. `send` receives the note with the phone's own time. */
-export function createMicrophone(send: (frame: { time: number; pitch: number | null }) => void) {
+/** This phone's microphone. `send` receives the note with the phone's own time. While `measuring`, the TV is what it must hear. */
+export function createMicrophone(measuring: () => boolean, send: (frame: Frame) => void) {
   const [open, setOpen] = createSignal(false);
   const [opening, setOpening] = createSignal(false);
   const [heard, setHeard] = createSignal(NOTHING);
@@ -137,7 +141,7 @@ export function createMicrophone(send: (frame: { time: number; pitch: number | n
     let soundAt = performance.now();
     let noteAt = -Infinity;
     try {
-      capture = await startCapture((frame) => {
+      capture = await startCapture(measuring, (frame) => {
         const now = performance.now();
         if (frame.volume > 0) soundAt = now;
         if (frame.pitch !== null) noteAt = now;

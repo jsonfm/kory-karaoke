@@ -6,8 +6,10 @@ const GAP_MS = 1000;
 const LEAD_MS = 600;
 const BEEP_MIDI = 81;
 const MIN_BEEPS_HEARD = 4;
+/** Quieter than this part of the beep's loudest moment is its echo in the room, which would move the center later. */
+const ECHO_RATIO = 0.7;
 
-export type VoiceFrame = { time: number; pitch: number | null };
+export type VoiceFrame = { time: number; pitch: number | null; volume: number };
 
 /** Plays the beeps and returns when each one starts, in performance.now() time. */
 export function playBeeps(): { starts: number[]; done: Promise<void> } {
@@ -37,10 +39,12 @@ export function playBeeps(): { starts: number[]; done: Promise<void> } {
  */
 export function measureDelay(starts: number[], frames: VoiceFrame[]): number | null {
   const delays = starts.flatMap((start) => {
-    const heard = frames.filter(
+    const beep = frames.filter(
       ({ time, pitch }) =>
         time >= start && time < start + GAP_MS && pitch !== null && Math.abs(nearestOctave(pitch, BEEP_MIDI) - BEEP_MIDI) < 1,
     );
+    const loudest = Math.max(...beep.map(({ volume }) => volume));
+    const heard = beep.filter(({ volume }) => volume >= loudest * ECHO_RATIO);
     if (heard.length < 3) return [];
     return heard.reduce((sum, { time }) => sum + time, 0) / heard.length - (start + BEEP_MS / 2);
   });
