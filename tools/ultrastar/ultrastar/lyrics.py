@@ -22,7 +22,7 @@ SAME_WORDS = 0.03
 # Seconds without voice before a line
 BREATH = 0.3
 # Seconds that the times of Whisper may be off for the whole song
-ROUGH_ERROR = 1.5
+ROUGH_ERROR = 1
 
 
 def search_lyrics(artist: str, title: str) -> list[list[Word]]:
