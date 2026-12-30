@@ -1,4 +1,4 @@
-import { For, Show, createSignal, onCleanup, onMount } from 'solid-js';
+import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js';
 import type { Song } from '../game/songs';
 import { celebrates, verdictOf } from '../game/verdict';
 import Artwork from '../shared/Artwork';
@@ -107,7 +107,14 @@ export function Results(props: { state: TvState }) {
   );
 
   // A page reloaded on the results shows them without the music
-  onMount(() => !revealed() && onCleanup(playShow(DRUM_ROLL_MS, verdict().mood)));
+  onMount(() => {
+    if (revealed()) return;
+    const show = playShow(DRUM_ROLL_MS, verdict().mood);
+    if (!show) return;
+    onCleanup(show.stop);
+    // The microphones measure their delay with beeps
+    createEffect(on(() => props.state.calibration !== null, show.pause, { defer: true }));
+  });
 
   return (
     <section class="tv-results">

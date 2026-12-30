@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["numpy", "scipy", "soundfile"]
 # ///
-"""Composes the music of the results: a drum roll and an ending for each of Kory's moods.
+"""Composes the music of the results: a drum roll, an ending for each of Kory's moods, and a loop to wait for the next song.
 
 The instruments are recordings from VSCO 2 Community Edition (CC0), downloaded the first time.
 The audience, the crickets and the room are synthesized.
@@ -21,6 +21,8 @@ SOURCE = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/52ceb8232052f43e6
 SAMPLES, OUTPUT = Path(sys.argv[1]), Path(sys.argv[2])
 RATE = 44100
 ROLL_SECONDS = 3.5  # DRUM_ROLL_MS in src/shared/protocol.ts
+LOOP_SECONDS = 48  # LOOP_SECONDS in src/tv/showMusic.ts
+LOOP_MARGIN = .4  # The start again after the end, so the player can jump at any point of it
 PITCHES = {"C": 0, "C#": 1, "D": 2, "D#": 3, "F": 5, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
 rng = np.random.default_rng(7)
 
@@ -191,7 +193,7 @@ class Mix:
             tone = np.sin(2 * np.pi * np.cumsum(440 * 2 ** ((midi - 69) / 12)) / RATE) + .15 * air
             self.add(at + start, pan((tone * np.sqrt(np.abs(np.sin(np.pi * t / t[-1]))))[:, None].repeat(2, 1), side), volume * .05, .8)
 
-    def save(self, name, loudness):
+    def save(self, name, loudness, loop=False):
         # A medium hall: its echo starts late, and its treble dies first
         t = seconds(1.6)
         room = rng.standard_normal((len(t), 2)) * np.exp(-t / .26)[:, None]
@@ -199,13 +201,18 @@ class Mix:
         room /= np.sqrt((room ** 2).sum(0))
         echo = np.stack([fftconvolve(self.sent[:, i], room[:, i])[: len(self.dry)] for i in (0, 1)], 1)
         mix = highpass(self.dry + np.roll(echo, int(.02 * RATE), 0), 45)
-        end = int(.5 * RATE)
-        mix[-end:] *= np.linspace(1, 0, end)[:, None] ** 2
+        if loop:
+            length = LOOP_SECONDS * RATE
+            mix[: len(mix) - length] += mix[length:]  # The last echoes sound over the start
+            mix = np.concatenate([mix[:length], mix[: int(LOOP_MARGIN * RATE)]]).mean(1, keepdims=True)
+        else:
+            end = int(.5 * RATE)
+            mix[-end:] *= np.linspace(1, 0, end)[:, None] ** 2
         mix *= 10 ** (-loudness_of_loudest(mix) / 20) * 10 ** (loudness / 20)
         mix = np.tanh(mix * 1.1) * .84  # Rounds the peaks as a tape does
         with tempfile.NamedTemporaryFile(suffix=".wav") as file:
             sf.write(file.name, mix, RATE, subtype="PCM_24")
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", file.name, "-b:a", "96k", OUTPUT / f"{name}.mp3"], check=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", file.name, "-b:a", "64k" if loop else "96k", OUTPUT / f"{name}.mp3"], check=True)
 
 def loudness_of_loudest(mix):
     """RMS in dB of the loudest 400 ms, without the bass a TV does not play."""
@@ -404,7 +411,65 @@ def asleep():
             mix.add(chirp + pulse * .05, pan((np.sin(2 * np.pi * 4300 * t) * np.sin(np.pi * t / t[-1]))[:, None].repeat(2, 1), .6), .022, .6)
     mix.save("asleep", -20)
 
+def waiting():
+    """A lazy cha-cha-chá in A minor. A muted trumpet sings, and a trombone answers and takes the middle part."""
+    mix, beat = Mix(LOOP_SECONDS + 2.5), .5
+    harmony = {  # bass, fifth of the bass and trombones
+        "Am": (45, 40, [60, 57, 52]), "Dm": (38, 45, [62, 57, 53]), "E7": (40, 47, [62, 56, 52]),
+        "C": (36, 43, [60, 55, 52]), "G7": (43, 38, [59, 55, 53]), "A7": (45, 40, [61, 55, 52]),
+    }
+    chords = "Am Am Dm Dm E7 E7 Am Am  C G7 C A7 Dm Am E7 E7  Am Am Dm Dm E7 E7 Am E7".split()
+    breaks = {7, 15}  # Bars that end in "cha, cha, chá"
+    for bar, chord in enumerate(chords):
+        root, fifth, stab = harmony[chord]
+        at = bar * 4 * beat
+        ends = bar in breaks
+        for when, midi, length in ((0, root, .32), (1.5, fifth, .2), (3, root, .3)):
+            if not (ends and when > 1):
+                mix.add(at + when * beat, blow("tuba", midi, length), .8)
+        for eighth in range(8):
+            if not (ends and eighth > 3):
+                mix.tambourine(at + eighth * beat / 2, .16 if eighth % 2 else .09)
+        mix.bombo(at, .35)
+        accents = [(2, .3), (2.5, .3), (3, .45)] if ends else [(1, .16), (3, .2), (3.5, .2)]
+        for when, force in accents:
+            mix.hit(at + when * beat, f"Snare2-HitSN_v7_rr{1 + int(when) % 2}_Sum", force, .25)
+        for when in (2, 2.5, 3) if ends else (1, 3.5):
+            for i, midi in enumerate(stab):
+                sound = blow("trombone short", midi, .11)
+                mix.add(at + when * beat, pan(muffle(sound, np.full(len(sound), .55)), .4 - .3 * i), .5 if ends else .28)
+
+    def sing(kit, first_bar, tune, volume, side, open_bell):
+        for bar, notes in enumerate(tune):
+            for eighth, midi, length in notes:
+                hold = length * beat / 2
+                late = rng.uniform(.004, .018)  # A bit behind the beat, in no hurry
+                scoop = lambda t: -.8 * np.exp(-t / .035) + .22 * np.sin(2 * np.pi * 5.3 * t) * np.clip((t - .22) / .2, 0, 1)
+                sound = blow(kit, midi, hold * (.82 if length > 1 else .6), scoop, .08)
+                mix.add((first_bar + bar) * 4 * beat + eighth * beat / 2 + late, pan(muffle(sound, np.full(len(sound), open_bell)), side), volume)
+
+    theme = [
+        [(1, 76, 1), (2, 76, 1), (3, 77, 1), (4, 76, 2), (6, 72, 2)], [(0, 69, 3)],
+        [(1, 77, 1), (2, 77, 1), (3, 79, 1), (4, 77, 2), (6, 74, 2)], [(0, 69, 3)],
+        [(1, 74, 1), (2, 74, 1), (3, 76, 1), (4, 74, 2), (6, 71, 2)], [(0, 68, 2), (2, 71, 2), (4, 74, 2), (6, 77, 1), (7, 76, 1)],
+    ]
+    answers = [[], [(4, 60, 1), (5, 59, 1), (6, 57, 2)], [], [(4, 62, 1), (5, 60, 1), (6, 57, 2)]]
+    for first_bar, close in ((0, [[(0, 76, 2), (2, 72, 2), (4, 69, 4)], [(4, 72, 1), (5, 71, 1), (6, 69, 2)]]),
+                             (16, [[(0, 76, 2), (2, 72, 2), (4, 81, 4)], [(0, 80, 2), (2, 76, 2), (4, 74, 2), (6, 71, 2)]])):
+        sing("muted trumpet", first_bar, theme + close, .62, -.25, .8)
+        sing("trombone", first_bar, answers, .75, .35, .6)
+    middle = [
+        [(0, 64, 3), (3, 62, 1), (4, 60, 2), (6, 64, 2)], [(0, 65, 3), (3, 64, 1), (4, 62, 2), (6, 59, 2)],
+        [(0, 64, 3), (3, 62, 1), (4, 60, 2), (6, 64, 2)], [(0, 61, 3), (3, 64, 1), (4, 67, 4)],
+        [(0, 65, 3), (3, 64, 1), (4, 62, 2), (6, 65, 2)], [(0, 64, 3), (3, 62, 1), (4, 60, 2), (6, 57, 2)],
+        [(0, 59, 2), (2, 62, 2), (4, 65, 2), (6, 62, 2)], [(0, 64, 3)],
+    ]
+    sing("trombone", 8, middle, .62, .2, .65)
+    replies = [[(6, 79, 1), (7, 76, 1)], [(6, 77, 1), (7, 74, 1)], [(6, 79, 1), (7, 76, 1)], [], [(6, 77, 1), (7, 81, 1)], [(6, 76, 1), (7, 72, 1)]]
+    sing("muted trumpet", 8, replies, .4, -.4, .75)
+    mix.save("waiting", -20, loop=True)
+
 
 OUTPUT.mkdir(parents=True, exist_ok=True)
-for piece in (roll, star, happy, wink, dizzy, asleep):
+for piece in (roll, star, happy, wink, dizzy, asleep, waiting):
     piece()
