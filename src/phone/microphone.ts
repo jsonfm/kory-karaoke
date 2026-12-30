@@ -4,6 +4,8 @@ import { MIN_VOLUME, detectPitch, volume } from './pitch';
 
 const FRAME_MS = 40;
 const WINDOW = 2048;
+/** With the call filters off, an iPhone hands over a voice some 17 dB too quiet: held notes measured -50 dB. */
+const IPHONE_GAIN = 7;
 const QUIETEST_DB = -60;
 const LOUDEST_DB = -12;
 /** A working microphone always picks up some noise. */
@@ -49,7 +51,9 @@ async function startCapture(onFrame: (frame: { time: number; pitch: number | nul
 
   const analyser = context.createAnalyser();
   analyser.fftSize = WINDOW;
-  context.createMediaStreamSource(stream).connect(analyser);
+  const gain = context.createGain();
+  gain.gain.value = /iPhone/.test(navigator.userAgent) ? IPHONE_GAIN : 1;
+  context.createMediaStreamSource(stream).connect(gain).connect(analyser);
   const samples = new Float32Array(WINDOW);
   const halfWindow = (WINDOW / context.sampleRate) * 500;
 
