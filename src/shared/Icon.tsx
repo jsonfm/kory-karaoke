@@ -4,6 +4,7 @@ const PATHS = {
   expand: { d: 'M4.5 9.5v-5h5M14.5 4.5h5v5M19.5 14.5v5h-5M9.5 19.5h-5v-5', fill: false },
   shrink: { d: 'M9.5 4.5v5h-5M19.5 9.5h-5v-5M14.5 19.5v-5h5M4.5 14.5h5v5', fill: false },
   mic: { d: 'M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5', fill: false },
+  micOff: { d: 'M9 9v2.5a3 3 0 0 0 4.5 2.6M15 10.5v-4a3 3 0 0 0-5.6-1.5M5.5 11.5a6.5 6.5 0 0 0 10 5.5M18.5 11.5a6.5 6.5 0 0 1-.6 2.7M12 18v2.5M4 4l16 16', fill: false },
   bolt: { d: 'M13.5 3 5.5 13.5h5.5L10 21l8.5-11h-5.7z', fill: true },
   up: { d: 'M12 19V5.5M6 11l6-5.5 6 5.5', fill: false },
   close: { d: 'M6 6l12 12M18 6L6 18', fill: false },

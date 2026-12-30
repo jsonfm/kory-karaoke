@@ -2,6 +2,7 @@ import { Show } from 'solid-js';
 import Icon from '../shared/Icon';
 import type { Singer } from '../shared/protocol';
 import Score from '../shared/Score';
+import { RATING_LABELS } from '../shared/text';
 
 /** What someone sees on their phone while singing. */
 export default function PowerButton(props: { me: Singer; onUse(): void }) {
@@ -16,6 +17,7 @@ export default function PowerButton(props: { me: Singer; onUse(): void }) {
         <strong><Score value={props.me.score} /></strong>
         <Show when={props.me.multiplier > 1}><span>x{props.me.multiplier}</span></Show>
       </p>
+      <p class="power-rating">{props.me.rating && RATING_LABELS[props.me.rating]}</p>
       <button class="power-button" classList={{ ready: ready(), active: props.me.powered }} disabled={!ready()} onClick={use}>
         <span>
           <Icon name="bolt" />

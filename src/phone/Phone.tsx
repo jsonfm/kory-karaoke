@@ -5,6 +5,7 @@ import Artwork from '../shared/Artwork';
 import Backdrop from '../shared/Backdrop';
 import { JOIN_HASH } from './Join';
 import { chartText, clearImported, importCharts, isImported, savedShift, withImported } from './library';
+import { MicrophoneIcon } from './MicrophoneButton';
 import MyResult from './MyResult';
 import People from './People';
 import PlayButton from './PlayButton';
@@ -93,6 +94,9 @@ function MiniPlayer(props: { link: TvLink; song: Song; onOpen(): void }) {
           <span>{props.song.artist}</span>
         </span>
       </button>
+      <Show when={props.link.tv.canSing}>
+        <MicrophoneIcon link={props.link} />
+      </Show>
       <PlayButton link={props.link} />
     </div>
   );
