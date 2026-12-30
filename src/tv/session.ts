@@ -77,6 +77,8 @@ export function createSession(library: Library) {
   const [state, setState] = createStore<TvState>({
     ...initialTvState(),
     light: motionChoice() === 'low',
+    // Not with the saved game, which is lost when the TV's browser closes: the voices would go silent for no visible reason
+    voiceLevel: (localStorage.getItem(STORAGE_KEYS.voiceLevel) as VoiceLevel | null) ?? 'off',
     diagnostics: {
       ...initialTvState().diagnostics,
       browser: browserName(),
@@ -290,7 +292,6 @@ export function createSession(library: Library) {
       members: members.map((id) => ({ id, name: names.get(id)! })),
       queue,
       effects: state.effects,
-      voiceLevel: state.voiceLevel,
       current: state.song && {
         turn: currentTurn(),
         time: videoVisible() ? voices.resumeAt(state.time) : state.time,
@@ -310,7 +311,7 @@ export function createSession(library: Library) {
       names.set(id, name);
     }
     nextTurnId = Math.max(-1, ...game.queue.map(({ id }) => id)) + 1;
-    setState({ effects: game.effects, voiceLevel: game.voiceLevel ?? 'off' });
+    setState('effects', game.effects);
     changeQueue(game.queue);
     if (game.current) startTurn(game.current.turn, game.current);
   };
@@ -371,6 +372,7 @@ export function createSession(library: Library) {
     updatePhones([]);
     if (state.song) exitSong();
     changeQueue([]);
+    localStorage.removeItem(STORAGE_KEYS.voiceLevel);
     setState('voiceLevel', 'off');
     members.length = 0;
     names.clear();
@@ -461,6 +463,7 @@ export function createSession(library: Library) {
         setLight(message.on);
         break;
       case 'voiceLevel':
+        localStorage.setItem(STORAGE_KEYS.voiceLevel, message.level);
         setState('voiceLevel', message.level);
         break;
     }
@@ -477,11 +480,13 @@ export function createSession(library: Library) {
       playSpeakers();
       // A paused singer keeps their speaker, but sends nothing
       const received = Array.from(speakers).filter(([receiver]) => receiver.getSynchronizationSources().length);
+      const loudest = Math.max(...received.map(([receiver]) => receiver.getSynchronizationSources()[0].audioLevel ?? 0));
       setState('diagnostics', {
         ...effects.takeStats(),
         quality: player?.quality() ?? '',
         voicesReceived: received.length,
         voicesPlaying: received.filter(([, speaker]) => !speaker.paused).length,
+        voicesDb: loudest > 0 ? Math.round(20 * Math.log10(loudest)) : null,
       });
       if (needsPress()) player?.retryWithPress();
       refresh();

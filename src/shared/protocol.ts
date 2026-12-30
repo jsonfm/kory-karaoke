@@ -72,6 +72,8 @@ export type Diagnostics = {
   /** Voices that reach the TV, and how many of them its browser lets sound. */
   voicesReceived: number;
   voicesPlaying: number;
+  /** Of the loudest voice that arrives, in decibels, or null when none does or the browser does not say. */
+  voicesDb: number | null;
 };
 
 export type Singer = {
@@ -137,7 +139,7 @@ export const initialTvState = (): TvState => ({
   finished: false,
   revealed: false,
   calibration: null,
-  diagnostics: { browser: '', screen: '', gpu: '', fps: 0, worstFrameMs: 0, quality: '', videoFailures: 0, voicesReceived: 0, voicesPlaying: 0 },
+  diagnostics: { browser: '', screen: '', gpu: '', fps: 0, worstFrameMs: 0, quality: '', videoFailures: 0, voicesReceived: 0, voicesPlaying: 0, voicesDb: null },
 });
 
 /** `id` is a number for this session, not the phone's id: whoever knows that one can control the karaoke. */

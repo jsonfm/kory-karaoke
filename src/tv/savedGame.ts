@@ -1,5 +1,5 @@
 import type { Award } from '../game/awards';
-import type { EffectsLevel, NewTurn, VoiceLevel } from '../shared/protocol';
+import type { EffectsLevel, NewTurn } from '../shared/protocol';
 import type { SavedSinger } from './singing';
 
 const GAME_KEY = 'karaoke.game';
@@ -22,7 +22,6 @@ export type SavedGame = {
   members: { id: string; name: string }[];
   queue: QueuedTurn[];
   effects: EffectsLevel;
-  voiceLevel: VoiceLevel;
   current: SavedTurn | null;
 };
 

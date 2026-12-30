@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   tvName: 'karaoke.nombre-tv',
   pairedPhones: 'karaoke.emparejados',
   host: 'karaoke.anfitrion',
+  voiceLevel: 'karaoke.voz',
   microphoneDelays: 'karaoke.retrasos',
   phoneId: 'karaoke.telefono',
   pairTokens: 'karaoke.fichas',

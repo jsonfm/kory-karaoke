@@ -33,7 +33,7 @@ export default function Settings(props: { link: TvLink; library: Library; onClos
           <dt>Video</dt>
           <dd>{tv.state.diagnostics.quality || 'Sin video'}, fallos: {tv.state.diagnostics.videoFailures}</dd>
           <dt>Voces en la TV</dt>
-          <dd>{tv.state.diagnostics.voicesReceived} recibidas, {tv.state.diagnostics.voicesPlaying} sonando</dd>
+          <dd>{tv.state.diagnostics.voicesReceived} recibidas, {tv.state.diagnostics.voicesPlaying} sonando{tv.state.diagnostics.voicesDb === null ? '' : `, ${tv.state.diagnostics.voicesDb} dB`}</dd>
           <dt>Ida y vuelta</dt>
           <dd>{roundTrip() === null ? 'Midiendo…' : `${roundTrip()} ms`}</dd>
           <dt>Navegador</dt>
