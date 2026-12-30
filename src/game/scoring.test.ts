@@ -110,12 +110,29 @@ test('golden notes fill the power, and the power doubles points for 10 seconds',
 
 test('each person gets a different award they truly earned', () => {
   const judge = createJudge(steady);
-  const [tuned, wild, silent] = [newPerformance(), newPerformance(), newPerformance()];
-  run(judge, [tuned, wild, silent], 0, 20000, [64, 67, null]);
-  const titles = giveAwards([tuned, wild, silent]).map((award) => award.title);
+  const [tuned, wild, plain, silent] = [newPerformance(), newPerformance(), newPerformance(), newPerformance()];
+  run(judge, [tuned, wild, plain, silent], 0, 20000, [64, 67, 64, null]);
+  const titles = giveAwards([tuned, wild, plain, silent]).map((award) => award.title);
   expect(titles[1]).toBe('Versión libre');
   expect(titles[2]).toBe('Alma de la fiesta');
-  expect(new Set(titles).size).toBe(3);
+  expect(titles[3]).toBe('Casi no se te oyó');
+  expect(new Set(titles).size).toBe(4);
+});
+
+test('the grade goes from 0 to 100, and there is none when the voice did not arrive', () => {
+  const judge = createJudge(steady);
+  const [perfect, wild, silent] = [newPerformance(), newPerformance(), newPerformance()];
+  run(judge, [perfect, wild, silent], 0, 20000, [64, 67, null]);
+  expect([perfect, wild, silent].map(judge.grade)).toEqual([100, 0, null]);
+});
+
+test('singing half of the song in tune is a grade worth celebrating', () => {
+  const judge = createJudge(steady);
+  const singer = newPerformance();
+  run(judge, [singer], 0, 10000, [64]);
+  run(judge, [singer], 10000, 20000, [67]);
+  expect(judge.grade(singer)).toBeGreaterThan(50);
+  expect(judge.grade(singer)).toBeLessThan(90);
 });
 
 test('resuming after a reload keeps the points and never judges a phrase twice', () => {

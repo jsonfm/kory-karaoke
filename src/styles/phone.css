@@ -97,6 +97,7 @@
 
 .my-result { margin-top: 18px; padding: 16px 20px; border-radius: 22px; background: var(--panel); }
 .my-result > strong { font-size: 48px; font-weight: 900; line-height: 1; color: var(--color); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.my-result small { margin-left: 3px; font-size: 20px; letter-spacing: -0.02em; }
 .my-result p { margin-top: 4px; font-size: 16px; }
 .my-result b { display: block; font-size: 20px; color: #fff; }
 .after-song { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }

@@ -33,10 +33,10 @@ export function createPacer(level: () => MotionLevel, setLevel: (level: MotionLe
   };
 }
 
+export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const [choice, setChoice] = createSignal((localStorage.getItem(STORAGE_KEYS.motion) ?? 'auto') as MotionChoice);
-const [measured, setMeasured] = createSignal<MotionLevel>(
-  matchMedia('(prefers-reduced-motion: reduce)').matches ? 'low' : 'high',
-);
+const [measured, setMeasured] = createSignal<MotionLevel>(reducedMotion ? 'low' : 'high');
 
 export const motionChoice = choice;
 export const chooseMotion = (next: MotionChoice) => {

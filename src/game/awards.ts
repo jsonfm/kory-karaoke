@@ -1,4 +1,4 @@
-import type { Performance } from './scoring';
+import { wasHeard, type Performance } from './scoring';
 
 export type Award = { title: string; detail: string };
 
@@ -46,6 +46,7 @@ const AWARDS: { title: string; measure(performance: Performance): number; detail
   },
 ];
 const CONSOLATION: Award = { title: 'Alma de la fiesta', detail: 'Sin esa voz no es lo mismo' };
+const UNHEARD: Award = { title: 'Casi no se te oyó', detail: 'Acerca el teléfono o prueba el micrófono' };
 
 /** A different award for each person. Only whoever was truly the best at something wins its award. */
 export function giveAwards(performances: Performance[]): Award[] {
@@ -55,7 +56,7 @@ export function giveAwards(performances: Performance[]): Award[] {
     return best >= 1 ? [{ award, merit: best, winner: merits.indexOf(best) }] : [];
   }).sort((a, b) => b.merit - a.merit);
 
-  const given = performances.map((): Award => CONSOLATION);
+  const given = performances.map((performance): Award => (wasHeard(performance) ? CONSOLATION : UNHEARD));
   for (const { award, winner } of candidates) {
     if (given[winner] === CONSOLATION) given[winner] = { title: award.title, detail: award.detail(performances[winner]) };
   }

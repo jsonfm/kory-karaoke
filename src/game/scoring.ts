@@ -26,10 +26,16 @@ const JUMP_BACK_MS = 250;
 const JUMP_AHEAD_MS = 1500;
 /** Time to take a breath when resuming. */
 const RESUME_LEAD_MS = 2000;
+/** Below 1, so an average singer gets a grade worth celebrating: half of the perfect score is a 76. */
+const GRADE_CURVE = 0.4;
+/** Voice frames over the notes, about 4 seconds. With less, the microphone failed and not the singer. */
+const HEARD_FRAMES = 100;
 /** Wait for the last data from the phones. */
 export const PHRASE_GRACE_MS = 450;
 
 const noteWeight = (note: Note) => (note.end - note.start) * WEIGHT[note.kind];
+const phraseWeight = (phrase: Phrase) => phrase.notes.reduce((sum, note) => sum + noteWeight(note), 0);
+const multiplierOf = (streak: number) => Math.min(MAX_MULTIPLIER, 1 + Math.floor(streak / PHRASES_PER_STEP));
 
 /** Moves the sung pitch to the note's octave: low and high voices count the same. */
 export function nearestOctave(pitch: number, target: number) {
@@ -89,6 +95,8 @@ export const restorePerformance = (saved: SavedPerformance): Performance => ({
 export const isPowered = (performance: Performance, time: number) =>
   time >= performance.poweredFrom && time < performance.poweredFrom + POWER_MS;
 
+export const wasHeard = ({ stats }: Performance) => stats.hits + stats.strays > HEARD_FRAMES;
+
 export function usePower(performance: Performance, time: number) {
   if (performance.energy < 1) return;
   performance.energy = 0;
@@ -100,6 +108,10 @@ export function usePower(performance: Performance, time: number) {
 export function createJudge(chart: Chart, from = 0) {
   const notes = chart.phrases.flatMap((phrase) => phrase.notes);
   const total = notes.reduce((sum, note) => sum + noteWeight(note), 0) || 1;
+  const phrasePoints = (phrase: Phrase) => (BASE_POINTS * phraseWeight(phrase)) / total;
+  /** Every note of the song, alone and without using the power. */
+  const perfectScore =
+    chart.phrases.map(phrasePoints).filter(Boolean).reduce((sum, points, i) => sum + points * multiplierOf(i + 1), 0) || 1;
   const goldenToFill =
     notes.filter((note) => note.kind === 'golden').reduce((sum, note) => sum + note.end - note.start, 0) * GOLDEN_SHARE_TO_FILL;
   const phraseFrom = (time: number) => {
@@ -138,9 +150,8 @@ export function createJudge(chart: Chart, from = 0) {
     const ratio = phraseRatio(performance, phrase.notes);
     if (ratio === null) return null;
     const leader = Math.max(...performances.map(({ score }) => score));
-    const points = (BASE_POINTS * phrase.notes.reduce((sum, note) => sum + noteWeight(note), 0)) / total;
     const streak = ratio >= GOOD ? performance.streak + 1 : 0;
-    const multiplier = Math.min(MAX_MULTIPLIER, 1 + Math.floor(streak / PHRASES_PER_STEP));
+    const multiplier = multiplierOf(streak);
     const comeback = ratio >= GOOD && performance.score < leader * COMEBACK_GAP;
     const powered = phrase.end > performance.poweredFrom && phrase.start < performance.poweredFrom + POWER_MS;
     return {
@@ -148,7 +159,7 @@ export function createJudge(chart: Chart, from = 0) {
       streak,
       multiplier,
       comeback,
-      points: Math.round(points * ratio * multiplier * (comeback ? COMEBACK_BONUS : 1) * (powered ? POWER_BONUS : 1)),
+      points: Math.round(phrasePoints(phrase) * ratio * multiplier * (comeback ? COMEBACK_BONUS : 1) * (powered ? POWER_BONUS : 1)),
     };
   };
 
@@ -226,6 +237,10 @@ export function createJudge(chart: Chart, from = 0) {
       const phrase = chart.phrases[nextPhrase];
       return performance.score + ((phrase && award(performance, phrase, performances)?.points) ?? 0);
     },
+
+    /** From 0 to 100, or null when the voice hardly arrived. It comes from the score, so whoever wins never has a lower grade. */
+    grade: (performance: Performance) =>
+      wasHeard(performance) ? Math.round(100 * Math.min(1, performance.score / perfectScore) ** GRADE_CURVE) : null,
 
     /** Where to resume so the current phrase can be sung whole, without repeating phrases already judged. */
     resumeAt(time: number) {

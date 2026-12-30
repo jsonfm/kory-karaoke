@@ -150,12 +150,15 @@ button.tv-person { background: #3b312f; }
 
 .tv-results .kory { position: absolute; top: 4vh; left: -22vh; width: 104vh; height: 104vh; }
 .tv-results > div { position: absolute; top: 0; right: 6vw; bottom: 0; left: 46vw; display: flex; flex-direction: column; justify-content: center; }
-.tv-results h1 { font-size: 11vh; }
+.tv-results h1 { font-size: 11vh; animation: arrive 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tv-results .tv-grade { margin-bottom: 1vh; font-size: 34vh; font-weight: 900; line-height: 0.9; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+.tv-results small { margin-left: 0.1em; font-size: 0.35em; letter-spacing: -0.03em; }
 .tv-results ol { margin: 3vh 0 0; padding: 0; list-style: none; }
 .tv-results li { margin-top: 1.6vh; padding: 1.4vh 3vh 1.6vh; border-radius: 3vh; background: var(--ink); animation: result 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .tv-results li > div { display: flex; align-items: baseline; justify-content: space-between; }
 .tv-result-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 4.4vh; font-weight: 800; letter-spacing: -0.02em; }
-.tv-results li strong { margin-left: 3vw; font-size: 6.4vh; font-weight: 900; line-height: 1.1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.tv-result-points { flex: none; margin-left: auto; padding-left: 2vw; font-size: 2.9vh; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tv-results li strong { flex: none; margin-left: 2vw; font-size: 6.4vh; font-weight: 900; line-height: 1.1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .tv-results li p { margin-top: 0.2vh; font-size: 2.9vh; }
 .tv-results b { margin-right: 0.6vh; font-weight: 800; }
 .tv-results .tv-next { margin-top: 3.4vh; font-size: 3.2vh; }
@@ -219,6 +222,8 @@ button.tv-person { background: #3b312f; }
   .tv-says::after { top: 100%; left: 50%; margin: -1px 0 0 -1.6vh; border: 1.6vh solid transparent; border-top: 2.2vh solid #fff; border-bottom: 0; }
   .tv-results > div { bottom: 38vh; left: 6vw; }
   .tv-results h1 { font-size: 4.6vh; }
+  .tv-results .tv-grade { font-size: 16vh; }
+  .tv-result-points { font-size: 2vh; }
   .tv-result-name { font-size: 2.8vh; }
   .tv-results li strong { font-size: 3.6vh; }
   .tv-results li p, .tv-results .tv-next { font-size: 2vh; }

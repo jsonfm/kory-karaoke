@@ -132,6 +132,7 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
         phoneId,
         color,
         score: singer.score,
+        grade: judge?.grade(singer) ?? null,
         multiplier: singer.multiplier,
         rating: singer.rating,
         comeback: singer.comeback,

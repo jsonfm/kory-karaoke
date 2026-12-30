@@ -1,5 +1,6 @@
 import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js';
 import { createLibrary } from '../shared/createLibrary';
+import { verdictOf } from '../game/verdict';
 import Icon from '../shared/Icon';
 import { songColor } from '../shared/songColor';
 import Catalog from './Catalog';
@@ -8,7 +9,7 @@ import { canFullscreen, fullscreen, toggleFullscreen } from './fullscreen';
 import Lobby from './Lobby';
 import Reactions from './Reactions';
 import { createSession, type Session } from './session';
-import { Results, SongIntro, WaitingScreen } from './SongScreens';
+import { Results, SongIntro, WaitingScreen, winnerOf } from './SongScreens';
 import Stage from './Stage';
 
 const INTRO_SECONDS = 7;
@@ -139,11 +140,16 @@ export default function Tv() {
     onCleanup(effects.stop);
     session.start(videoElement, effects);
 
-    // The confetti celebrates results and powers, even when it is off over the video
+    const celebrating = () => {
+      const winner = state.revealed && winnerOf(state.singers);
+      return winner && ['star', 'happy'].includes(verdictOf(winner).mood);
+    };
+    // The confetti celebrates good grades and powers, even when it is off over the video
     createEffect(() => {
       const powered = singing() && state.singers.some((singer) => singer.powered);
       if (state.light) return effects.setLevel('off');
-      effects.setLevel(state.finished ? 'high' : powered && state.effects === 'off' ? 'medium' : state.effects);
+      if (state.finished) return effects.setLevel(celebrating() ? 'high' : 'off');
+      effects.setLevel(powered && state.effects === 'off' ? 'medium' : state.effects);
     });
   });
 

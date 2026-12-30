@@ -8,7 +8,7 @@ import { ROOM_CODE_LENGTH, storedId } from '../shared/ids';
 import { isImported } from '../shared/library';
 import { chooseMotion, motionChoice } from '../shared/motion';
 import { deviceModel, deviceName, isComputer } from '../shared/names';
-import { initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState } from '../shared/protocol';
+import { DRUM_ROLL_MS, initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import type { Effects } from './effects';
 import { createPairing } from './pairing';
@@ -219,6 +219,7 @@ export function createSession(library: Library) {
       invited: namesOf(turn.singers),
       awards: resumed?.awards ?? [],
       finished: resumed?.finished ?? false,
+      revealed: resumed?.finished ?? false,
       error: playerError,
       playing: false,
       time: resumed?.time ?? 0,
@@ -236,7 +237,7 @@ export function createSession(library: Library) {
     setParked(false);
     setChart(null);
     setState({
-      song: null, hasChart: false, invited: [], awards: [], finished: false, error: null, playing: false, time: 0, duration: 0,
+      song: null, hasChart: false, invited: [], awards: [], finished: false, revealed: false, error: null, playing: false, time: 0, duration: 0,
     });
     updateSingers();
   };
@@ -270,8 +271,16 @@ export function createSession(library: Library) {
     voices.finish();
     if (!chart() || !voices.views().length) return nextTurn();
     setVideoVisible(false);
-    setState({ finished: true, playing: false, awards: voices.awards() });
+    // Someone who closed their microphone comes back for the results, and can be the winner
     updateSingers();
+    setState({ finished: true, playing: false, awards: voices.awards() });
+    broadcast();
+    const turn = current;
+    setTimeout(() => {
+      if (current !== turn) return;
+      setState('revealed', true);
+      broadcast();
+    }, DRUM_ROLL_MS);
   };
 
   const save = () =>

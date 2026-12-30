@@ -6,6 +6,9 @@ export type EffectsLevel = 'off' | 'medium' | 'high';
 
 export const MAX_SINGERS = 4;
 
+/** The drum roll before the grades. */
+export const DRUM_ROLL_MS = 3500;
+
 export const REACTIONS = [
   { emoji: '👏', label: 'Aplauso' },
   { emoji: '❤️', label: 'Corazón' },
@@ -70,6 +73,8 @@ export type Singer = {
   name: string;
   color: string;
   score: number;
+  /** From 0 to 100, or null when the voice hardly arrived. */
+  grade: number | null;
   multiplier: number;
   rating: Rating | null;
   comeback: boolean;
@@ -102,6 +107,8 @@ export type TvState = {
   awards: Award[];
   /** The song ended and the results are showing. */
   finished: boolean;
+  /** The drum roll is over and the grades are out. */
+  revealed: boolean;
   /** Notice while the delay is being measured, or its result. */
   calibration: string | null;
   diagnostics: Diagnostics;
@@ -123,6 +130,7 @@ export const initialTvState = (): TvState => ({
   turns: [],
   awards: [],
   finished: false,
+  revealed: false,
   calibration: null,
   diagnostics: { browser: '', screen: '', gpu: '', fps: 0, worstFrameMs: 0, quality: '', videoFailures: 0 },
 });

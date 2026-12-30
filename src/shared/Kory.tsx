@@ -1,6 +1,7 @@
 import { createEffect, on, onCleanup, onMount } from 'solid-js';
+import type { Mood } from '../game/verdict';
 import type { Singer } from './protocol';
-import { measureFrame, motion } from './motion';
+import { measureFrame, motion, reducedMotion } from './motion';
 
 /** One frame of a voice. `level` goes from 0 to 1, and `pitch` is a MIDI note. */
 export type Heard = { level: number; pitch: number | null };
@@ -27,10 +28,43 @@ const FRAME_SLACK_MS = 5;
 
 const mix = (from: number, to: number, amount: number) => from + (to - from) * amount;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
+/** How Kory acts in the results. `nervous` waits for the grade. */
+export type Pose = Mood | 'nervous';
+
+function starPath(context: CanvasRenderingContext2D, x: number, y: number, radius: number) {
+  context.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const angle = (i * Math.PI) / 5 - Math.PI / 2;
+    const reach = i % 2 ? radius * 0.5 : radius;
+    context.lineTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
+  }
+  context.closePath();
+}
+
+function spiralPath(context: CanvasRenderingContext2D, x: number, y: number, radius: number, turn: number) {
+  context.beginPath();
+  for (let step = 0; step <= 1; step += 0.02) {
+    const angle = step * 4.5 * Math.PI + turn;
+    context.lineTo(x + Math.cos(angle) * radius * step, y + Math.sin(angle) * radius * step);
+  }
+}
+
+function sweat(context: CanvasRenderingContext2D, x: number, y: number, radius: number) {
+  context.beginPath();
+  context.moveTo(x, y - radius * 2);
+  context.quadraticCurveTo(x + radius * 1.3, y - radius * 0.3, x + radius, y + radius * 0.2);
+  context.arc(x, y + radius * 0.2, radius, 0, Math.PI);
+  context.quadraticCurveTo(x - radius * 1.3, y - radius * 0.3, x, y - radius * 2);
+  context.fillStyle = '#7fdcff';
+  context.fill();
+  context.stroke();
+  context.fillStyle = INK;
+}
+
 const strength = (level: number) => clamp((level - QUIET) / (LOUD - QUIET));
 
 /** The character that sings with you: a ball, like the one that bounces over the words. The mouth follows the volume, the ball rises with the high notes, and gold fills it with power. */
-export default function Kory(props: { heard: () => Heard; me: Singer | null; color: string; asleep: boolean }) {
+export default function Kory(props: { heard: () => Heard; me: Singer | null; color: string; asleep: boolean; pose?: Pose }) {
   let canvas!: HTMLCanvasElement;
   let echoes: Heard[] = [];
   let heardAt = 0;
@@ -94,12 +128,17 @@ export default function Kory(props: { heard: () => Heard; me: Singer | null; col
       const seconds = Math.min(0.05, Math.max(0, now - last) / 1000);
       last = now;
       const time = still ? 0 : now / 1000;
+      const { pose } = props;
+      // Slow TVs move it too: in the results there is no video to compete with
+      const beat = reducedMotion ? 0 : now / 1000;
 
       const { level, pitch } = props.heard();
       const loud = strength(level);
       const mood = now < moodUntil ? props.me?.rating : null;
       const powered = props.me?.powered ?? false;
-      const ready = props.me?.energy === 1 && !props.asleep;
+      const asleep = props.asleep || pose === 'asleep';
+      const ready = props.me?.energy === 1 && !asleep;
+      const hopping = ready || pose === 'star';
 
       open = mix(open, pitch === null ? loud * 0.25 : 0.25 + loud * 0.75, 1 - Math.exp(-22 * seconds));
       gold = mix(gold, powered ? 1 : (props.me?.energy ?? 0), 1 - Math.exp(-5 * seconds));
@@ -110,15 +149,19 @@ export default function Kory(props: { heard: () => Heard; me: Singer | null; col
 
       const size = Math.min(width * 0.36, height * 0.36) * (1 + 0.05 * open);
       // Jumps to be tapped once the power is full
-      const jump = ready ? Math.abs(Math.sin(time * 5)) : 0;
+      const jump = hopping ? Math.abs(Math.sin((ready ? time : beat) * 5)) : 0;
       const rise = 0.32 * lift + 0.28 * jump + 0.02 * Math.sin(time * 1.7);
-      const tall = 1 + Math.min(0.14, Math.max(-0.14, 0.025 * liftSpeed)) - (ready ? 0.12 * (1 - jump) ** 2 : 0) - (mood === 'miss' ? 0.08 : 0);
+      const tall = 1 + Math.min(0.14, Math.max(-0.14, 0.025 * liftSpeed)) - (hopping ? 0.12 * (1 - jump) ** 2 : 0) - (mood === 'miss' ? 0.08 : 0);
       const full = powered || gold > 0.98;
       const color = full ? GOLD : props.color;
 
       context.clearRect(0, 0, width, height);
       context.save();
-      context.translate(width / 2 + (powered ? Math.sin(time * 38) * size * 0.015 : 0), height * 0.6 - rise * size);
+      const shake = powered ? Math.sin(time * 38) : pose === 'nervous' ? Math.sin(beat * 38) : 0;
+      context.translate(width / 2 + shake * size * 0.015, height * 0.6 - rise * size);
+      if (pose === 'happy') context.rotate(Math.sin(beat * 5) * 0.09);
+      if (pose === 'wink') context.rotate(0.12 + Math.sin(beat * 2) * 0.03);
+      if (pose === 'dizzy') context.rotate(Math.sin(beat * 2.2) * 0.16);
       context.lineCap = context.lineJoin = 'round';
 
       if (detail.echoes) {
@@ -165,15 +208,28 @@ export default function Kory(props: { heard: () => Heard; me: Singer | null; col
       context.strokeStyle = context.fillStyle = INK;
       context.lineWidth = size * 0.06;
       const eyesY = -size * 0.24;
-      const blinking = !still && now % 3700 < 130;
-      const blissful = mood === 'perfect' || (mood !== 'miss' && now - noteSince > LONG_NOTE_MS);
-      const glance = mood === 'miss' ? size * 0.06 : 0;
+      const blinking = !still && !pose && now % 3700 < 130;
+      const blissful = pose === 'happy' || mood === 'perfect' || (mood !== 'miss' && now - noteSince > LONG_NOTE_MS);
+      const glance = mood === 'miss' ? size * 0.06 : pose === 'nervous' ? Math.sin(beat * 3.5) * size * 0.09 : 0;
       for (const side of [-1, 1]) {
         const x = side * size * 0.38 + glance;
         const eye = size * 0.115;
+        if (pose === 'star') {
+          starPath(context, x, eyesY, eye * (1.9 + 0.2 * Math.sin(beat * 9)));
+          context.fillStyle = '#fff';
+          context.fill();
+          context.stroke();
+          context.fillStyle = INK;
+          continue;
+        }
+        if (pose === 'dizzy') {
+          spiralPath(context, x, eyesY, eye * 1.7, beat * 5 * side);
+          context.stroke();
+          continue;
+        }
         context.beginPath();
-        if (props.asleep || blissful || blinking) {
-          const curve = (props.asleep ? 1 : blinking ? 0 : -1) * eye * 1.3;
+        if (asleep || blissful || blinking || (pose === 'wink' && side === 1)) {
+          const curve = (asleep ? 1 : blinking ? 0 : -1) * eye * 1.3;
           context.moveTo(x - eye, eyesY);
           context.quadraticCurveTo(x, eyesY + curve, x + eye, eyesY);
           context.stroke();
@@ -188,7 +244,26 @@ export default function Kory(props: { heard: () => Heard; me: Singer | null; col
         context.fillStyle = INK;
       }
 
+      if (pose === 'nervous') sweat(context, size * 0.76, size * (-0.42 + 0.3 * ((beat * 0.7) % 1)), size * 0.1);
+
       const mouthY = size * 0.14;
+      if (pose === 'nervous' || pose === 'dizzy') {
+        const half = size * (pose === 'nervous' ? 0.2 : 0.34);
+        context.beginPath();
+        for (let x = -half; x <= half; x += half / 16)
+          context.lineTo(x, mouthY + size * (0.12 + 0.045 * Math.sin((x / half) * 2.5 * Math.PI + beat * 6)));
+        context.stroke();
+        context.restore();
+        return;
+      }
+      if (pose === 'wink') {
+        context.beginPath();
+        context.ellipse(size * 0.1, mouthY + size * 0.12, size * 0.12, size * 0.24, 0, 0, Math.PI);
+        context.fillStyle = '#ff8b7e';
+        context.fill();
+        context.stroke();
+        context.fillStyle = INK;
+      }
       const mouth = size * mix(mood === 'perfect' ? 0.42 : 0.32, 0.38 - 0.06 * lift, open);
       const smile = (mood === 'miss' ? -0.1 : mood === 'perfect' ? 0.26 : 0.17) * size;
       const upper = mix(smile, -0.26 * size, open);
