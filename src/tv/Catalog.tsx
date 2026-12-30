@@ -7,7 +7,7 @@ import { EndSession, ImportCharts, Lights, MicrophoneDelay } from '../shared/set
 import SongCatalog from '../shared/SongCatalog';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
-import { RoomQr } from './Lobby';
+import { People, RoomQr } from './Lobby';
 import type { Session } from './session';
 
 /** Songs, queue and settings on the big screen. The QR stays in view, so people can still join. */
@@ -81,6 +81,7 @@ export default function Catalog(props: { session: Session; library: Library; onC
           <p>
             Escanea para cantar, o usa el código <strong>{roomId().toUpperCase()}</strong>
           </p>
+          <People session={props.session} />
           <Turns controls={controls} />
         </aside>
       </div>

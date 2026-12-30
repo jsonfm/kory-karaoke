@@ -109,7 +109,7 @@ function NextTurns(props: { session: Session }) {
   );
 }
 
-function People(props: { session: Session }) {
+export function People(props: { session: Session }) {
   const { phones, host, giveControl } = props.session;
   return (
     <Show when={phones().length > 0}>

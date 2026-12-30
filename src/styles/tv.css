@@ -205,6 +205,12 @@
 .tv-catalog aside p { font-size: 16px; line-height: 1.35; color: var(--soft); }
 .tv-catalog aside p strong { color: #fff; letter-spacing: 0.12em; }
 .tv-catalog .tv-qr { width: 200px; height: 200px; margin: 24px 0 14px; padding: 8px; border-radius: 18px; box-shadow: none; }
+.tv-catalog .tv-people { position: static; max-width: none; margin-top: 32px; padding: 0; background: none; box-shadow: none; }
+.tv-catalog .tv-people p { margin-top: 6px; }
+.tv-catalog .tv-people ul { align-items: flex-start; margin-top: 12px; }
+.tv-catalog .tv-people li { margin: 0 8px 8px 0; padding: 8px 14px; border-radius: 20px; font-size: 16px; }
+.tv-catalog .tv-people li button { margin: -8px -14px; padding: 8px 14px; border-radius: 20px; }
+.tv-catalog .tv-people li span { display: block; margin: 2px 0 0 18px; font-size: 14px; }
 .tv-catalog .turns { margin-top: 32px; }
 .tv-catalog-close { display: flex; align-items: center; height: 44px; margin-left: auto; padding: 0 18px 0 14px; border-radius: 22px; font-size: 15px; font-weight: 600; background: var(--glass); }
 .tv-catalog-close .icon { margin-right: 8px; font-size: 18px; }
