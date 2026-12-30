@@ -1,0 +1,135 @@
+import { For, Show, createMemo } from 'solid-js';
+import { renderSVG } from 'uqr';
+import type { Song } from '../game/songs';
+import Artwork from '../shared/Artwork';
+import { turnSingers } from '../shared/text';
+import type { Session } from './session';
+
+const WALL_COLUMNS = 3;
+const TURNS_ON_SCREEN = 4;
+
+/** In development the screen runs on localhost, and the local server adds ?lan= with the address for phones. */
+function phoneUrl() {
+  const lan = new URLSearchParams(location.search).get('lan');
+  if (lan && /^[\d.]+:\d+$/.test(lan)) return `https://${lan}/`;
+  return `${location.origin}${location.pathname}`;
+}
+
+function CoverWall(props: { songs: Song[] }) {
+  const columns = createMemo(() =>
+    Array.from({ length: WALL_COLUMNS }, (_, column) => {
+      const songs = props.songs.filter((_, index) => index % WALL_COLUMNS === column);
+      // Two copies in a row: when the first one ends, the animation restarts without a visible jump
+      return [...songs, ...songs];
+    }),
+  );
+  return (
+    <div class="wall" aria-hidden="true">
+      <For each={columns()}>
+        {(songs) => (
+          <div class="wall-column">
+            <For each={songs}>{(song) => <Artwork song={song} large />}</For>
+          </div>
+        )}
+      </For>
+    </div>
+  );
+}
+
+function Welcome(props: { session: Session }) {
+  const { state, roomId, status, phones, host, soundReady } = props.session;
+  const message = () => {
+    if (status() === 'unsupported') return 'Este navegador no puede conectarse con teléfonos. Prueba con otro.';
+    if (status() === 'connecting') return 'Preparando la sala…';
+    if (phones().length === 0) return 'Usa la cámara de tu teléfono. Quien entra primero controla el karaoke.';
+    if (!phones().some((phone) => phone.id === host())) return 'Falta quien controla el karaoke. Elige a otra persona en la lista.';
+    if (state.turns.length) return 'Todo listo. Pulsa OK para empezar el siguiente turno.';
+    return phones().length === 1
+      ? 'Un teléfono conectado. Elige la primera canción.'
+      : `${phones().length} teléfonos conectados. Elijan la primera canción.`;
+  };
+  return (
+    <section class="tv-hero">
+      <p class="tv-brand">Kory Karaoke</p>
+      <div
+        class="tv-qr"
+        role="img"
+        aria-label="Código QR para entrar"
+        innerHTML={renderSVG(`${phoneUrl()}#${roomId()}`, { border: 1 })}
+      />
+      <h1>Escanea y entra</h1>
+      <p role="status">{message()}</p>
+      <p class="tv-code">
+        O abre {phoneUrl().replace(/\/$/, '')} y usa el código <strong>{roomId().toUpperCase()}</strong>
+      </p>
+      <Show when={!soundReady()}>
+        <p class="tv-sound">Pulsa OK una vez para activar el sonido</p>
+      </Show>
+    </section>
+  );
+}
+
+function NextTurns(props: { session: Session }) {
+  const { state } = props.session;
+  return (
+    <Show when={state.turns.length > 0}>
+      <section class="tv-turns">
+        <h2>Próximos turnos</h2>
+        <ol>
+          <For each={state.turns.slice(0, TURNS_ON_SCREEN)}>
+            {(turn) => (
+              <li>
+                <Artwork song={turn.song} />
+                <div>
+                  <strong>{turn.song.title}</strong>
+                  <span>{turnSingers(turn.singers)}</span>
+                </div>
+              </li>
+            )}
+          </For>
+        </ol>
+        <Show when={state.turns.length > TURNS_ON_SCREEN}>
+          <p>Y {state.turns.length - TURNS_ON_SCREEN} más</p>
+        </Show>
+      </section>
+    </Show>
+  );
+}
+
+function People(props: { session: Session }) {
+  const { phones, host, giveControl } = props.session;
+  return (
+    <Show when={phones().length > 0}>
+      <section class="tv-people">
+        <h2>En la sala</h2>
+        <Show when={phones().some((phone) => phone.id !== host())}>
+          <p>Elige un nombre para darle el control</p>
+        </Show>
+        <ul>
+          <For each={phones()}>
+            {(phone) => (
+              <li>
+                <Show when={phone.id === host()} fallback={<button onClick={() => giveControl(phone.id)}>{phone.name}</button>}>
+                  {phone.name}
+                  <span>Controla el karaoke</span>
+                </Show>
+              </li>
+            )}
+          </For>
+        </ul>
+      </section>
+    </Show>
+  );
+}
+
+/** What the TV shows between songs. */
+export default function Lobby(props: { session: Session; songs: Song[] }) {
+  return (
+    <>
+      <CoverWall songs={props.songs} />
+      <Welcome session={props.session} />
+      <NextTurns session={props.session} />
+      <People session={props.session} />
+    </>
+  );
+}

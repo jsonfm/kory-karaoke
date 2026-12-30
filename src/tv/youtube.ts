@@ -1,0 +1,106 @@
+import type { VideoTime } from './singing';
+
+const START_TIMEOUT_MS = 8000;
+const NEEDS_PRESS = 'Pulsa OK en el control de la TV para que suene.';
+
+const BLOCKED = /^[\d.]+$/.test(location.hostname)
+  ? 'YouTube bloquea este video porque la página se abrió con una IP. Ábrela con localhost o desde la web publicada.'
+  : 'Este video no existe o su dueño no permite usarlo fuera de YouTube.';
+
+const ERRORS: Record<number, string> = {
+  2: 'El enlace del video no es válido.',
+  5: 'El navegador de la TV no pudo reproducir este video.',
+  100: 'El video ya no existe o es privado.',
+  101: BLOCKED,
+  150: BLOCKED,
+  153: 'YouTube no reconoció el origen de la página (error 153).',
+};
+
+function loadApi(): Promise<typeof YT> {
+  return new Promise((resolve, reject) => {
+    if (window.YT?.Player) return resolve(window.YT);
+    (window as unknown as { onYouTubeIframeAPIReady(): void }).onYouTubeIframeAPIReady = () => resolve(window.YT);
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    script.onerror = () => reject(new Error('No se pudo cargar YouTube. Revisa el internet de la TV.'));
+    document.head.appendChild(script);
+  });
+}
+
+export type VideoPlayer = {
+  load(videoId: string, startSeconds: number): void;
+  play(): void;
+  pause(): void;
+  stop(): void;
+  seekTo(time: number): void;
+  videoTime(): VideoTime;
+  position(): { playing: boolean; time: number; duration: number };
+};
+
+export async function createVideoPlayer(
+  element: HTMLElement,
+  events: { onError(message: string): void; onPlaying(video: { title: string; author: string }): void; onEnded(): void; onChange(): void },
+): Promise<VideoPlayer> {
+  const api = await loadApi();
+  let startTimer: number | undefined;
+
+  const player = await new Promise<YT.Player>((resolve) => {
+    const created: YT.Player = new api.Player(element, {
+      width: '100%',
+      height: '100%',
+      playerVars: {
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        iv_load_policy: 3,
+        playsinline: 1,
+        rel: 0,
+        origin: location.origin,
+      },
+      events: {
+        onReady: () => resolve(created),
+        onStateChange: ({ data }) => {
+          if (data === api.PlayerState.ENDED) return events.onEnded();
+          events.onChange();
+          if (data !== api.PlayerState.PLAYING) return;
+          clearTimeout(startTimer);
+          // Undocumented: turns off automatic captions, which would cover the lyrics
+          (created as unknown as { unloadModule?(name: string): void }).unloadModule?.('captions');
+          events.onPlaying(created.getVideoData());
+        },
+        onAutoplayBlocked: () => {
+          clearTimeout(startTimer);
+          events.onError(NEEDS_PRESS);
+        },
+        onError: ({ data }) => {
+          clearTimeout(startTimer);
+          events.onError(ERRORS[data] ?? `YouTube devolvió el error ${data}.`);
+        },
+      },
+    });
+  });
+
+  return {
+    load(videoId, startSeconds) {
+      clearTimeout(startTimer);
+      startTimer = window.setTimeout(() => events.onError(NEEDS_PRESS), START_TIMEOUT_MS);
+      player.loadVideoById(videoId, startSeconds);
+    },
+    play: () => player.playVideo(),
+    pause: () => player.pauseVideo(),
+    stop() {
+      clearTimeout(startTimer);
+      player.stopVideo();
+    },
+    seekTo: (time) => player.seekTo(Math.max(0, time), true),
+    videoTime: () => ({
+      time: player.getCurrentTime() || 0,
+      advancing: player.getPlayerState() === api.PlayerState.PLAYING,
+    }),
+    position: () => ({
+      playing: [api.PlayerState.PLAYING, api.PlayerState.BUFFERING].includes(player.getPlayerState()),
+      time: player.getCurrentTime() || 0,
+      duration: player.getDuration() || 0,
+    }),
+  };
+}

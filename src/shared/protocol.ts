@@ -1,0 +1,128 @@
+import type { Award } from '../game/awards';
+import type { Rating } from '../game/scoring';
+import type { Song } from '../game/songs';
+
+export type EffectsLevel = 'off' | 'medium' | 'high';
+
+export const MAX_SINGERS = 4;
+
+export const REACTIONS = [
+  { emoji: '👏', label: 'Aplauso' },
+  { emoji: '❤️', label: 'Corazón' },
+  { emoji: '🔥', label: 'Fuego' },
+  { emoji: '😂', label: 'Risa' },
+  { emoji: '🎉', label: 'Fiesta' },
+];
+
+/** `chart` is the UltraStar text. `singers` holds Person ids, and empty means anyone can sing. */
+export type NewTurn = { song: Song; chart: string | null; shift: number; singers: number[] };
+export type Turn = { id: number; song: Song; singers: string[] };
+
+/** The TV only obeys these when they come from the host. */
+export type HostMessage =
+  | ({ type: 'addTurn'; now: boolean } & NewTurn)
+  | { type: 'moveTurn'; id: number; to: number }
+  | { type: 'removeTurn'; id: number }
+  | { type: 'next' }
+  | { type: 'play' }
+  | { type: 'pause' }
+  | { type: 'exit' }
+  | { type: 'seek'; time: number }
+  | { type: 'shift'; ms: number }
+  | { type: 'effects'; level: EffectsLevel }
+  | { type: 'calibrate' }
+  | { type: 'handOver'; to: number }
+  | { type: 'end' };
+
+export type PhoneMessage =
+  | HostMessage
+  | { type: 'hello'; phoneId: string; name: string }
+  | { type: 'power' }
+  /** Index into REACTIONS, so nobody can put free text on the screen. */
+  | { type: 'reaction'; index: number }
+  | { type: 'microphone'; open: boolean }
+  /** `time` is already on the TV's clock. `pitch` is a MIDI note. */
+  | { type: 'voice'; time: number; pitch: number | null }
+  | { type: 'ping'; sentAt: number };
+
+/** Measured by the TV, to know how many effects it can handle. */
+export type Diagnostics = {
+  browser: string;
+  screen: string;
+  gpu: string;
+  fps: number;
+  worstFrameMs: number;
+};
+
+export type Singer = {
+  name: string;
+  color: string;
+  score: number;
+  multiplier: number;
+  rating: Rating | null;
+  comeback: boolean;
+  /** From 0 to 1. */
+  energy: number;
+  powered: boolean;
+  /** Phrases judged so far. Changes with every rating, even a repeated one. */
+  judged: number;
+};
+
+export type TvState = {
+  song: Song | null;
+  playing: boolean;
+  time: number;
+  duration: number;
+  /** Milliseconds the lyrics lag behind the video. */
+  shift: number;
+  effects: EffectsLevel;
+  error: string | null;
+  hasChart: boolean;
+  singers: Singer[];
+  /** Names of the people singing this song. Empty: anyone. */
+  invited: string[];
+  turns: Turn[];
+  /** In the same order as `singers`, once the song ends. */
+  awards: Award[];
+  /** The song ended and the results are showing. */
+  finished: boolean;
+  /** Notice while the delay is being measured, or its result. */
+  calibration: string | null;
+  diagnostics: Diagnostics;
+};
+
+export const initialTvState = (): TvState => ({
+  song: null,
+  playing: false,
+  time: 0,
+  duration: 0,
+  shift: 0,
+  effects: 'off',
+  error: null,
+  hasChart: false,
+  singers: [],
+  invited: [],
+  turns: [],
+  awards: [],
+  finished: false,
+  calibration: null,
+  diagnostics: { browser: '', screen: '', gpu: '', fps: 0, worstFrameMs: 0 },
+});
+
+/** `id` is a number for this session, not the phone's id: whoever knows that one can control the karaoke. */
+export type Person = { id: number; name: string; isHost: boolean };
+
+/** What one phone knows about the TV. `me`, `award` and `canSing` are about that phone. */
+export type PhoneView = {
+  isHost: boolean;
+  people: Person[];
+  me: Singer | null;
+  award: Award | null;
+  canSing: boolean;
+  state: TvState;
+};
+
+export type TvMessage =
+  | ({ type: 'state' } & PhoneView)
+  | { type: 'pong'; sentAt: number; tvTime: number }
+  | { type: 'ended' };

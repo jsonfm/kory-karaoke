@@ -1,0 +1,125 @@
+import { expect, test } from 'vitest';
+import { giveAwards } from './awards';
+import type { Chart, Note } from './chart';
+import {
+  PHRASE_GRACE_MS, POWER_MS, createJudge, newPerformance, restorePerformance, savePerformance, usePower,
+  type Judge, type Performance,
+} from './scoring';
+
+const note = (start: number, extra: Partial<Note> = {}): Note => ({
+  start, end: start + 1000, pitch: 4, text: 'la', kind: 'normal', ...extra,
+});
+const chartOf = (notes: Note[]): Chart => ({
+  title: '', artist: '', video: null,
+  phrases: notes.map((single) => ({ start: single.start, end: single.end, notes: [single] })),
+});
+const steady = chartOf(Array.from({ length: 10 }, (_, i) => note(i * 2000)));
+
+/** Advances like the app: every frame is heard and judged. */
+function run(judge: Judge, singers: Performance[], from: number, to: number, pitches: (number | null)[]) {
+  for (let time = from; time < to; time += 25) {
+    singers.forEach((singer, i) => judge.hear(singer, time, pitches[i]));
+    judge.judge(singers, time);
+  }
+}
+
+test('singing well raises the combo up to x4 and missing resets it', () => {
+  const judge = createJudge(steady);
+  const singer = newPerformance();
+  const multipliers = steady.phrases.map((phrase, i) => {
+    run(judge, [singer], phrase.start, phrase.start + 2000, [i === 8 ? null : 64]);
+    return singer.multiplier;
+  });
+  expect(multipliers).toEqual([1, 2, 2, 3, 3, 4, 4, 4, 1, 1]);
+});
+
+test.each([[64, 'perfect'], [52, 'perfect'], [76, 'perfect'], [67, 'miss']])(
+  'singing %i over an E (64) is a %s: the octave does not matter, the semitone does',
+  (pitch, rating) => {
+    const singer = newPerformance();
+    run(createJudge(steady), [singer], 0, 1000 + PHRASE_GRACE_MS + 50, [pitch]);
+    expect(singer.rating).toBe(rating);
+  },
+);
+
+test('whoever is behind gets the comeback bonus', () => {
+  const judge = createJudge(steady);
+  const [leader, chaser] = [newPerformance(), newPerformance()];
+  run(judge, [leader, chaser], 0, 2000, [64, null]);
+  run(judge, [leader, chaser], 2000, 4000, [null, 64]);
+  expect([leader.score, chaser.score]).toEqual([1000, 1250]);
+  expect([leader.comeback, chaser.comeback]).toEqual([false, true]);
+});
+
+test('a golden note is worth double and freestyle notes do not score', () => {
+  const judge = createJudge(chartOf([note(0, { kind: 'golden' }), note(2000), note(4000, { kind: 'freestyle' })]));
+  const singer = newPerformance();
+  run(judge, [singer], 0, 2000, [64]);
+  expect(singer.score).toBe(6667);
+  run(judge, [singer], 2000, 6000, [null]);
+  expect(singer.score).toBe(6667);
+});
+
+test('seeking does not judge the skipped phrases', () => {
+  const judge = createJudge(steady);
+  const singer = newPerformance();
+  run(judge, [singer], 0, 500, [null]);
+  run(judge, [singer], 9500, 10000, [null]);
+  run(judge, [singer], 3500, 4500, [null]);
+  expect(singer.rating).toBeNull();
+});
+
+test('golden notes fill the power, and the power doubles points for 10 seconds', () => {
+  const song = chartOf(Array.from({ length: 20 }, (_, i) => note(i * 2000, { kind: i < 4 ? 'golden' : 'normal' })));
+  const singAlone = (withPower: boolean) => {
+    const judge = createJudge(song);
+    const singer = newPerformance();
+    usePower(singer, 0);
+    expect(singer.stats.powers).toBe(0);
+    run(judge, [singer], 0, 6000, [64]);
+    expect(singer.energy).toBe(1);
+    const scores = [singer.score];
+    if (withPower) usePower(singer, 6000);
+    for (const [from, to] of [[6000, 6000 + POWER_MS], [6000 + POWER_MS, 24000]]) {
+      run(judge, [singer], from, to, [64]);
+      scores.push(singer.score);
+    }
+    return [scores[1] - scores[0], scores[2] - scores[1]];
+  };
+  const [plain, powered] = [singAlone(false), singAlone(true)];
+  expect(powered[0] / plain[0]).toBeCloseTo(2, 2);
+  expect(powered[1]).toBe(plain[1]);
+});
+
+test('each person gets a different award they truly earned', () => {
+  const judge = createJudge(steady);
+  const [tuned, wild, silent] = [newPerformance(), newPerformance(), newPerformance()];
+  run(judge, [tuned, wild, silent], 0, 20000, [64, 67, null]);
+  const titles = giveAwards([tuned, wild, silent]).map((award) => award.title);
+  expect(titles[1]).toBe('Versión libre');
+  expect(titles[2]).toBe('Alma de la fiesta');
+  expect(new Set(titles).size).toBe(3);
+});
+
+test('resuming after a reload keeps the points and never judges a phrase twice', () => {
+  const sing = (reloadAt: number | null) => {
+    let judge = createJudge(steady);
+    let singer = newPerformance();
+    run(judge, [singer], 0, reloadAt ?? 20000, [64]);
+    if (reloadAt === null) return singer.score;
+    const resumeAt = judge.resumeAt(reloadAt - 25);
+    expect(resumeAt).toBeLessThan(reloadAt);
+    singer = restorePerformance(JSON.parse(JSON.stringify(savePerformance(singer))));
+    judge = createJudge(steady, resumeAt);
+    run(judge, [singer], resumeAt, 20000, [64]);
+    return singer.score;
+  };
+  const complete = sing(null);
+  for (const reloadAt of [4500, 5200, 5600, 6100]) expect(sing(reloadAt)).toBe(complete);
+});
+
+test('resuming after seeking respects the new position', () => {
+  const judge = createJudge(steady);
+  run(judge, [newPerformance()], 0, 500, [null]);
+  expect(judge.resumeAt(9500)).toBe(9500);
+});

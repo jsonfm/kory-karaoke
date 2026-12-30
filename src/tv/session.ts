@@ -1,0 +1,402 @@
+import { createSignal, onCleanup } from 'solid-js';
+import { createStore, reconcile } from 'solid-js/store';
+import { parseChart, type Chart } from '../game/chart';
+import { openRoom, type ConnectedPhone, type Room, type RoomStatus } from '../shared/connection';
+import { ROOM_CODE_LENGTH, storedId } from '../shared/ids';
+import { initialTvState, type HostMessage, type NewTurn, type PhoneMessage, type TvState } from '../shared/protocol';
+import { STORAGE_KEYS } from '../shared/storageKeys';
+import type { Effects } from './effects';
+import { createReactions } from './Reactions';
+import { readGame, saveGame, type QueuedTurn, type SavedTurn } from './savedGame';
+import { createSinging } from './singing';
+import { createVideoPlayer, type VideoPlayer } from './youtube';
+
+const TICK_MS = 1000;
+const JOIN_NOTICE_MS = 6000;
+const CALIBRATION_NOTICE_MS = 7000;
+
+function browserName() {
+  const match = navigator.userAgent.match(/(?:Chrome|Firefox|Version)\/[\d.]+/);
+  const tv = navigator.userAgent.match(/Tizen [\d.]+|Web0S|Android [\d.]+|CrKey/);
+  return [match?.[0] ?? navigator.userAgent, tv?.[0]].filter(Boolean).join(', ');
+}
+
+const readRoomCode = () => storedId(STORAGE_KEYS.roomCode, ROOM_CODE_LENGTH);
+
+/** The karaoke itself: the room, the current song, the queue and the scores. The TV owns all of it, and phones only send requests. */
+export function createSession() {
+  const [roomId, setRoomId] = createSignal(readRoomCode());
+  const [status, setStatus] = createSignal<RoomStatus>('connecting');
+  const [phones, setPhones] = createSignal<ConnectedPhone[]>([]);
+  const [justJoined, setJustJoined] = createSignal<string[]>([]);
+  const [host, setHost] = createSignal(localStorage.getItem(STORAGE_KEYS.host));
+  const [chart, setChart] = createSignal<Chart | null>(null);
+  const [soundReady, setSoundReady] = createSignal(false);
+  const [videoVisible, setVideoVisible] = createSignal(false);
+  /** The page was reloaded while paused: the video does not load until someone continues. */
+  const [parked, setParked] = createSignal(false);
+  const [state, setState] = createStore<TvState>({
+    ...initialTvState(),
+    diagnostics: {
+      ...initialTvState().diagnostics,
+      browser: browserName(),
+      screen: `${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}`,
+    },
+  });
+
+  let player: VideoPlayer | undefined;
+  let playerError: string | null = null;
+  let room: Room | undefined;
+  let current: NewTurn | undefined;
+  let queue: QueuedTurn[] = [];
+  let nextTurnId = 0;
+  const voices = createSinging(() => player?.videoTime());
+
+  /** Phones that have joined this session. The position is the number the others know them by. */
+  const members: string[] = [];
+  /** Includes people who already left, for the results. */
+  const names = new Map<string, string>();
+  const namesOf = (singers: number[]) => singers.map((id) => names.get(members[id]) ?? '');
+
+  const { reactions, react } = createReactions((phoneId) => names.get(phoneId) ?? '');
+
+  const broadcast = () => {
+    const people = phones().map(({ id, name }) => ({ id: members.indexOf(id), name, isHost: id === host() }));
+    const singerIds = voices.views().map((singer) => singer.phoneId);
+    for (const { id } of phones()) {
+      const position = singerIds.indexOf(id);
+      room?.send(id, {
+        type: 'state',
+        isHost: id === host(),
+        people,
+        me: state.singers[position] ?? null,
+        award: state.awards[position] ?? null,
+        canSing: !current?.singers.length || current.singers.includes(members.indexOf(id)),
+        state: { ...state },
+      });
+    }
+  };
+
+  const updateSingers = () => {
+    setState('singers', reconcile(voices.views().map(({ phoneId, ...singer }) => ({ ...singer, name: names.get(phoneId) ?? '' }))));
+    broadcast();
+  };
+
+  const updatePhones = (connected: ConnectedPhone[]) => {
+    for (const { id } of phones()) if (!connected.some((phone) => phone.id === id)) voices.closeMicrophone(id);
+    // A locked phone reconnects when it is opened again: only its first arrival is announced
+    const arrived = connected.map(({ id }) => id).filter((id) => !members.includes(id));
+    members.push(...arrived);
+    for (const { id, name } of connected) names.set(id, name);
+    setPhones(connected);
+    updateSingers();
+    for (const id of arrived) {
+      setJustJoined((ids) => [...ids, id]);
+      setTimeout(() => setJustJoined((ids) => ids.filter((other) => other !== id)), JOIN_NOTICE_MS);
+    }
+  };
+
+  const giveControl = (phoneId: string) => {
+    localStorage.setItem(STORAGE_KEYS.host, phoneId);
+    setHost(phoneId);
+    broadcast();
+  };
+
+  const refresh = () => {
+    if (player && state.song) {
+      const position = player.position();
+      // Before it starts, YouTube reports 0, which would erase the point to resume from
+      setState(videoVisible() ? position : { playing: position.playing });
+    }
+    broadcast();
+  };
+
+  /** If YouTube has not loaded yet, `start` loads the video once it is ready. */
+  const startVideo = () => {
+    setParked(false);
+    player?.load(state.song!.video, state.time);
+  };
+
+  const startTurn = (turn: NewTurn, resumed?: SavedTurn) => {
+    current = turn;
+    const parsed = turn.chart ? parseChart(turn.chart) : null;
+    voices.setShift(turn.shift);
+    voices.start(parsed, turn.singers.map((id) => members[id]), resumed);
+    if (resumed?.finished) voices.finish();
+    setVideoVisible(false);
+    setParked(resumed?.paused ?? false);
+    setChart(parsed);
+    setState({
+      song: turn.song,
+      shift: turn.shift,
+      hasChart: parsed !== null,
+      invited: namesOf(turn.singers),
+      awards: resumed?.awards ?? [],
+      finished: resumed?.finished ?? false,
+      error: playerError,
+      playing: false,
+      time: resumed?.time ?? 0,
+      duration: resumed?.duration ?? 0,
+    });
+    if (!resumed) startVideo();
+    updateSingers();
+  };
+
+  const exitSong = () => {
+    player?.stop();
+    current = undefined;
+    voices.start(null);
+    setVideoVisible(false);
+    setParked(false);
+    setChart(null);
+    setState({
+      song: null, hasChart: false, invited: [], awards: [], finished: false, error: null, playing: false, time: 0, duration: 0,
+    });
+    updateSingers();
+  };
+
+  const changeQueue = (next: QueuedTurn[]) => {
+    queue = next;
+    setState('turns', reconcile(queue.map(({ id, song, names }) => ({ id, song, singers: names }))));
+    broadcast();
+  };
+
+  const nextTurn = () => {
+    const [turn, ...rest] = queue;
+    if (!turn) return exitSong();
+    startTurn(turn);
+    changeQueue(rest);
+  };
+
+  /** The current turn plus what changed since it started: the lyrics shift and the title YouTube gave. */
+  const currentTurn = (): NewTurn => ({ ...current!, song: { ...state.song! }, shift: state.shift });
+
+  const play = () => {
+    if (state.finished) startTurn(currentTurn());
+    else if (parked()) startVideo();
+    else player?.play();
+  };
+  const togglePlay = () => (state.playing ? player?.pause() : play());
+
+  const finishSong = () => {
+    voices.finish();
+    if (!chart() || !voices.views().length) return nextTurn();
+    setVideoVisible(false);
+    setState({ finished: true, playing: false, awards: voices.awards() });
+    updateSingers();
+  };
+
+  const save = () =>
+    saveGame({
+      members: members.map((id) => ({ id, name: names.get(id)! })),
+      queue,
+      effects: state.effects,
+      current: state.song && {
+        turn: currentTurn(),
+        time: videoVisible() ? voices.resumeAt(state.time) : state.time,
+        duration: state.duration,
+        paused: parked() || (videoVisible() && !state.playing),
+        finished: state.finished,
+        awards: state.awards,
+        singers: voices.saved(),
+      },
+    });
+
+  const restore = () => {
+    const game = readGame();
+    if (!game) return;
+    for (const { id, name } of game.members) {
+      members.push(id);
+      names.set(id, name);
+    }
+    nextTurnId = Math.max(-1, ...game.queue.map(({ id }) => id)) + 1;
+    setState('effects', game.effects);
+    changeQueue(game.queue);
+    if (game.current) startTurn(game.current.turn, game.current);
+  };
+
+  const showCalibration = (notice: string | null) => {
+    setState('calibration', notice);
+    broadcast();
+  };
+
+  const measureDelays = async () => {
+    if (!soundReady()) return 'Pulsa OK en el control de la TV y mide otra vez.';
+    if (!state.singers.length) return 'Abre primero el micrófono de los teléfonos que van a cantar.';
+    showCalibration('Silencio un momento. Midiendo el retraso…');
+    const results = await voices.calibrate();
+    return Array.from(results, ([phoneId, delay]) => {
+      const name = names.get(phoneId) ?? 'Un teléfono';
+      return delay === null ? `${name}: no oyó los pitidos. Sube el volumen y acércalo.` : `${name}: listo, ${delay} ms.`;
+    }).join(' ');
+  };
+
+  const calibrate = async () => {
+    if (state.calibration) return;
+    player?.pause();
+    showCalibration(await measureDelays());
+    setTimeout(() => showCalibration(null), CALIBRATION_NOTICE_MS);
+  };
+
+  const connect = () => {
+    room = openRoom(roomId(), { onStatus: setStatus, onMessage: handleMessage, onPhones: updatePhones });
+  };
+
+  // Without reloading the page: the browser would ask for another press to allow sound
+  const endSession = () => {
+    room?.end();
+    updatePhones([]);
+    if (state.song) exitSong();
+    changeQueue([]);
+    members.length = 0;
+    names.clear();
+    save();
+    localStorage.removeItem(STORAGE_KEYS.host);
+    setHost(null);
+    localStorage.removeItem(STORAGE_KEYS.roomCode);
+    setRoomId(readRoomCode());
+    connect();
+  };
+
+  const handleMessage = (phoneId: string, message: PhoneMessage) => {
+    switch (message.type) {
+      case 'ping':
+        return room?.send(phoneId, { type: 'pong', sentAt: message.sentAt, tvTime: performance.now() });
+      case 'hello':
+        return host() ? broadcast() : giveControl(phoneId);
+      case 'voice':
+        return voices.hear(phoneId, message);
+      case 'microphone':
+        if (message.open) voices.openMicrophone(phoneId);
+        else voices.closeMicrophone(phoneId);
+        return updateSingers();
+      case 'power':
+        voices.usePower(phoneId);
+        return updateSingers();
+      case 'reaction':
+        return react(phoneId, message.index);
+      default:
+        if (phoneId === host()) handleHostMessage(message);
+    }
+  };
+
+  const handleHostMessage = (message: HostMessage) => {
+    switch (message.type) {
+      case 'addTurn': {
+        const { type, now, ...turn } = message;
+        if (now) return startTurn(turn);
+        return changeQueue([...queue, { ...turn, id: nextTurnId++, names: namesOf(turn.singers) }]);
+      }
+      case 'moveTurn': {
+        const turn = queue.find(({ id }) => id === message.id);
+        if (!turn) return;
+        const others = queue.filter((other) => other !== turn);
+        return changeQueue([...others.slice(0, message.to), turn, ...others.slice(message.to)]);
+      }
+      case 'removeTurn':
+        return changeQueue(queue.filter(({ id }) => id !== message.id));
+      case 'next':
+        return nextTurn();
+      case 'exit':
+        return exitSong();
+      case 'calibrate':
+        return void calibrate();
+      case 'handOver': {
+        const next = phones().find(({ id }) => id === members[message.to]);
+        if (next) giveControl(next.id);
+        return;
+      }
+      case 'end':
+        return endSession();
+      case 'play':
+        play();
+        break;
+      case 'pause':
+        player?.pause();
+        break;
+      case 'seek':
+        if (!parked()) player?.seekTo(message.time);
+        setState('time', message.time);
+        break;
+      case 'shift':
+        voices.setShift(message.ms);
+        setState('shift', message.ms);
+        break;
+      case 'effects':
+        setState('effects', message.level);
+        break;
+    }
+    broadcast();
+  };
+
+  /** Restores the saved game and opens the room. Must run inside a component. */
+  const start = (videoElement: HTMLElement, effects: Effects) => {
+    setState('diagnostics', 'gpu', effects.gpu);
+    restore();
+    connect();
+    const ticker = setInterval(() => {
+      setState('diagnostics', effects.takeStats());
+      refresh();
+      save();
+    }, TICK_MS);
+    onCleanup(() => {
+      clearInterval(ticker);
+      room?.close();
+    });
+
+    createVideoPlayer(videoElement, {
+      onError(message) {
+        setVideoVisible(false);
+        setState('error', message);
+        refresh();
+      },
+      onPlaying(video) {
+        setSoundReady(true);
+        setVideoVisible(true);
+        if (!state.song?.id) setState('song', (song) => song && { ...song, title: video.title, artist: video.author });
+        setState('error', null);
+        refresh();
+      },
+      onChange: refresh,
+      onEnded: finishSong,
+    }).then(
+      (created) => {
+        player = created;
+        if (state.song && !state.finished && !parked()) startVideo();
+      },
+      (error: Error) => setState('error', (playerError = error.message)),
+    );
+  };
+
+  return {
+    state,
+    roomId,
+    status,
+    phones,
+    justJoined,
+    host,
+    chart,
+    voices,
+    reactions,
+    soundReady,
+    /** The video is on screen. YouTube draws its own buttons over it when paused, so it is covered then. */
+    singing: () => videoVisible() && state.playing,
+    /** The video has started, or waits for someone to continue it. */
+    videoReady: () => videoVisible() || parked(),
+    start,
+    giveControl,
+    updateSingers,
+    nextTurn,
+    exitSong,
+    togglePlay,
+    /** Most browsers only allow video with sound after a press on the TV itself. */
+    unlockSound() {
+      setSoundReady(true);
+    },
+    /** Plays the song that was waiting for sound. */
+    resume() {
+      if (state.song && !state.finished) play();
+    },
+  };
+}
+export type Session = ReturnType<typeof createSession>;

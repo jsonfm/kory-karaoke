@@ -1,0 +1,3 @@
+# Without this, Vite and Vitest start with Node
+[run]
+bun = true

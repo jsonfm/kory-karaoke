@@ -1,0 +1,29 @@
+const PATHS = {
+  play: { d: 'M8.5 5.5 18.5 12 8.5 18.5z', fill: true },
+  pause: { d: 'M7.5 5.5h1.5v13H7.5zM15 5.5h1.5v13H15z', fill: true },
+  expand: { d: 'M4.5 9.5v-5h5M14.5 4.5h5v5M19.5 14.5v5h-5M9.5 19.5h-5v-5', fill: false },
+  shrink: { d: 'M9.5 4.5v5h-5M19.5 9.5h-5v-5M14.5 19.5v-5h5M4.5 14.5h5v5', fill: false },
+  mic: { d: 'M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5', fill: false },
+  bolt: { d: 'M13.5 3 5.5 13.5h5.5L10 21l8.5-11h-5.7z', fill: true },
+  up: { d: 'M12 19V5.5M6 11l6-5.5 6 5.5', fill: false },
+  close: { d: 'M6 6l12 12M18 6L6 18', fill: false },
+  back: { d: 'M14.5 5l-7 7 7 7', fill: false },
+  search: { d: 'M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l5 5', fill: false },
+  settings: { d: 'M4 7.5h8M18 7.5h2M15 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4 16.5h2M12 16.5h8M9 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', fill: false },
+  down: { d: 'M5 9.5l7 6.5 7-6.5', fill: false },
+};
+
+export default function Icon(props: { name: keyof typeof PATHS }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="icon">
+      <path
+        d={PATHS[props.name].d}
+        fill={PATHS[props.name].fill ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}

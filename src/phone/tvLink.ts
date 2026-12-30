@@ -1,0 +1,107 @@
+import { createEffect, createSignal, on, onCleanup } from 'solid-js';
+import { createStore, reconcile } from 'solid-js/store';
+import { joinRoom } from '../shared/connection';
+import { initialTvState, type PhoneMessage, type PhoneView, type TvState } from '../shared/protocol';
+import { STORAGE_KEYS } from '../shared/storageKeys';
+import { phoneId, phoneName, savePhoneName } from './identity';
+import { createMicrophone } from './microphone';
+
+const PING_MS = 2000;
+const CLOCK_SAMPLES = 8;
+
+/** This phone's end of the room: what the TV reports, the microphone, and the messages back. */
+export function createTvLink(roomId: string, onJoined: (state: TvState) => void) {
+  const [connected, setConnected] = createSignal(false);
+  const [joined, setJoined] = createSignal(false);
+  const [ended, setEnded] = createSignal(false);
+  const [roundTrip, setRoundTrip] = createSignal<number | null>(null);
+  const [tv, setTv] = createStore<PhoneView>({
+    isHost: false,
+    people: [],
+    me: null,
+    award: null,
+    canSing: true,
+    state: initialTvState(),
+  });
+  let clocks: { roundTrip: number; offset: number }[] = [];
+
+  const id = phoneId();
+  const room = joinRoom(roomId, id, phoneName, {
+    onConnected(isConnected) {
+      setConnected(isConnected);
+      if (!isConnected) return;
+      localStorage.setItem(STORAGE_KEYS.lastRoom, roomId);
+      // If the TV was reloaded, its clock started from zero
+      clocks = [];
+      ping();
+      sendMicrophone();
+    },
+    onMessage(message) {
+      switch (message.type) {
+        case 'ended':
+          return leave();
+        case 'pong': {
+          const now = performance.now();
+          const elapsed = now - message.sentAt;
+          clocks = [...clocks.slice(1 - CLOCK_SAMPLES), { roundTrip: elapsed, offset: message.tvTime + elapsed / 2 - now }];
+          return setRoundTrip(Math.round(elapsed));
+        }
+        case 'state': {
+          const { type, ...view } = message;
+          if (!joined()) onJoined(view.state);
+          setTv(reconcile(view));
+          setJoined(true);
+        }
+      }
+    },
+  });
+  const send = (message: PhoneMessage) => room.send(message);
+  const ping = () => send({ type: 'ping', sentAt: performance.now() });
+  const pinger = setInterval(ping, PING_MS);
+
+  const microphone = createMicrophone(({ time, pitch }) => {
+    if (!clocks.length) return;
+    // The fastest reply gives the best comparison between the phone's clock and the TV's
+    const { offset } = clocks.reduce((best, sample) => (sample.roundTrip < best.roundTrip ? sample : best));
+    send({ type: 'voice', time: time + offset, pitch });
+  });
+  const sendMicrophone = () => send({ type: 'microphone', open: microphone.open() });
+  createEffect(on(microphone.open, sendMicrophone, { defer: true }));
+
+  const disconnect = () => {
+    clearInterval(pinger);
+    room.close();
+  };
+  onCleanup(disconnect);
+
+  const leave = () => {
+    disconnect();
+    microphone.close();
+    localStorage.removeItem(STORAGE_KEYS.lastRoom);
+    setEnded(true);
+  };
+
+  return {
+    tv,
+    microphone,
+    roundTrip,
+    send,
+    status: () => (ended() ? 'ended' : connected() && joined() ? 'connected' : 'searching'),
+    /** This phone's singer while their song is playing. */
+    performer: () => (tv.state.hasChart && tv.state.playing ? tv.me : null),
+    rename(name: string) {
+      savePhoneName(name);
+      send({ type: 'hello', phoneId: id, name: phoneName() });
+    },
+    // These two show the change right away, without waiting for the TV
+    seek(time: number) {
+      setTv('state', 'time', time);
+      send({ type: 'seek', time });
+    },
+    shiftLyrics(ms: number) {
+      setTv('state', 'shift', ms);
+      send({ type: 'shift', ms });
+    },
+  };
+}
+export type TvLink = ReturnType<typeof createTvLink>;

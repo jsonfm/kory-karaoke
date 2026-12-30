@@ -1,0 +1,152 @@
+import { measureDelay, playBeeps, type VoiceFrame } from './calibration';
+import type { Chart } from '../game/chart';
+import { giveAwards, type Award } from '../game/awards';
+import {
+  createJudge, isPowered, newPerformance, restorePerformance, savePerformance, usePower,
+  type Judge, type Performance, type SavedPerformance,
+} from '../game/scoring';
+import type { Singer } from '../shared/protocol';
+import { STORAGE_KEYS } from '../shared/storageKeys';
+import { createSongClock } from './songClock';
+
+/** Guess for phones not measured yet: TV speaker plus microphone. */
+const TYPICAL_DELAY_MS = 180;
+/** One per singer, up to MAX_SINGERS. */
+const COLORS = ['#ff5d73', '#43d3ff', '#ffd23f', '#6fe37c'];
+
+type SingerView = Omit<Singer, 'name'> & { phoneId: string };
+export type SavedSinger = { phoneId: string; color: string; performance: SavedPerformance };
+export type VideoTime = { time: number; advancing: boolean };
+
+/** Everything the TV knows about the singers: their voices, delays and scores. */
+export function createSinging(videoTime: () => VideoTime | undefined) {
+  const clock = createSongClock();
+  const delays: Record<string, number> = JSON.parse(localStorage.getItem(STORAGE_KEYS.microphoneDelays) ?? '{}');
+  const microphones = new Set<string>();
+  const colors = new Map<string, string>();
+  const performances = new Map<string, Performance>();
+  let invited: string[] = [];
+  let judge: Judge | null = null;
+  let judged = 0;
+  let shift = 0;
+  let advancing = false;
+  let recording: Map<string, VoiceFrame[]> | null = null;
+  /** Once the song ends, the list stays fixed even if someone closes their microphone. */
+  let final: ReturnType<typeof everyone> | null = null;
+
+  const performanceOf = (phoneId: string) => {
+    const performance = performances.get(phoneId) ?? newPerformance();
+    performances.set(phoneId, performance);
+    return performance;
+  };
+  /** Everyone who has sung this song, even if their phone is gone. */
+  const everyone = () => [...colors].map(([phoneId, color]) => ({ phoneId, color, performance: performanceOf(phoneId) }));
+  /** Who is singing now: microphone open, invited to this turn and with a color available. */
+  const active = () => {
+    if (final) return final;
+    const singers = [];
+    for (const phoneId of microphones) {
+      if (invited.length && !invited.includes(phoneId)) continue;
+      const color = colors.get(phoneId) ?? COLORS.find((candidate) => ![...colors.values()].includes(candidate));
+      if (!color) continue;
+      colors.set(phoneId, color);
+      singers.push({ phoneId, color, performance: performanceOf(phoneId) });
+    }
+    return singers;
+  };
+
+  return {
+    active,
+
+    /** With nobody invited, anyone who opens their microphone sings. `resumed` continues a song from second `time`. */
+    start(chart: Chart | null, singers: string[] = [], resumed: { time: number; singers: SavedSinger[] } = { time: 0, singers: [] }) {
+      judge = chart && createJudge(chart, resumed.time * 1000 - shift);
+      invited = singers;
+      judged = 0;
+      final = null;
+      performances.clear();
+      colors.clear();
+      for (const { phoneId, color, performance } of resumed.singers) {
+        colors.set(phoneId, color);
+        performances.set(phoneId, restorePerformance(performance));
+      }
+    },
+    finish() {
+      final = everyone();
+    },
+
+    saved: (): SavedSinger[] =>
+      (final ?? everyone()).map(({ performance, ...singer }) => ({ ...singer, performance: savePerformance(performance) })),
+    /** Best second of the video to resume from when it is now at `seconds`. */
+    resumeAt: (seconds: number) =>
+      judge ? Math.max(0, judge.resumeAt(seconds * 1000 - shift) + shift) / 1000 : seconds,
+
+    /** Milliseconds the lyrics lag behind the video. */
+    setShift(ms: number) {
+      shift = ms;
+    },
+
+    openMicrophone: (phoneId: string) => void microphones.add(phoneId),
+    closeMicrophone(phoneId: string) {
+      microphones.delete(phoneId);
+      // Anyone who never scored frees their color and stays out of the results
+      if (!performances.get(phoneId)?.score) colors.delete(phoneId);
+    },
+
+    usePower(phoneId: string) {
+      const singer = active().find((other) => other.phoneId === phoneId);
+      if (singer && advancing) usePower(singer.performance, clock.at(performance.now()) - shift);
+    },
+
+    hear(phoneId: string, frame: VoiceFrame) {
+      if (recording) return void recording.set(phoneId, [...(recording.get(phoneId) ?? []), frame]);
+      if (!judge || !advancing || !active().some((singer) => singer.phoneId === phoneId)) return;
+      const sungAt = clock.at(frame.time - (delays[phoneId] ?? TYPICAL_DELAY_MS)) - shift;
+      judge.hear(performanceOf(phoneId), sungAt, frame.pitch);
+    },
+
+    /** Called every frame. Returns the lyrics time and whether a phrase was judged. */
+    tick(now: number) {
+      const video = videoTime();
+      if (video) {
+        advancing = video.advancing;
+        clock.update(now, video.time * 1000, advancing);
+      }
+      const time = clock.at(now) - shift;
+      const scored = Boolean(advancing && judge?.judge(active().map(({ performance }) => performance), time));
+      if (scored) judged++;
+      return { time, scored };
+    },
+
+    views(): SingerView[] {
+      const time = clock.at(performance.now()) - shift;
+      return active().map(({ phoneId, color, performance: singer }) => ({
+        phoneId,
+        color,
+        score: singer.score,
+        multiplier: singer.multiplier,
+        rating: singer.rating,
+        comeback: singer.comeback,
+        energy: Math.floor(singer.energy * 20) / 20,
+        powered: isPowered(singer, time),
+        judged,
+      }));
+    },
+
+    /** In the same order as `views`. */
+    awards: (): Award[] => giveAwards(active().map((singer) => singer.performance)),
+
+    /** Measures every open microphone. Returns each phone's delay, or null if it did not hear the beeps. */
+    async calibrate(): Promise<Map<string, number | null>> {
+      const heard = (recording = new Map());
+      const { starts, done } = playBeeps();
+      await done;
+      recording = null;
+      const results = new Map([...microphones].map((phoneId) => [phoneId, measureDelay(starts, heard.get(phoneId) ?? [])]));
+      for (const [phoneId, delay] of results) if (delay !== null) delays[phoneId] = delay;
+      localStorage.setItem(STORAGE_KEYS.microphoneDelays, JSON.stringify(delays));
+      return results;
+    },
+  };
+}
+export type Singing = ReturnType<typeof createSinging>;

@@ -1,0 +1,120 @@
+import { parseChart } from '../game/chart';
+import { lrcToUltraStar } from '../game/lrc';
+import type { Song } from '../game/songs';
+import { STORAGE_KEYS } from '../shared/storageKeys';
+import { unzipCharts } from './unzip';
+
+/** Value of `Song.chart` for songs whose chart is stored on this phone. */
+const IMPORTED = 'imported';
+
+export type ImportResult = { added: Song[]; errors: string[] };
+
+type Stored = { song: Song; text: string };
+
+const read = <T>(key: string): Record<string, T> => JSON.parse(localStorage.getItem(key) ?? '{}');
+const write = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
+
+const plain = (text: string) => text.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+function decodeText(bytes: ArrayBuffer) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    // Many old UltraStar files were saved on Windows
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
+/** A .txt is one song. A .zip holds many, in any folder structure. */
+async function readCharts(file: File): Promise<[name: string, text: string][]> {
+  const bytes = await file.arrayBuffer();
+  const charts: [string, ArrayBuffer][] = /\.zip$/i.test(file.name) ? await unzipCharts(bytes) : [[file.name, bytes]];
+  return charts.map(([name, content]) => [name, decodeText(content)]);
+}
+
+function toSong(text: string, catalog: Song[]): Song {
+  const chart = parseChart(text);
+  const known = catalog.find((song) => plain(song.title) === plain(chart.title) && plain(song.artist) === plain(chart.artist));
+  const video = chart.video ?? known?.video;
+  if (!video) throw new Error(`"${chart.title}" no dice qué video de YouTube usa. Agrégale la línea #VIDEOURL: con el enlace.`);
+  return {
+    id: known?.id ?? plain(chart.artist + chart.title),
+    title: known?.title ?? chart.title,
+    artist: known?.artist ?? chart.artist,
+    video,
+    cover: known?.cover ?? video,
+  };
+}
+
+/** Stores the charts on this phone only. A song already in the catalog gains its notes. */
+export async function importCharts(files: Iterable<File>, catalog: Song[]): Promise<ImportResult> {
+  const added: Record<string, Stored> = {};
+  const errors: string[] = [];
+  const attempt = async (name: string, action: () => void | Promise<void>) => {
+    try {
+      await action();
+    } catch (error) {
+      errors.push(`${name}: ${(error as Error).message}`);
+    }
+  };
+  for (const file of files) {
+    await attempt(file.name, async () => {
+      for (const [name, text] of await readCharts(file)) {
+        await attempt(name, () => {
+          const song = toSong(text, catalog);
+          added[song.id] = { song, text };
+        });
+      }
+    });
+  }
+  try {
+    write(STORAGE_KEYS.importedCharts, { ...read<Stored>(STORAGE_KEYS.importedCharts), ...added });
+  } catch {
+    return { added: [], errors: ['No caben tantas letras en este teléfono. No se guardó ninguna.'] };
+  }
+  return { added: Object.values(added).map(({ song }) => song), errors };
+}
+
+export const clearImported = () => localStorage.removeItem(STORAGE_KEYS.importedCharts);
+
+/** The catalog plus the imported songs. */
+export function withImported(catalog: Song[]): Song[] {
+  const imported = Object.values(read<Stored>(STORAGE_KEYS.importedCharts)).map(({ song }) => ({ ...song, chart: IMPORTED }));
+  const ids = new Set(catalog.map((song) => song.id));
+  return [
+    ...catalog.map((song) => imported.find(({ id }) => id === song.id) ?? song),
+    ...imported.filter(({ id }) => !ids.has(id)),
+  ];
+}
+
+export const isImported = (song: Song) => song.chart === IMPORTED;
+
+export type SongFilter = { query: string; artist: string; scored: boolean; imported: boolean };
+
+/** Every searched word must be in the title or artist, ignoring accents and order. */
+export function filterSongs(songs: Song[], { query, artist, scored, imported }: SongFilter): Song[] {
+  const words = query.split(/\s+/).map(plain);
+  return songs.filter((song) => {
+    const text = `${plain(song.title)} ${plain(song.artist)}`;
+    return (
+      words.every((word) => text.includes(word)) &&
+      (!artist || song.artist === artist) &&
+      (!scored || song.chart !== undefined) &&
+      (!imported || isImported(song))
+    );
+  });
+}
+
+/** Notes and lyrics of a song. Fetched only when it is picked. */
+export async function chartText(song: Song): Promise<string | null> {
+  const stored = read<Stored>(STORAGE_KEYS.importedCharts)[song.id];
+  if (stored) return stored.text;
+  const source = song.chart ?? (song.lyrics && `https://lrclib.net/api/get/${song.lyrics}`);
+  if (!source) return null;
+  const response = await fetch(source).catch(() => null);
+  if (!response?.ok) throw new Error('No se pudo descargar la letra. Revisa el internet del teléfono.');
+  return song.chart ? response.text() : lrcToUltraStar((await response.json()).syncedLyrics);
+}
+
+export const savedShift = (song: Song) => read<number>(STORAGE_KEYS.lyricsShifts)[song.id] ?? song.shift ?? 0;
+export const saveShift = (song: Song, ms: number) => write(STORAGE_KEYS.lyricsShifts, { ...read<number>(STORAGE_KEYS.lyricsShifts), [song.id]: ms });
