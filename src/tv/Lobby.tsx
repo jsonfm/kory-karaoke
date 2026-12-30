@@ -115,23 +115,34 @@ function NextTurns(props: { session: Session }) {
 
 export function People(props: { session: Session }) {
   const { phones, host, colorOf, giveControl } = props.session;
+  const initial = (name: string) => Array.from(name)[0]?.toUpperCase();
   return (
     <Show when={phones().length > 0}>
       <section class="tv-people">
         <h2>En la sala</h2>
         <Show when={phones().some((phone) => phone.id !== host())}>
-          <p>Elige un nombre para darle el control</p>
+          <p>Elige quién controla el karaoke</p>
         </Show>
         <ul>
           <For each={phones()}>
-            {(phone) => (
-              <li class="tinted" style={{ '--color': colorOf(phone.id) }}>
-                <Show when={phone.id === host()} fallback={<button onClick={() => giveControl(phone.id)}>{phone.name}</button>}>
-                  {phone.name}
-                  <span>Controla el karaoke</span>
-                </Show>
-              </li>
-            )}
+            {(phone) => {
+              const person = (
+                <>
+                  <span class="tv-initial" aria-hidden="true" style={{ '--color': colorOf(phone.id) }}>{initial(phone.name)}</span>
+                  <strong>{phone.name}</strong>
+                </>
+              );
+              return (
+                <li>
+                  <Show when={phone.id === host()} fallback={<button class="tv-person" onClick={() => giveControl(phone.id)}>{person}</button>}>
+                    <div class="tv-person">
+                      {person}
+                      <span class="tv-host">Controla</span>
+                    </div>
+                  </Show>
+                </li>
+              );
+            }}
           </For>
         </ul>
       </section>
@@ -145,8 +156,10 @@ export default function Lobby(props: { session: Session; songs: Song[]; onOpenCa
     <>
       <CoverWall songs={props.songs} light={props.session.state.light} />
       <Welcome session={props.session} />
-      <NextTurns session={props.session} />
-      <People session={props.session} />
+      <div class="tv-side">
+        <NextTurns session={props.session} />
+        <People session={props.session} />
+      </div>
       <div class="tv-controls">
         {/* Browsers only allow sound after a press on this screen, and the phone cannot do it */}
         <Show when={!props.session.soundReady()}>

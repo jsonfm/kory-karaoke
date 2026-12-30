@@ -78,13 +78,21 @@
 .tv-bar { flex: 1; height: 1.4vh; margin: 0 2vh; border-radius: 1vh; overflow: hidden; background: var(--ink); }
 .tv-bar div { height: 100%; background: #fff; transform-origin: left; transition: transform 1s linear; }
 
-.tv-people { position: absolute; right: 4vh; bottom: 4vh; max-width: 42vw; padding: 2.6vh 1.6vh 1.6vh 2.6vh; border-radius: 3.4vh; background: var(--ink); }
-.tv-people h2 { font-size: 3.6vh; font-weight: 900; letter-spacing: -0.035em; }
-.tv-people p { margin-top: 0.8vh; font-size: 2.4vh; }
-.tv-people ul { display: flex; flex-wrap: wrap; margin-top: 1.6vh; }
-.tv-people li { margin: 0 1vh 1vh 0; padding: 1vh 2vh; border-radius: 4vh; font-size: 3vh; font-weight: 700; background: #3b312f; }
-.tv-people li button { margin: -1vh -2vh; padding: 1vh 2vh; border-radius: 4vh; font-weight: inherit; background: none; }
-.tv-people li span { margin-left: 1.2vh; font-size: 2.4vh; font-weight: 500; }
+/* Side by side, so neither list covers the other when both grow. They start where the PIN ends. */
+.tv-side { position: absolute; top: 14vh; right: 4vh; bottom: 4vh; left: calc(6vw + 76vh); display: flex; justify-content: flex-end; align-items: flex-end; pointer-events: none; }
+.tv-side > * { pointer-events: auto; }
+
+/* In em: the catalog shows the same list at another size */
+.tv-people { flex: none; width: 22vw; max-height: 100%; padding: 0.9em; border-radius: 3.4vh; overflow-y: auto; font-size: 3vh; background: var(--ink); }
+.tv-people h2 { font-size: 1.3em; font-weight: 900; letter-spacing: -0.035em; }
+.tv-people p { margin-top: 0.3em; font-size: 0.8em; }
+.tv-people ul { margin-top: 0.7em; }
+.tv-people li { margin-top: 0.3em; }
+.tv-person { display: flex; align-items: center; width: 100%; padding: 0.4em 0.7em 0.4em 0.4em; border-radius: 1.4em; text-align: left; }
+button.tv-person { background: #3b312f; }
+.tv-initial { flex: none; width: 1.8em; margin-right: 0.6em; border-radius: 50%; font-weight: 900; line-height: 1.8em; text-align: center; color: var(--ink); background: var(--color); }
+.tv-person strong { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
+.tv-host { margin-left: 0.6em; font-size: 0.8em; font-weight: 700; color: var(--gold); }
 
 .tv-joined { position: absolute; top: 4vh; right: 14vh; left: 14vh; text-align: center; pointer-events: none; }
 .tv-joined p {
@@ -145,16 +153,17 @@
 .tv-results .tv-next { margin-top: 3.4vh; font-size: 3.2vh; }
 @keyframes result { from { opacity: 0; transform: translateX(8vw); } }
 
-.tv-turns { position: absolute; top: 14vh; right: 4vw; width: 40vw; padding: 3vh; border-radius: 3.4vh; background: var(--ink); }
+.tv-turns { flex: 0 1 40vw; min-width: 0; max-height: 100%; padding: 3vh; border-radius: 3.4vh; overflow-y: auto; background: var(--ink); }
 .tv-turns h2 { font-size: 4.4vh; font-weight: 900; letter-spacing: -0.035em; }
 .tv-turns ol { margin: 0; padding: 0; list-style: none; }
 .tv-turns li { display: flex; align-items: center; margin-top: 2vh; }
 .tv-turns .artwork { flex: none; width: 9vh; margin-right: 2vh; }
 .tv-turns li > div { min-width: 0; }
-.tv-turns strong, .tv-turns li span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.tv-turns strong { font-size: 3.2vh; font-weight: 800; }
+.tv-turns strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 3.2vh; font-weight: 800; line-height: 1.15; }
+.tv-turns li span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tv-turns li div span { font-size: 2.6vh; font-weight: 500; }
 .tv-turns p { margin-top: 2vh; font-size: 2.6vh; }
+.tv-turns + .tv-people { margin-left: 2vh; }
 
 .tv-reactions { position: absolute; right: 3vw; bottom: 0; width: 24vw; height: 100%; pointer-events: none; }
 .tv-reactions div { position: absolute; bottom: 24vh; font-size: 9vh; line-height: 1; text-align: center; animation: react 4s ease-out forwards; }
@@ -174,8 +183,14 @@
 .tv-calibration h1 { font-size: 7vh; line-height: 1.2; }
 
 @media (max-aspect-ratio: 1/1) {
-  .tv-turns { top: auto; right: 6vw; bottom: 66vh; left: 6vw; width: auto; }
-  .tv-people { top: 14vh; right: auto; bottom: auto; left: 6vw; max-width: 88vw; }
+  .tv-side { top: 12vh; right: 6vw; bottom: 70vh; left: 6vw; align-items: flex-start; }
+  .tv-people { width: 43vw; font-size: 1.8vh; }
+  .tv-turns { flex-basis: 88vw; padding: 1.6vh; }
+  .tv-turns h2 { font-size: 2.4vh; }
+  .tv-turns li { margin-top: 1vh; }
+  .tv-turns .artwork { width: 5vh; margin-right: 1.2vh; }
+  .tv-turns strong { font-size: 1.8vh; }
+  .tv-turns li div span, .tv-turns p { font-size: 1.5vh; }
   .tv-hero { right: 6vw; width: auto; justify-content: flex-end; padding-bottom: 8vh; }
   .tv-hero h1 { font-size: 6vh; }
   .tv-hero p { font-size: 2.4vh; }
@@ -223,13 +238,11 @@
 .tv-catalog aside p { font-size: 16px; line-height: 1.35; }
 .tv-catalog aside p strong { color: var(--gold); font-size: 26px; font-weight: 900; }
 .tv-catalog .tv-qr { width: 200px; height: 200px; margin: 24px 0 14px; padding: 8px; border-radius: 18px; }
-.tv-catalog .tv-people { position: static; max-width: none; margin-top: 32px; padding: 0; background: none; }
+.tv-catalog .tv-people { width: auto; max-height: none; margin-top: 32px; padding: 0; overflow: visible; font-size: 17px; background: none; }
 .tv-catalog .tv-people h2 { font-size: 26px; }
-.tv-catalog .tv-people p { margin-top: 6px; }
-.tv-catalog .tv-people ul { align-items: flex-start; margin-top: 12px; }
-.tv-catalog .tv-people li { margin: 0 8px 8px 0; padding: 8px 14px; border-radius: 20px; font-size: 16px; background: var(--panel); }
-.tv-catalog .tv-people li button { margin: -8px -14px; padding: 8px 14px; border-radius: 20px; }
-.tv-catalog .tv-people li span { display: block; margin: 2px 0 0 18px; font-size: 14px; }
+.tv-catalog .tv-people p { margin-top: 6px; font-size: 16px; }
+.tv-catalog button.tv-person { background: var(--panel); }
+.tv-catalog .tv-host { font-size: 14px; }
 .tv-catalog .turns { margin-top: 32px; }
 .tv-catalog-close { display: flex; align-items: center; height: 44px; margin-left: auto; padding: 0 18px 0 14px; border-radius: 22px; font-size: 15px; font-weight: 600; background: var(--panel); }
 .tv-catalog-close .icon { margin-right: 8px; font-size: 18px; }
