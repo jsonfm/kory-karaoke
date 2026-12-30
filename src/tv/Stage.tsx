@@ -91,7 +91,7 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
         <Show when={phrase()} keyed>
           {(current) => (
             <p ref={line} style={{ 'font-size': fontSize(current) }}>
-              <For each={current.notes}>{(note) => <span>{note.text}</span>}</For>
+              <For each={current.notes}>{(note) => <span data-text={note.text}>{note.text}</span>}</For>
             </p>
           )}
         </Show>
