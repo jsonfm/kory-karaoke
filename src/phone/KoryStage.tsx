@@ -17,7 +17,7 @@ export default function KoryStage(props: { link: TvLink; onSing(): void }) {
   const kory = () => <Kory heard={heard} me={tv.me} color={colorOf(props.link)} asleep={!open()} />;
   return (
     <div class="kory-stage">
-      <Show when={tv.canSing} fallback={kory()}>
+      <Show when={tv.canSing} fallback={<div>{kory()}</div>}>
         <button onClick={press}>
           {kory()}
           <strong>{title()}</strong>

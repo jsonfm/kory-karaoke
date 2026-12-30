@@ -8,7 +8,7 @@ import KoryStage from './KoryStage';
 import { colorOf } from './MicrophoneButton';
 import MyResult from './MyResult';
 import PlayButton from './PlayButton';
-import Reactions from './Reactions';
+import { ReactionMenu } from './Reactions';
 import type { TvLink } from './tvLink';
 
 const SKIP_SECONDS = 10;
@@ -94,7 +94,9 @@ export default function Player(props: { link: TvLink; song: Song; onSing(): void
         <button aria-label="Minimizar" onClick={props.onClose}>
           <Icon name="down" />
         </button>
-        <button onClick={() => send({ type: 'exit' })}>Salir de la canción</button>
+        <button aria-label="Salir de la canción" onClick={() => send({ type: 'exit' })}>
+          <Icon name="close" />
+        </button>
       </header>
       <div class="player-song">
         <Artwork song={props.song} large />
@@ -110,8 +112,8 @@ export default function Player(props: { link: TvLink; song: Song; onSing(): void
           <LyricsShift link={props.link} song={props.song} />
         </Show>
       </Show>
-      <Reactions link={props.link} />
       <KoryStage link={props.link} onSing={props.onSing} />
+      <ReactionMenu link={props.link} />
     </section>
   );
 }

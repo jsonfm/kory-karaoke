@@ -13,6 +13,7 @@ const PATHS = {
   search: { d: 'M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l5 5', fill: false },
   settings: { d: 'M4 7.5h8M18 7.5h2M15 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4 16.5h2M12 16.5h8M9 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', fill: false },
   notes: { d: 'M2.7 15.5h4v2.2h-4zM10 6h4.6v2.2H10zM17.8 11h3.5v2.2h-3.5z', fill: true },
+  smile: { d: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM9.2 9.8v.4M14.8 9.8v.4M8.5 14a4.3 4.3 0 0 0 7 0', fill: false },
   down: { d: 'M5 9.5l7 6.5 7-6.5', fill: false },
 };
 

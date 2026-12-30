@@ -2,6 +2,9 @@
 .phone { position: relative; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
 /* With `hidden`, the search bar does not stick */
 @supports (overflow: clip) { .phone { overflow-x: clip; } }
+/* Brave on iPhone sometimes loses the page's top margin. A page with nothing to scroll then stays under the status bar,
+   and its fixed parts with it. This extra height is more than any status bar, and the full-screen views hide it. */
+.phone:has(> .player, > .sing) { min-height: calc(100vh + 80px); min-height: calc(100dvh + 80px); }
 .phone h1, .tv-catalog h1 { font-size: 44px; font-weight: 900; letter-spacing: -0.045em; line-height: 0.98; overflow-wrap: break-word; }
 .phone h2, .tv-catalog h2 { font-size: 26px; font-weight: 900; letter-spacing: -0.035em; line-height: 1.05; }
 
@@ -74,8 +77,14 @@
 .reactions { display: flex; justify-content: space-between; margin-top: 14px; }
 .reactions button { width: 58px; height: 58px; padding: 0; border-radius: 50%; font-size: 30px; line-height: 1; background: var(--panel); transition: transform 0.12s; }
 .reactions button:active { transform: scale(1.25); }
+/* Takes no space at the end of the player, so it floats over Kory. It opens sideways to keep off the buttons above. */
+.reaction-menu { position: relative; height: 0; }
+.reaction-menu > * { position: absolute; right: -10px; bottom: calc(14px + env(safe-area-inset-bottom)); }
+.reaction-menu > button { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; font-size: 28px; background: var(--panel); }
+.reaction-menu .reactions { margin: 0; padding: 0 52px 0 6px; border-radius: 26px; background: var(--panel); }
+.reaction-menu .reactions button { width: 48px; height: 52px; font-size: 26px; background: none; }
 
-.sing { position: fixed; top: var(--visible-top, 0); right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; overflow: hidden; text-align: center; animation: rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sing { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; overflow: hidden; text-align: center; animation: rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .sing .kory { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .sing > :not(.kory) { position: relative; flex: none; }
 .sing header { display: flex; align-items: center; gap: 4px; padding: calc(10px + env(safe-area-inset-top)) 14px 0; }
@@ -203,7 +212,7 @@
 .mini .play { width: 48px; height: 48px; font-size: 28px; }
 
 .player {
-  position: fixed; top: var(--visible-top, 0); right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; justify-content: space-between; max-width: 560px; margin: 0 auto; overflow-x: hidden; overflow-y: auto;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; justify-content: space-between; max-width: 560px; margin: 0 auto; overflow-x: hidden; overflow-y: auto;
   padding: calc(10px + env(safe-area-inset-top)) 24px 0; animation: rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .player > * { flex: none; }
@@ -230,7 +239,8 @@
 /* The ball is as large as the space left lets it be, with its chin below the edge. Its echoes end in a circle, behind the controls. */
 .kory-stage { position: relative; z-index: -1; flex: 1 0 150px; max-height: min(81vw, 454px); container-type: size; margin: 8px -24px 0; }
 .kory-stage > * { --box: 166cqh; }
-.kory-stage button { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; padding: 0; background: none; }
+/* As tall as the echoes, and cut at the edge: a hidden chin would let the player scroll */
+.kory-stage > :not(p) { position: absolute; top: calc(-36cqh - env(safe-area-inset-bottom)); right: 0; bottom: 0; left: 0; width: 100%; padding: 0; overflow: hidden; background: none; }
 .kory-stage .kory { position: absolute; bottom: calc(var(--box) * -0.182 + env(safe-area-inset-bottom)); left: 50%; width: var(--box); height: var(--box); margin-left: calc(var(--box) / -2); clip-path: circle(50% at 50% 60%); pointer-events: none; }
 /* Outlined, because the open mouth passes behind it */
 .kory-stage strong { position: absolute; right: 0; bottom: calc(var(--box) * 0.022 + env(safe-area-inset-bottom)); left: 0; font-size: max(16px, calc(var(--box) * 0.057)); font-weight: 900; line-height: 1.2; letter-spacing: -0.03em; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
