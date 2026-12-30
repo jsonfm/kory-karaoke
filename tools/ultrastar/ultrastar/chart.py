@@ -38,8 +38,10 @@ def align(words: list[Word], pitches: list[Pitch]) -> list[Word]:
         taken = aligned and start <= aligned[-1].start
         if abs(start - word.start) <= WHISPER_ERROR and start < word.end and not taken:
             word = replace(word, start=start)
-        if aligned and aligned[-1].end > word.start:
-            aligned[-1] = replace(aligned[-1], end=word.start)
+        if aligned:
+            start = max(word.start, aligned[-1].start)
+            word = replace(word, start=start, end=max(word.end, start))
+            aligned[-1] = replace(aligned[-1], end=min(aligned[-1].end, start))
         aligned.append(word)
     return aligned
 

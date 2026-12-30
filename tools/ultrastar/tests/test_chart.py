@@ -62,3 +62,10 @@ def test_a_long_line_is_cut_at_its_longest_pause():
 def test_a_song_without_words_is_an_error():
     with pytest.raises(ValueError):
         notes([], [Pitch(1, 2, 60)])
+
+
+def test_words_never_go_back_in_time():
+    words = [Word(1, 1.5, " Hola"), Word(1.05, 1.1, " mi"), Word(1.6, 2, " mar")]
+    rows = notes(words, [Pitch(1.15, 1.6, 60), Pitch(1.6, 2, 62)])
+    starts = [int(row.split()[1]) for row in rows[:-1]]
+    assert starts == sorted(starts)

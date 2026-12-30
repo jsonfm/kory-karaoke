@@ -53,7 +53,9 @@ uv run --project tools/ultrastar ultrastar songs
 
 It writes a `.txt` next to each file and `songs.zip` next to the folder. The first run downloads about 1.7 GB of models.
 
-The notes and lyrics are a draft. Correct the `.txt` files by hand and run it again: songs that have a `.txt` are not processed again, only zipped.
+The words and the start of each line come from [LRCLIB](https://lrclib.net), as in the app, and the rest from the audio. If LRCLIB does not have the song, the words are what Whisper hears.
+
+The result is a draft. Correct the `.txt` files by hand and run it again: songs that have a `.txt` are not processed again, only zipped.
 
 You can also add YouTube links after the folder, and it downloads their audio first. Use only videos you have permission to download.
 

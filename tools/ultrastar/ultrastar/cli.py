@@ -10,6 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import tyro
 
 from .chart import to_ultrastar
+from .lyrics import correct, search_lyrics
 from .models import Models
 from .youtube import download
 
@@ -42,20 +43,24 @@ def create_charts(songs: list[Song]) -> bool:
     models = Models()
     with ThreadPoolExecutor(1) as gpu, ThreadPoolExecutor(2) as workers:
 
-        def create(song: Song) -> None:
+        def create(song: Song) -> str:
+            versions = search_lyrics(song.artist, song.title)
             voice = gpu.submit(models.isolate_voice, models.load(song.media)).result()
             pitches = models.find_pitches(voice)
             if not pitches:
                 raise ValueError("no se encontró ninguna voz")
-            words = gpu.submit(models.transcribe, voice, pitches[0].start).result()
-            song.chart.write_text(to_ultrastar(song.title, song.artist, song.video, words, pitches), encoding="utf-8")
+            heard = gpu.submit(models.transcribe, voice, pitches[0].start).result()
+            words = correct(heard, versions, pitches)
+            chart = to_ultrastar(song.title, song.artist, song.video, words or heard, pitches)
+            song.chart.write_text(chart, encoding="utf-8")
+            return "lista" if words else "lista, pero LRCLIB no tiene su letra: revísala"
 
         jobs = {workers.submit(create, song): song for song in songs}
         failed = False
         for done, job in enumerate(as_completed(jobs), 1):
             error = job.exception()
             failed = failed or error is not None
-            print(f"[{done}/{len(jobs)}] {jobs[job].media.stem}: {error or 'lista'}", flush=True)
+            print(f"[{done}/{len(jobs)}] {jobs[job].media.stem}: {error or job.result()}", flush=True)
     return not failed
 
 
