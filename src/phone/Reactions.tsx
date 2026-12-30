@@ -5,8 +5,6 @@ import { REACTIONS } from '../shared/protocol';
 import HapticButton from './HapticButton';
 import type { TvLink } from './tvLink';
 
-const canReact = ({ tv, performer }: TvLink) => tv.state.song && !performer();
-
 /** The emoji jumps, and a copy flies away towards the TV. Several can fly at once. */
 function launch(button: HTMLElement, emoji: string) {
   if (motion() === 'low') return;
@@ -34,10 +32,9 @@ function launch(button: HTMLElement, emoji: string) {
   ).onfinish = () => copy.remove();
 }
 
-/** For whoever is not singing the current song. */
 export default function Reactions(props: { link: TvLink }) {
   return (
-    <Show when={canReact(props.link)}>
+    <Show when={props.link.tv.state.song}>
       <div class="reactions" role="group" aria-label="Enviar una reacción a la pantalla">
         {REACTIONS.map(({ emoji, label }, index) => (
           <HapticButton
@@ -59,15 +56,13 @@ export default function Reactions(props: { link: TvLink }) {
 export function ReactionMenu(props: { link: TvLink }) {
   const [open, setOpen] = createSignal(false);
   return (
-    <Show when={canReact(props.link)}>
-      <div class="reaction-menu">
-        <Show when={open()}>
-          <Reactions link={props.link} />
-        </Show>
-        <HapticButton label="Reacciones" expanded={open()} onTap={() => setOpen(!open())}>
-          <Icon name={open() ? 'close' : 'smile'} />
-        </HapticButton>
-      </div>
-    </Show>
+    <div class="reaction-menu">
+      <Show when={open()}>
+        <Reactions link={props.link} />
+      </Show>
+      <HapticButton label="Reacciones" expanded={open()} onTap={() => setOpen(!open())}>
+        <Icon name={open() ? 'close' : 'smile'} />
+      </HapticButton>
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import MicrophoneButton, { whoSings } from './MicrophoneButton';
 import Reactions from './Reactions';
 import type { TvLink } from './tvLink';
 
-/** The microphone for whoever can sing this song, and reactions for whoever is not singing. */
+/** The microphone for whoever can sing this song, and the reactions. */
 export default function SingOrCheer(props: { link: TvLink; onSing(): void }) {
   return (
     <>
