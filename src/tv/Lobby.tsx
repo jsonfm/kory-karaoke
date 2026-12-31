@@ -155,27 +155,29 @@ export default function Lobby(props: { session: Session; songs: Song[]; onOpenCa
   return (
     <>
       <CoverWall songs={props.songs} light={props.session.state.light} />
-      <Welcome session={props.session} />
-      <div class="tv-side">
-        <NextTurns session={props.session} />
-        <People session={props.session} />
-      </div>
-      <div class="tv-controls">
-        {/* Browsers only allow sound after a press on this screen, and the phone cannot do it */}
-        <Show when={!props.session.soundReady()}>
-          <p class="tv-sound">Pulsa OK para activar el sonido</p>
-        </Show>
-        <button
-          class="tv-open-catalog"
-          onClick={(event) => {
-            // Without focus, Enter goes back to starting the next turn
-            event.currentTarget.blur();
-            props.onOpenCatalog();
-          }}
-        >
-          <Icon name="search" />
-          <span>Canciones</span>
-        </button>
+      <div class="tv-lobby">
+        <Welcome session={props.session} />
+        <div class="tv-side">
+          <NextTurns session={props.session} />
+          <People session={props.session} />
+        </div>
+        <div class="tv-controls">
+          {/* Browsers only allow sound after a press on this screen, and the phone cannot do it */}
+          <Show when={!props.session.soundReady()}>
+            <p class="tv-sound">Pulsa OK para activar el sonido</p>
+          </Show>
+          <button
+            class="tv-open-catalog"
+            onClick={(event) => {
+              // Without focus, Enter goes back to starting the next turn
+              event.currentTarget.blur();
+              props.onOpenCatalog();
+            }}
+          >
+            <Icon name="search" />
+            <span>Canciones</span>
+          </button>
+        </div>
       </div>
     </>
   );

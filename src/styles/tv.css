@@ -28,6 +28,7 @@
 
 .tv-fullscreen { position: absolute; top: 4vh; right: 4vh; padding: 1.8vh; border-radius: 50%; font-size: 3.6vh; background: var(--panel); transition: opacity 0.3s; }
 .tv-controls { position: absolute; top: 4vh; right: 13vh; display: flex; transition: opacity 0.3s; }
+.no-fullscreen .tv-controls { right: 4vh; }
 .tv-controls button {
   display: flex; align-items: center; height: 7.2vh; margin-left: 1.6vh; padding: 0 1.8vh; border-radius: 4vh;
   font-size: 2.6vh; font-weight: 700; background: var(--panel);
@@ -229,6 +230,91 @@ button.tv-person { background: #3b312f; }
   .tv-results li p, .tv-results .tv-next { font-size: 2vh; }
 }
 
+/* A phone used as the TV. Sized in vw: on iOS, vh also counts the space behind the browser's bars. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .tv-controls { top: 5vw; right: 21vw; }
+  .no-fullscreen .tv-controls { right: 6vw; }
+  .tv-controls button { height: 12vw; margin-left: 2vw; padding: 0 3vw; border-radius: 6vw; font-size: 4vw; white-space: nowrap; }
+  .tv-controls .icon { font-size: 6vw; }
+  .tv-controls span { margin: 0 1vw 0 2vw; }
+  .tv-exit span { display: none; }
+  .tv-controls .tv-sound { right: 6vw; bottom: 5vw; padding: 0 4vw; border-radius: 7vw; line-height: 14vw; font-size: 4.6vw; text-align: center; }
+  .tv-fullscreen { top: 5vw; right: 6vw; padding: 3vw; font-size: 6vw; }
+
+  .tv-lobby { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding: 5vw 6vw 24vw; overflow-y: auto; }
+  .tv-hero { position: static; padding: 0; }
+  .tv-hero h1 { font-size: 11.5vw; }
+  .tv-hero p { margin-top: 4vw; font-size: 4.8vw; }
+  .tv-hero .tv-code { font-size: 4vw; }
+  .tv-hero .tv-brand { font-size: 5.6vw; line-height: 1.2; }
+  .tv-brand img { display: block; height: 18vw; margin: 0 0 2vw; }
+  .tv-entry { margin: 7vw 0; }
+  .tv-lobby .tv-qr { width: 42vw; height: 42vw; padding: 2vw; border-radius: 5vw; }
+  .tv-hero .tv-pin { margin-left: 5vw; font-size: 5.6vw; }
+  .tv-hero .tv-pin strong { margin-top: 1vw; font-size: 11vw; }
+  .tv-side { position: static; display: block; margin-top: 8vw; }
+  .tv-turns, .tv-lobby .tv-people { width: auto; max-height: none; padding: 5vw; border-radius: 6vw; }
+  .tv-turns h2 { font-size: 6vw; }
+  .tv-turns li { margin-top: 3vw; }
+  .tv-turns .artwork { width: 13vw; margin-right: 3vw; }
+  .tv-turns strong { font-size: 4.4vw; }
+  .tv-turns li div span, .tv-turns p { font-size: 3.8vw; }
+  .tv-turns + .tv-people { margin: 4vw 0 0; }
+  .tv-lobby .tv-people { font-size: 4.6vw; }
+
+  .tv-song { top: 23vw; flex-direction: row; align-items: center; }
+  .tv-song .artwork { width: 28vw; margin: 0 4vw 0 0; }
+  .tv-song h1 { font-size: 7.6vw; }
+  .tv-song p { margin-top: 1vw; font-size: 4.8vw; }
+  .tv-waiting .kory, .tv-results .kory { bottom: -23vw; width: 90vw; height: 90vw; margin-left: -45vw; }
+  .tv-status { bottom: 60vw; }
+  .tv-status p, .tv-status .tv-says { margin-top: 2vw; font-size: 4.4vw; }
+  .tv-status .tv-invited { font-size: 5vw; }
+  .tv-status .tv-says { margin-top: 4vw; padding: 3.5vw 5vw; border-radius: 6vw; }
+  .tv-says::after { margin-left: -3vw; border-width: 4vw 3vw 0; }
+
+  .tv-now { padding: 5vw 6vw; }
+  .tv-now .artwork { width: 24vw; margin-right: 4vw; }
+  .tv-now h1 { font-size: 7vw; }
+  .tv-now p { margin-top: 1vw; font-size: 4.4vw; }
+  .tv-progress { margin-top: 2.5vw; font-size: 3.8vw; }
+  .tv-bar { height: 1.6vw; margin: 0 2.5vw; }
+
+  .tv-joined { top: 20vw; right: 6vw; left: 6vw; }
+  .tv-joined p { margin-bottom: 2vw; padding: 2.5vw 5vw; border-radius: 8vw; font-size: 5vw; }
+  .tv-reactions { width: 44vw; }
+  .tv-reactions div { bottom: 40vw; font-size: 14vw; }
+  .tv-reactions span { padding: 1vw 3vw; border-radius: 5vw; font-size: 3.8vw; }
+  .tv-calibration h1 { font-size: 8vw; }
+
+  /* Two singers per row, below the buttons */
+  .stage-singers { top: 20vw; right: 4vw; flex-wrap: wrap; }
+  .stage-singer { width: 44vw; min-width: 0; margin: 0 2vw 2.5vw 0; padding: 2vw 3vw 2.5vw 15vw; border-radius: 4vw; }
+  .stage-singer.hit { box-shadow: 0 0 0 1vw var(--color); }
+  .stage-face { top: 3vw; left: 2.5vw; width: 10vw; height: 10vw; }
+  .stage-singer strong { max-width: none; padding-right: 8vw; font-size: 3.8vw; }
+  .stage-score { font-size: 7.6vw; }
+  .stage-combo { top: 1.5vw; right: 2vw; padding: 0.2vw 1.8vw; border-radius: 4vw; font-size: 3.6vw; }
+  .stage-energy { height: 1.6vw; margin-top: 1vw; }
+  .stage-rating { font-size: 6vw; }
+  .stage-lane { top: 60vw; height: calc(100% - 96vw); }
+  .stage-powers { top: auto; bottom: 38vw; }
+  .stage-powers p { font-size: 6.6vw; }
+  .stage-lyrics { padding: 4vw 0 6vw; }
+  .stage-lyrics .stage-next { margin-top: 1.5vw; padding: 0 6vw; font-size: 4.4vw; white-space: pre-wrap; }
+
+  .tv-results > div { top: 21vw; bottom: 56vw; justify-content: flex-start; overflow-x: hidden; overflow-y: auto; }
+  .tv-results h1 { font-size: 9vw; }
+  .tv-results .tv-grade { margin-bottom: 2vw; font-size: 30vw; }
+  .tv-results ol { margin-top: 3vw; }
+  .tv-results li { margin-top: 2.5vw; padding: 2.5vw 4vw 3vw; border-radius: 5vw; }
+  .tv-result-name { font-size: 5vw; }
+  .tv-result-points { font-size: 3.8vw; }
+  .tv-results li strong { font-size: 7vw; }
+  .tv-results li p, .tv-results .tv-next { font-size: 3.8vw; }
+  .tv-results .tv-next { margin-top: 4vw; }
+}
+
 /* The catalog is used up close with a mouse, so it is sized in px like the phone. */
 .tv-catalog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow-y: auto; color: #fff; background: var(--song); }
 .tv-catalog-columns { display: flex; align-items: flex-start; max-width: 1480px; margin: 0 auto; padding: 12px 28px; }
@@ -266,4 +352,8 @@ button.tv-person { background: #3b312f; }
 @media (max-width: 860px) {
   .tv-catalog-columns { flex-direction: column-reverse; align-items: stretch; padding: 0; }
   .tv-catalog aside { position: static; width: auto; max-height: none; margin: 0; padding: 20px 20px 0; }
+}
+@media (max-width: 600px) {
+  .tv-catalog .library-header { flex-wrap: wrap; justify-content: flex-start; }
+  .tv-catalog .library-header h1 { flex: none; width: 100%; }
 }

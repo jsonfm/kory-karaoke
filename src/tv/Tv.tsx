@@ -96,7 +96,7 @@ function SongControls(props: { session: Session }) {
           <span>Siguiente turno</span>
         </button>
       </Show>
-      <button onClick={exitSong}>
+      <button class="tv-exit" aria-label="Salir de la canción" onClick={exitSong}>
         <Icon name="close" />
         <span>Salir de la canción</span>
       </button>
@@ -158,7 +158,7 @@ export default function Tv() {
   return (
     <main
       class="tv"
-      classList={{ idle: singing() && state.time >= INTRO_SECONDS && !pointerActive(), 'needs-press': session.needsPress(), light: state.light }}
+      classList={{ idle: singing() && state.time >= INTRO_SECONDS && !pointerActive(), 'needs-press': session.needsPress(), light: state.light, 'no-fullscreen': !canFullscreen }}
       style={{ '--song': songColor(state.song) }}
     >
       <div class="tv-video">
