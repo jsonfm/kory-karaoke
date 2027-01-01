@@ -30,6 +30,9 @@ function publicAddress(): Promise<string | null> {
   });
 }
 
+/** A page stays open after its server stops. Its TV then works by halves, and it would keep a slot that another TV needs. */
+const isServed = () => fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(() => true, () => false);
+
 /** TV side. Tells the phones on this network which room to join. Each TV takes the first free slot. */
 export function announceTv(tv: () => NearbyTv) {
   let peer: Peer | undefined;
@@ -38,7 +41,7 @@ export function announceTv(tv: () => NearbyTv) {
   let slot = 0;
 
   const start = async () => {
-    const address = await publicAddress();
+    const address = (await isServed()) && (await publicAddress());
     if (closed) return;
     const restart = () => {
       clearTimeout(retry);
@@ -47,7 +50,12 @@ export function announceTv(tv: () => NearbyTv) {
     if (!address) return restart();
     const current = new Peer(peerIdFor(address, slot));
     peer = current;
-    current.on('connection', (connection) => connection.on('open', () => connection.send(tv())));
+    current.on('connection', (connection) =>
+      connection.on('open', async () => {
+        if (await isServed()) connection.send(tv());
+        else current.disconnect();
+      }),
+    );
     current.on('error', (error) => {
       if (error.type === 'unavailable-id') slot = (slot + 1) % MAX_TVS;
     });
@@ -76,7 +84,12 @@ export function findTvs(onFound: (tvs: NearbyTv[]) => void) {
 
   const search = async () => {
     const address = await publicAddress();
-    if (closed || !address) return;
+    if (closed) return;
+    // Without a network no TV can answer
+    if (!address) {
+      known.clear();
+      return report();
+    }
     const answers = new Map<string, NearbyTv>();
     const current = new Peer();
     peer = current;
