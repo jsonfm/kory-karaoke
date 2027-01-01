@@ -1,7 +1,7 @@
 /* The settings on the TV share most of these rules. */
-.solid-button, .quiet-button, .join-back, .tv-list a, .chips button, .sheet-main, .sheet-second, .top-bar > button, .filters button, .filters select, .clear-filters, .add-link,
+.solid-button, .quiet-button, .tv-list a, .chips button, .sheet-main, .sheet-second, .top-bar > button, .filters button, .filters select, .clear-filters, .add-link,
 .file-button, .calibrate, .link-row button, .reactions button, .mini, .my-result, .mic-panel, .change-character, .characters button { box-shadow: var(--vinyl); }
-.solid-button:active, .quiet-button:active, .join-back:active, .sheet-main:active, .sheet-second:active, .calibrate:active { transform: translateY(2px); box-shadow: inset 0 0.1em 0 rgba(0, 0, 0, 0.2); }
+.solid-button:active, .quiet-button:active, .sheet-main:active, .sheet-second:active, .calibrate:active { transform: translateY(2px); box-shadow: inset 0 0.1em 0 rgba(0, 0, 0, 0.2); }
 .phone { position: relative; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
 /* With `hidden`, the search bar does not stick */
 @supports (overflow: clip) { .phone { overflow-x: clip; } }
@@ -18,7 +18,6 @@
 
 .phone-logo { align-self: flex-start; height: 104px; margin-bottom: 36px; }
 .phone-link { align-self: flex-start; margin-top: 24px; padding: 12px 0; font-size: 17px; font-weight: 600; color: inherit; }
-.join-back { margin-bottom: 40px; padding: 16px 24px; border-radius: 28px; font-size: 18px; font-weight: 700; text-align: center; text-decoration: none; color: var(--ink); background: var(--gold); }
 .searching { display: flex; align-items: center; }
 .searching::before { content: ''; flex: none; width: 22px; height: 22px; margin-right: 12px; border: 4px solid var(--raised); border-top-color: var(--gold); border-radius: 50%; animation: search 1s linear infinite; }
 @keyframes search { to { transform: rotate(360deg); } }
@@ -26,6 +25,7 @@
 .tv-list li:first-child { margin-top: 24px; }
 .tv-list a { display: block; padding: 22px 24px; border-radius: 22px; font-size: 22px; font-weight: 700; text-decoration: none; color: inherit; background: var(--panel); }
 .tv-list span { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.tv-list .go-back { float: right; margin: -2px 0 0 12px; padding: 5px 14px; border-radius: 16px; font-weight: 700; color: var(--ink); background: var(--gold); }
 .tv-list .insecure { font-weight: 700; color: var(--gold); }
 .phone-message .join-help { margin-top: 24px; }
 .enter-pin label { margin: 28px 0 10px; font-size: 17px; font-weight: 700; }

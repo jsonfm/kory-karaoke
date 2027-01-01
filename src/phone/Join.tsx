@@ -32,43 +32,62 @@ function InsecureSheet(props: { tv: NearbyTv; onClose(): void }) {
   );
 }
 
+const isSecure = (tv: NearbyTv) => tv.origin.startsWith('https:');
+
+/** The search may not find the last TV, and its room can still be open. So its link works without `tv`. */
+function TvLink(props: { roomId: string; tv?: NearbyTv; isLast?: boolean; onClick?(event: MouseEvent): void }) {
+  return (
+    <li>
+      <a href={`#${props.roomId}`} onClick={(event) => props.onClick?.(event)}>
+        <Show when={props.isLast}>
+          <span class="go-back">{t().join.goBack}</span>
+        </Show>
+        {props.tv?.name ?? t().join.lastTv}
+        <Show when={props.tv}>
+          {(tv) => (
+            <>
+              <span>{tv().origin}</span>
+              <Show when={!isSecure(tv())}>
+                <span class="insecure">{t().join.insecure}</span>
+              </Show>
+            </>
+          )}
+        </Show>
+      </a>
+    </li>
+  );
+}
+
 export default function Join() {
   paintPage(() => null);
   const lastRoom = localStorage.getItem(STORAGE_KEYS.lastRoom);
   const [tvs, setTvs] = createStore<NearbyTv[]>([]);
   onCleanup(findTvs((found) => setTvs(reconcile(found, { key: 'roomId' }))));
   const [insecureTv, setInsecureTv] = createSignal<NearbyTv>();
-  const isSecure = (tv: NearbyTv) => tv.origin.startsWith('https:');
   const askFirst = (event: MouseEvent, tv: NearbyTv) => {
     if (isSecure(tv)) return;
     event.preventDefault();
     setInsecureTv({ ...tv });
   };
   const lastTv = () => tvs.find(({ roomId }) => roomId === lastRoom);
-  const otherTvs = () => tvs.filter(({ roomId }) => roomId !== lastRoom);
+  // They answer in any order, and a row that moves gets the tap meant for another
+  const otherTvs = () =>
+    tvs
+      .filter(({ roomId }) => roomId !== lastRoom)
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }) || a.roomId.localeCompare(b.roomId));
 
   return (
     <main class="phone">
       <section class="phone-message">
         <img class="phone-logo" src="logo.svg" alt="Kory Karaoke" />
-        <Show when={lastRoom}>
-          <a class="join-back" href={`#${lastRoom}`}>{t().join.backTo(lastTv()?.name)}</a>
-        </Show>
-        <h1>{lastRoom ? t().join.otherTvs : t().join.chooseTv}</h1>
+        <h1>{t().join.chooseTv}</h1>
         <p class="searching" role="status">{t().join.searching}</p>
         <ul class="tv-list">
+          <Show when={lastRoom}>
+            {(roomId) => <TvLink roomId={roomId()} tv={lastTv()} isLast />}
+          </Show>
           <For each={otherTvs()}>
-            {(tv) => (
-              <li>
-                <a href={`#${tv.roomId}`} onClick={(event) => askFirst(event, tv)}>
-                  {tv.name}
-                  <span>{tv.origin}</span>
-                  <Show when={!isSecure(tv)}>
-                    <span class="insecure">{t().join.insecure}</span>
-                  </Show>
-                </a>
-              </li>
-            )}
+            {(tv) => <TvLink roomId={tv.roomId} tv={tv} onClick={(event) => askFirst(event, tv)} />}
           </For>
         </ul>
         <p class="join-help">{t().join.help}</p>
