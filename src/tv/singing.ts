@@ -6,12 +6,10 @@ import {
   type Judge, type Performance, type SavedPerformance,
 } from '../game/scoring';
 import { MAX_SINGERS, type Singer } from '../shared/protocol';
-import { STORAGE_KEYS } from '../shared/storageKeys';
+import { createDelays } from './delays';
 import { createOwnVoice } from './ownVoice';
 import { createSongClock } from './songClock';
 
-/** Guess for phones not measured yet: TV speaker plus microphone. */
-const TYPICAL_DELAY_MS = 180;
 /** One per person, in order of arrival. No white or yellow: those are the notes and the power. */
 export const COLORS = ['#ff5d73', '#43d3ff', '#6fe37c', '#a98bff', '#ff8a2b', '#ff9fe5', '#6e9cff', '#1fc7a6'];
 
@@ -31,7 +29,7 @@ export type VideoTime = { time: number; advancing: boolean };
 /** Everything the TV knows about the singers: their voices, delays and scores. */
 export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (phoneId: string) => string) {
   const clock = createSongClock();
-  const delays: Record<string, number> = JSON.parse(localStorage.getItem(STORAGE_KEYS.microphoneDelays) ?? '{}');
+  const delays = createDelays();
   const ownVoice = createOwnVoice();
   const microphones = new Set<string>();
   const colors = new Map<string, string>();
@@ -78,6 +76,7 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
       judged = 0;
       final = null;
       ownVoice.forget();
+      delays.restart();
       performances.clear();
       colors.clear();
       for (const { phoneId, color, performance } of resumed.singers) {
@@ -98,6 +97,7 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
     /** Milliseconds the lyrics lag behind the video. */
     setShift(ms: number) {
       shift = ms;
+      delays.restart();
     },
 
     /** The TV plays the music louder or quieter from now on. */
@@ -118,9 +118,12 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
     hear(phoneId: string, frame: VoiceFrame) {
       if (recording) return void recording.set(phoneId, [...(recording.get(phoneId) ?? []), frame]);
       if (!judge || !advancing || !active().some((singer) => singer.phoneId === phoneId)) return;
-      const time = frame.time - (delays[phoneId] ?? TYPICAL_DELAY_MS);
-      const sungAt = clock.at(time) - shift;
-      judge.hear(performanceOf(phoneId), sungAt, ownVoice.hear(phoneId, { ...frame, time }, judge.isRest(sungAt)));
+      const { pitchAt, isRest } = judge;
+      const songTime = (time: number) => clock.at(time) - shift;
+      delays.hear(phoneId, frame, (time) => pitchAt(songTime(time)));
+      const time = frame.time - delays.of(phoneId);
+      const sungAt = songTime(time);
+      judge.hear(performanceOf(phoneId), sungAt, ownVoice.hear(phoneId, { ...frame, time }, isRest(sungAt)));
     },
 
     /** Called every frame. Returns the lyrics time and whether a phrase was judged. */
@@ -180,8 +183,7 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
       await done;
       recording = null;
       const results = new Map([...microphones].map((phoneId) => [phoneId, measureDelay(starts, heard.get(phoneId) ?? [])]));
-      for (const [phoneId, delay] of results) if (delay !== null) delays[phoneId] = delay;
-      localStorage.setItem(STORAGE_KEYS.microphoneDelays, JSON.stringify(delays));
+      for (const [phoneId, delay] of results) if (delay !== null) delays.set(phoneId, delay);
       return results;
     },
   };

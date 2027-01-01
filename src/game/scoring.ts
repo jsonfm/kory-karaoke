@@ -7,6 +7,7 @@ export type VoicePoint = { time: number; pitch: number; hit: boolean };
 const BASE_POINTS = 10000;
 const WEIGHT: Record<NoteKind, number> = { normal: 1, golden: 2, rap: 0.5, freestyle: 0 };
 const TOLERANCE = 1.2;
+const MIDDLE_C = 60;
 /** Nobody fills a note end to end: this share already counts as complete. */
 const FULL_NOTE = 0.8;
 const PERFECT = 0.8;
@@ -177,6 +178,13 @@ export function createJudge(chart: Chart, from = 0) {
   };
 
   return {
+    /** The note to sing at this time, as a MIDI number, or null when there is none or any pitch will do. */
+    pitchAt(time: number) {
+      const note = noteAt(time);
+      const isSung = time >= note.start && time < note.end && (note.kind === 'normal' || note.kind === 'golden');
+      return isSung ? note.pitch + MIDDLE_C : null;
+    },
+
     /** Whether the song asks nobody to sing at this time, as in the intro. */
     isRest(time: number) {
       const note = noteAt(time - REST_MARGIN_MS);
@@ -189,7 +197,7 @@ export function createJudge(chart: Chart, from = 0) {
       performance.lastTime = time;
       if (midi === null) return;
       const note = noteAt(time);
-      const pitch = nearestOctave(midi - 60, note.pitch);
+      const pitch = nearestOctave(midi - MIDDLE_C, note.pitch);
       const inside = time >= note.start && time < note.end;
       const hit = inside && (note.kind === 'rap' || Math.abs(pitch - note.pitch) <= TOLERANCE);
       performance.trace = performance.trace.filter((point) => point.time > time - TRACE_MS);
