@@ -25,6 +25,9 @@
 .tv-list span { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .enter-pin label { margin: 28px 0 10px; font-size: 17px; font-weight: 700; }
 .enter-pin input { height: 56px; padding: 0 20px; border-radius: 28px; font-size: 20px; font-weight: 600; color: var(--ink); background: #fff; }
+.name-field { position: relative; }
+.enter-pin .name-field input { width: 100%; padding-right: 60px; }
+.name-field button { position: absolute; top: 6px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 26px; color: var(--ink); background: none; }
 .enter-pin .pin { height: 76px; border-radius: 38px; font-size: 36px; font-weight: 800; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
 .enter-pin .solid-button { height: 62px; margin-top: 28px; border-radius: 31px; font-family: var(--display); font-weight: 400; font-size: 22px; background: var(--gold); }
 

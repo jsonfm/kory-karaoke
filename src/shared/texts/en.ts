@@ -166,6 +166,7 @@ export const en: Texts = {
     useAsTv: 'Use this screen as the TV',
     enterTv: (tv) => `Join ${tv}`,
     yourName: 'Your name',
+    rollName: 'Another random name',
     pin: 'TV PIN',
     pinFormat: (digits) => `${digits} digits`,
     pinHelp: 'It is on the big screen, next to the QR code.',

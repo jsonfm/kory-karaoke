@@ -170,6 +170,7 @@ export const es = {
     useAsTv: 'Usar esta pantalla como TV',
     enterTv: (tv: string) => `Entrar a ${tv}`,
     yourName: 'Tu nombre',
+    rollName: 'Otro nombre al azar',
     pin: 'PIN de la TV',
     pinFormat: (digits: number) => `${digits} números`,
     pinHelp: 'Está en la pantalla grande, junto al QR.',
