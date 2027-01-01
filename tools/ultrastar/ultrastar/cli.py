@@ -88,16 +88,17 @@ def run(folder: Annotated[Path, tyro.conf.Positional], links: Annotated[tuple[st
         links: Videos de YouTube para descargar antes en la carpeta.
     """
     folder = folder.resolve()
+    downloaded = True
     if links:
         folder.mkdir(exist_ok=True)
-        download(links, folder)
+        downloaded = download(links, folder)
     songs = find_songs(folder) if folder.is_dir() else []
     if not songs:
         sys.exit(f"No hay audios ni videos en {folder}")
     pending = [song for song in songs if not song.chart.exists()]
     worked = not pending or create_charts(pending)
     create_zip(folder, songs)
-    sys.exit(not worked)
+    sys.exit(not (downloaded and worked))
 
 
 def main() -> None:
