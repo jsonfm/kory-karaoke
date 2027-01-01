@@ -124,14 +124,15 @@ export const en: Texts = {
   },
   lightMode: {
     title: 'Light mode',
-    help: 'Lowers the video quality and removes animations and confetti. On by default on TVs.',
+    help: 'Lowers the video quality and removes the confetti. On by default on TVs.',
     options: { off: 'Off', on: 'On' },
   },
-  motion: {
-    title: 'Animation on this phone',
-    levels: { auto: 'Auto', high: 'High', medium: 'Medium', low: 'Low' },
-    adjusts: (level) => `Adjusts itself if the phone is slow. Now: ${level.toLowerCase()}.`,
-    help: 'Lower it if the phone is slow or gets hot.',
+  graphics: {
+    onTv: 'Graphics quality on the TV',
+    onPhone: 'Graphics quality on this phone',
+    levels: { auto: 'Auto', high: 'High', medium: 'Medium', low: 'Low', pictures: 'No 3D' },
+    adjusts: (level) => `Goes up or down by itself depending on how smoothly it runs. Now: ${level}.`,
+    help: 'Lower it if it runs slowly or gets hot. With no 3D, the singers are still pictures.',
   },
   diagnostics: {
     title: 'Measurements',
@@ -257,8 +258,8 @@ export const en: Texts = {
     unsupported: 'This browser cannot connect to phones. Try another one.',
     connecting: 'Getting the room ready…',
     pressToStart: 'Press OK to start. Anyone who joins with their phone sings for points.',
-    useCamera: 'Use your phone camera. The first to join controls the karaoke.',
-    noHost: 'Nobody controls the karaoke. Choose someone else from the list.',
+    useCamera: 'Use your phone camera to get on stage. The first to join controls the karaoke.',
+    noHost: 'Nobody controls the karaoke. Choose a name below.',
     ready: 'All set. Start the next turn from the phone.',
     connected: (phones) => `${phones === 1 ? 'One phone' : `${phones} phones`} connected. Choose the first song.`,
     on: 'on',
@@ -311,7 +312,7 @@ export const en: Texts = {
     happy: ['The crowd wants more!', 'What a level!', 'Even the neighbors are clapping!'],
     wink: ['Your shower misses you', 'More heart than notes', 'One step from fame!'],
     dizzy: ['Was it that song?', 'The dogs are singing along', 'You sure are brave'],
-    asleep: ['Kory fell asleep waiting for your voice'],
+    asleep: ['Fell asleep waiting for your voice'],
   },
   awards: {
     pitch: { title: 'Golden pitch', detail: 'The voice closest to every note' },

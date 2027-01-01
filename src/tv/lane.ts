@@ -1,5 +1,7 @@
 import type { Chart, Note } from '../game/chart';
 import { isPowered, type Performance } from '../game/scoring';
+import { characterOf } from '../shared/band/characters';
+import { facesOf } from '../shared/band/pictures';
 import { GOLD, INK } from '../shared/Kory';
 import { isComputer } from '../shared/names';
 
@@ -11,8 +13,10 @@ const MIN_RANGE = 10;
 const MAX_WIDTH = isComputer(navigator.userAgent) ? 1920 : 1280;
 const SPARK_MS = 650;
 const MAX_SPARKS = 160;
-/** Room for a voice at the top and bottom, in note thicknesses: half of it with its ring. */
-const EDGE = 1.2;
+/** In note thicknesses. */
+const FACE = 3.6;
+/** Room for a voice at the top and bottom, in note thicknesses: half of its face. */
+const EDGE = 1.7;
 /** A breath or a big leap is not joined with a line. */
 const MAX_TRAIL_GAP_MS = 150;
 const MAX_TRAIL_LEAP = 5;
@@ -22,7 +26,7 @@ type Voice = { color: string; performance: Performance };
 /** Converts song time and pitch to canvas pixels for the current frame. */
 type View = { time: number; thickness: number; xOf(moment: number): number; yOf(pitch: number): number };
 
-/** Notes run towards the "now" line. Each voice is a small Kory that fills its stripe of the note and leaves a trail. */
+/** Notes run towards the "now" line. Each voice is the head of its singer, which fills its stripe of the note and leaves a trail. */
 export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
   const context = canvas.getContext('2d')!;
   const pitches = chart.phrases.flatMap((phrase) => phrase.notes.map((note) => note.pitch));
@@ -91,22 +95,17 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
     context.stroke();
   };
 
-  const drawKory = (x: number, y: number, size: number, color: string, singing: boolean) => {
-    context.fillStyle = color;
-    context.beginPath();
-    context.arc(x, y, size, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = context.strokeStyle = INK;
-    for (const side of [-1, 1]) {
-      context.beginPath();
-      context.arc(x + side * size * 0.38, y - size * 0.24, size * 0.14, 0, Math.PI * 2);
-      context.fill();
+  const faces = new Map<string, HTMLImageElement>();
+  /** The head of the singer, centered: quiet, singing or with its power. */
+  const drawFace = (x: number, y: number, size: number, color: string, face: 0 | 1 | 2) => {
+    let image = faces.get(color);
+    if (!image) {
+      image = new Image();
+      image.src = facesOf(characterOf(color));
+      faces.set(color, image);
     }
-    context.lineWidth = size * 0.14;
-    context.beginPath();
-    context.arc(x, y + size * 0.12, size * 0.38, 0, Math.PI);
-    if (singing) context.fill();
-    else context.stroke();
+    const side = image.height;
+    if (side) context.drawImage(image, face * side, 0, side, side, x - size / 2, y - size / 2, size, size);
   };
 
   const drawVoice = ({ time, thickness, xOf, yOf }: View, { color, performance }: Voice, now: number) => {
@@ -147,10 +146,10 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
       context.strokeStyle = powered ? GOLD : color;
       context.lineWidth = thickness * 0.12;
       context.beginPath();
-      context.arc(x, y, thickness * 1.15, 0, Math.PI * 2);
+      context.arc(x, y, thickness * 1.6, 0, Math.PI * 2);
       context.stroke();
     }
-    drawKory(x, y, thickness * 0.85, powered ? GOLD : color, last.hit);
+    drawFace(x, y, thickness * FACE, color, powered ? 2 : last.hit ? 1 : 0);
     context.globalAlpha = 1;
   };
 
@@ -181,8 +180,8 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
         if (view.xOf(phrase.end) < 0 || view.xOf(phrase.start) > width) continue;
         for (const note of phrase.notes) drawNote(view, note, voices);
       }
-      for (const voice of voices) drawVoice(view, voice, now);
       drawSparks(view.thickness, now);
+      for (const voice of voices) drawVoice(view, voice, now);
     },
     stop: () => window.removeEventListener('resize', resize),
   };

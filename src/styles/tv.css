@@ -3,39 +3,52 @@
   --outline: 0.5vh 0 var(--ink), -0.5vh 0 var(--ink), 0 0.5vh var(--ink), 0 -0.5vh var(--ink), 0.36vh 0.36vh var(--ink), -0.36vh 0.36vh var(--ink), 0.36vh -0.36vh var(--ink), -0.36vh -0.36vh var(--ink);
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; background: #000;
 }
-.tv h1 { font-weight: 900; letter-spacing: -0.045em; line-height: 0.98; }
+.tv h1 { font-family: var(--display); font-weight: 400; line-height: 1.02; }
 .tv p { font-weight: 600; line-height: 1.3; }
 .tv-video, .tv-effects, .tv-field { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-.tv-field { background: var(--song); transition: background 0.6s; }
+/* A photo studio: a wall of one color and the floor where the band stands */
+.tv-field { overflow: hidden; background: var(--song) var(--mesh); transition: background-color 0.6s; }
+.tv-field::after { content: ''; position: absolute; top: 76%; left: -15%; width: 130%; height: 60%; border-radius: 50%; background: rgba(0, 0, 0, 0.22); }
 /* YouTube picks the quality by the size of its frame: a third of the screen gives 480p instead of 1080p */
 .light .tv-video iframe { width: 33.34%; height: 33.34%; transform: scale(3); transform-origin: 0 0; }
 
-.tv-hero {
-  position: absolute; top: 0; bottom: 0; left: 6vw; width: 40vw;
-  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
-}
-.tv-hero h1 { font-size: 9vh; white-space: nowrap; }
-.tv-hero p { margin-top: 2.4vh; font-size: 3.6vh; }
-.tv-hero .tv-brand { margin: 0; font-size: 4vh; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-.tv-brand img { height: 17vh; margin-right: 1vh; }
-.tv-entry { display: flex; align-items: center; margin: 4vh 0; }
-.tv-qr { flex: none; width: 34vh; height: 34vh; padding: 1.6vh; border-radius: 3.4vh; background: #fff; }
+/* The turns go first in the page, so the title knows whether they are there */
+.tv-hero { position: absolute; top: 6vh; right: 4vh; left: 5vw; display: flex; align-items: center; }
+.tv-hero > div:last-child { min-width: 0; margin-left: 5vh; }
+.tv-hero h1 { margin-top: 1.4vh; font-size: 11vh; }
+.tv-turns ~ .tv-hero { right: 35vw; }
+.tv-turns ~ .tv-hero h1 { font-size: 7vh; }
+.tv-hero p { margin-top: 1.2vh; font-size: 3vh; }
+.tv-hero .tv-brand { margin: 0; font-size: 3.4vh; font-weight: 800; line-height: 1; }
+.tv-brand img { height: 12vh; margin-right: 1vh; vertical-align: -3.4vh; }
+/* Framed by the collar of the band */
+.tv-qr { flex: none; width: 42vh; height: 42vh; padding: 1.4vh; border: 1.5vh solid var(--gold); border-radius: 5vh; background: #fff; box-shadow: 0 1.2vh 0 #c98a12; }
 .tv-qr svg { display: block; width: 100%; height: 100%; }
-.tv-hero .tv-pin { margin: 0 0 0 3.4vh; font-size: 5vh; font-weight: 800; line-height: 1; }
-.tv-hero .tv-pin strong { display: block; margin-top: 1vh; font-size: 10vh; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--gold); }
-.tv-hero .tv-code { font-size: 2.8vh; overflow-wrap: break-word; }
-.tv-name { font-weight: 800; color: var(--gold); }
+.tv-hero .tv-pin { font-size: 4.4vh; font-weight: 800; line-height: 1; }
+.tv-hero .tv-pin strong { margin-left: 0.5vh; font-family: var(--display); font-weight: 400; font-size: 9.4vh; letter-spacing: 0.04em; vertical-align: -0.1em; color: var(--gold); }
+.tv-hero .tv-code { margin-top: 0.8vh; font-size: 2.6vh; overflow-wrap: break-word; }
+.tv-name { white-space: nowrap; font-weight: 800; color: var(--gold); }
 
-.tv-fullscreen { position: absolute; top: 4vh; right: 4vh; padding: 1.8vh; border-radius: 50%; font-size: 3.6vh; background: var(--panel); transition: opacity 0.3s; }
+/* As wide as the singers on it, so a few of them stand together in the middle */
+.lineup { position: absolute; right: 0; bottom: 0; left: 0; width: calc(var(--columns) * 28vh); max-width: 95vw; height: 49vh; margin: 0 auto; }
+/* Half a place wider: a quarter for the arms at each side */
+.lineup .band { left: calc(-25% / var(--columns)); width: calc(100% + 50% / var(--columns)); }
+.lineup ul { position: absolute; top: 0; left: 0; display: flex; flex-wrap: wrap; width: 100%; height: 100%; }
+.lineup li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; width: calc(100% / var(--columns)); height: calc(100% / var(--rows)); padding: 0 0.6vw 1.6vh; }
+.lineup li > * { max-width: 100%; margin-top: 0.8vh; padding: 0.9vh 2vh 1.5vh; overflow: hidden; border-radius: 2.6vh; white-space: nowrap; text-overflow: ellipsis; font-size: 2.8vh; font-weight: 800; line-height: 1.15; text-align: center; color: var(--ink); background: var(--color); box-shadow: var(--vinyl); animation: arrive 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.lineup p { border: 0.5vh solid var(--gold); }
+.lineup span { display: block; font-size: 2vh; }
+
+.tv-fullscreen { position: absolute; top: 4vh; right: 4vh; padding: 1.8vh; border-radius: 50%; font-size: 3.6vh; background: var(--panel); box-shadow: var(--vinyl); transition: opacity 0.3s; }
 .tv-controls { position: absolute; top: 4vh; right: 13vh; display: flex; transition: opacity 0.3s; }
 .no-fullscreen .tv-controls { right: 4vh; }
 .tv-controls button {
   display: flex; align-items: center; height: 7.2vh; margin-left: 1.6vh; padding: 0 1.8vh; border-radius: 4vh;
-  font-size: 2.6vh; font-weight: 700; background: var(--panel);
+  font-size: 2.6vh; font-weight: 700; background: var(--panel); box-shadow: var(--vinyl);
 }
 .tv-controls .icon { font-size: 3.6vh; }
 .tv-controls span { margin: 0 1vh 0 1.2vh; }
-.tv-controls .tv-sound { padding: 0 2.8vh; border-radius: 4vh; line-height: 7.2vh; font-size: 2.6vh; font-weight: 800; color: var(--ink); background: var(--gold); }
+.tv-controls .tv-sound { padding: 0 2.8vh; border-radius: 4vh; line-height: 7.2vh; font-size: 2.6vh; font-weight: 800; color: var(--ink); background: var(--gold); box-shadow: var(--vinyl); }
 /* The press has to land on YouTube's frame, which is behind everything */
 .needs-press .tv-video { pointer-events: auto; }
 .needs-press .tv-waiting { pointer-events: none; }
@@ -45,23 +58,15 @@
 .tv.idle .tv-fullscreen { opacity: 0; }
 .tv.idle .tv-fullscreen:focus-visible { opacity: 1; }
 
-.wall { position: absolute; top: -20vh; right: -5vw; width: 52vw; height: 140vh; display: flex; transform: rotate(8deg); }
-.wall-column { flex: 1; margin: 0 1.3vh; animation: wall 70s linear infinite; will-change: transform; }
-.wall-column:nth-child(2) { animation-duration: 92s; animation-direction: reverse; }
-.wall-column:nth-child(3) { animation-duration: 80s; }
-.wall .artwork { margin-bottom: 2.6vh; }
-.light .wall-column { animation: none; will-change: auto; }
-@keyframes wall { from { transform: translateY(0); } to { transform: translateY(-50%); } }
-
-/* Kory rises from the bottom and says what the TV is waiting for */
-.tv-waiting .kory { position: absolute; right: -9vh; bottom: -20vh; width: 106vh; height: 106vh; }
-.tv-song { position: absolute; top: 14vh; right: 6vw; left: 6vw; display: flex; align-items: center; }
-.tv-song .artwork { flex: none; width: 32vh; margin-right: 4vw; animation: arrive 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.tv-song h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 12vh; line-height: 1.06; }
-.tv-song p { margin-top: 1vh; font-size: 5vh; }
-.tv-status { position: absolute; right: 90vh; bottom: 14vh; left: 6vw; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
-.tv-status p { margin-top: 1.4vh; font-size: 4.2vh; }
-.tv-status .tv-invited { font-size: 5vh; font-weight: 800; }
+/* Whoever sings stands on the floor and says what the TV is waiting for */
+.tv-waiting .band { position: absolute; right: -3vw; bottom: 0; width: 56vw; height: 80vh; }
+.tv-song { position: absolute; top: 8vh; right: 46vw; left: 6vw; display: flex; align-items: center; }
+.tv-song .artwork { flex: none; width: 27vh; margin-right: 3vw; border: 1.2vh solid var(--gold); animation: arrive 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tv-song h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 8.4vh; line-height: 1.08; }
+.tv-song p { margin-top: 1vh; font-size: 4.2vh; }
+.tv-status { position: absolute; right: 50vw; bottom: 16vh; left: 6vw; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.tv-status p { margin-top: 1.4vh; font-size: 3.8vh; }
+.tv-status .tv-invited { font-family: var(--display); font-weight: 400; font-size: 5.4vh; line-height: 1.1; }
 .tv-status .tv-says { position: relative; margin-top: 4vh; padding: 2.6vh 4vh; border-radius: 4.4vh; font-size: 4.2vh; font-weight: 800; text-align: left; color: var(--ink); background: #fff; }
 .tv-says::after { content: ''; position: absolute; top: 50%; left: 100%; margin: -2vh 0 0 -1px; border: 2vh solid transparent; border-left: 3vh solid #fff; border-right: 0; }
 @keyframes arrive { from { transform: scale(0.86); opacity: 0; } }
@@ -79,52 +84,43 @@
 .tv-bar { flex: 1; height: 1.4vh; margin: 0 2vh; border-radius: 1vh; overflow: hidden; background: var(--ink); }
 .tv-bar div { height: 100%; background: #fff; transform-origin: left; transition: transform 1s linear; }
 
-/* Side by side, so neither list covers the other when both grow. They start where the PIN ends. */
-.tv-side { position: absolute; top: 14vh; right: 4vh; bottom: 4vh; left: calc(6vw + 76vh); display: flex; justify-content: flex-end; align-items: flex-end; pointer-events: none; }
-.tv-side > * { pointer-events: auto; }
-
-/* In em: the catalog shows the same list at another size */
-.tv-people { flex: none; width: 22vw; max-height: 100%; padding: 0.9em; border-radius: 3.4vh; overflow-y: auto; font-size: 3vh; background: var(--ink); }
-.tv-people h2 { font-size: 1.3em; font-weight: 900; letter-spacing: -0.035em; }
-.tv-people p { margin-top: 0.3em; font-size: 0.8em; }
-.tv-people ul { margin-top: 0.7em; }
+/* In the catalog */
+.tv-people h2 { font-family: var(--display); font-weight: 400; }
 .tv-people li { margin-top: 0.3em; }
-.tv-person { display: flex; align-items: center; width: 100%; padding: 0.4em 0.7em 0.4em 0.4em; border-radius: 1.4em; text-align: left; }
-button.tv-person { background: #3b312f; }
-.tv-initial { flex: none; width: 1.8em; margin-right: 0.6em; border-radius: 50%; font-weight: 900; line-height: 1.8em; text-align: center; color: var(--ink); background: var(--color); }
+.tv-person { display: flex; align-items: center; width: 100%; padding: 0.4em 0.7em 0.5em 0.4em; border-radius: 1.4em; text-align: left; }
+.tv-person .face { margin: -0.2em 0.5em -0.1em 0; }
 .tv-person strong { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
 .tv-host { margin-left: 0.6em; font-size: 0.8em; font-weight: 700; color: var(--gold); }
 
 .tv-joined { position: absolute; top: 4vh; right: 14vh; left: 14vh; text-align: center; pointer-events: none; }
+/* There the new name shows under its singer */
+.tv-lobby ~ .tv-joined { display: none; }
 .tv-joined p {
-  display: table; margin: 0 auto 1.2vh; padding: 1.6vh 3.4vh; border-radius: 6vh; font-size: 4vh; font-weight: 900; letter-spacing: -0.03em;
-  color: var(--ink); background: var(--color); animation: arrive 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  display: table; margin: 0 auto 1.2vh; padding: 1.6vh 3.4vh; border-radius: 6vh; font-size: 4vh; font-family: var(--display); font-weight: 400;
+  color: var(--ink); background: var(--color); box-shadow: var(--vinyl); animation: arrive 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Singing */
 .stage { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
 .stage.hidden { visibility: hidden; }
 .stage-lane { position: absolute; top: 26vh; left: 0; width: 100%; height: 38vh; }
-.stage-singers { position: absolute; top: 4vh; left: 4vw; display: flex; }
-.stage-singer { position: relative; min-width: 19vw; margin-right: 1vw; padding: 1.4vh 2.2vh 1.8vh 12vh; border-radius: 2.6vh; background: var(--ink); transition: box-shadow 0.15s; }
+.stage-singers { position: absolute; top: 5vh; left: 4vw; display: flex; }
+/* The head stands out of its panel */
+.stage-singer { position: relative; min-width: 20vw; margin-right: 1.4vw; padding: 1.4vh 2.2vh 2vh 14.5vh; border-radius: 3vh; background: var(--ink); transition: box-shadow 0.15s; }
 .stage-singer.hit { box-shadow: 0 0 0 0.6vh var(--color); }
-.stage-face { position: absolute; top: 2vh; left: 1.8vh; width: 8.6vh; height: 8.6vh; fill: var(--color); transition: transform 0.15s; }
-.stage-face g { fill: var(--ink); stroke: var(--ink); stroke-width: 0; }
-.stage-face path { fill: none; stroke-width: 0.14; }
-.stage-singer.heard .stage-face path { fill: var(--ink); }
-.stage-singer.hit .stage-face { transform: scale(1.12); }
-.stage-singer.powered .stage-face { fill: var(--gold); }
+.stage-face { position: absolute; top: -2.4vh; left: -1.4vh; width: 16vh; height: 16vh; transition: transform 0.15s; }
+.stage-singer.hit .stage-face { transform: scale(1.1); }
 .stage-singer strong { display: block; max-width: 12vw; padding-right: 7vh; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 2.8vh; font-weight: 800; }
-.stage-score { font-size: 6.4vh; font-weight: 900; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
-.stage-combo { position: absolute; top: 1.2vh; right: 1.6vh; padding: 0.2vh 1.2vh; border-radius: 3vh; font-size: 2.6vh; line-height: 1.3; font-weight: 900; color: var(--ink); background: var(--color); animation: combo 0.4s ease-out; }
+.stage-score { font-size: 6.4vh; font-family: var(--display); font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
+.stage-combo { position: absolute; top: 1.2vh; right: 1.6vh; padding: 0.2vh 1.2vh; border-radius: 3vh; font-family: var(--display); font-size: 2.4vh; line-height: 1.4; color: var(--ink); background: var(--color); animation: combo 0.4s ease-out; }
 @keyframes combo { from { transform: scale(0.4); } 60% { transform: scale(1.3); } }
-.stage-energy { height: 1.4vh; margin-top: 0.8vh; border-radius: 1vh; overflow: hidden; background: #3b312f; }
+.stage-energy { height: 1.4vh; margin-top: 0.8vh; border-radius: 1vh; overflow: hidden; background: var(--raised); }
 .stage-energy div { height: 100%; background: var(--gold); transform-origin: left; transition: transform 0.3s; }
 .stage-singer.powered .stage-energy div { transform: scaleX(0) !important; transition: transform 10s linear; }
 .stage-singer.powered .stage-score { color: var(--gold); }
 .stage-powers { position: absolute; top: 65vh; right: 0; left: 0; text-align: center; }
-.stage-powers p { font-size: 7vh; font-weight: 900; letter-spacing: -0.03em; text-shadow: var(--outline); animation: power 2.4s ease-out forwards; }
-.stage-powers strong { padding: 0 1.6vh; border-radius: 1.4vh; color: var(--ink); background: var(--color); text-shadow: none; }
+.stage-powers p { font-size: 7vh; font-family: var(--display); font-weight: 400; text-shadow: var(--outline); animation: power 2.4s ease-out forwards; }
+.stage-powers strong { padding: 0 1.6vh; font-weight: 400; border-radius: 1.4vh; color: var(--ink); background: var(--color); text-shadow: none; }
 @keyframes power {
   0% { opacity: 0; transform: scale(0.5); }
   12% { opacity: 1; transform: scale(1.12); }
@@ -132,7 +128,7 @@ button.tv-person { background: #3b312f; }
   100% { opacity: 0; }
 }
 .stage-rating {
-  position: absolute; top: 106%; left: 0; white-space: nowrap; font-size: 5.6vh; font-weight: 900; letter-spacing: -0.02em; color: var(--color);
+  position: absolute; top: 106%; left: 0; white-space: nowrap; font-size: 5.6vh; font-family: var(--display); font-weight: 400; color: var(--color);
   text-shadow: var(--outline); animation: rating 1.6s ease-out forwards;
 }
 @keyframes rating {
@@ -149,33 +145,34 @@ button.tv-person { background: #3b312f; }
 .stage-lyrics span::after { content: attr(data-text); position: absolute; top: 0; left: 0; width: var(--done, 0%); overflow: hidden; color: var(--gold); }
 .stage-lyrics .stage-next { min-height: 1.2em; margin-top: 1vh; font-size: 4.2vh; font-weight: 700; }
 
-.tv-results .kory { position: absolute; top: 4vh; left: -22vh; width: 104vh; height: 104vh; }
-.tv-results > div { position: absolute; top: 0; right: 6vw; bottom: 0; left: 46vw; display: flex; flex-direction: column; justify-content: center; }
-.tv-results h1 { font-size: 11vh; animation: arrive 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.tv-results .tv-grade { margin-bottom: 1vh; font-size: 34vh; font-weight: 900; line-height: 0.9; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+/* Wider than its half, so no hand is cut */
+.tv-results .band { position: absolute; bottom: 0; left: -4vw; width: 58vw; height: 94vh; }
+.tv-results > div:last-child { position: absolute; top: 0; right: 6vw; bottom: 0; left: 50vw; display: flex; flex-direction: column; justify-content: center; }
+.tv-results h1 { font-size: 10vh; animation: arrive 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tv-results .tv-grade { margin-bottom: 1vh; font-size: 34vh; font-family: var(--display); font-weight: 400; line-height: 0.9; font-variant-numeric: tabular-nums; }
 .tv-results small { margin-left: 0.1em; font-size: 0.35em; letter-spacing: -0.03em; }
 .tv-results ol { margin: 3vh 0 0; padding: 0; list-style: none; }
-.tv-results li { margin-top: 1.6vh; padding: 1.4vh 3vh 1.6vh; border-radius: 3vh; background: var(--ink); animation: result 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-.tv-results li > div { display: flex; align-items: baseline; justify-content: space-between; }
-.tv-result-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 4.4vh; font-weight: 800; letter-spacing: -0.02em; }
+.tv-results li { margin-top: 1.6vh; padding: 1.4vh 3vh 1.6vh; border-radius: 3vh; background: var(--ink); box-shadow: var(--vinyl); animation: result 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.tv-results li > div { display: flex; align-items: center; justify-content: space-between; }
+.tv-results .face { width: 9vh; height: 9vh; margin: -2.4vh 1vh -1vh -1.6vh; }
+.tv-result-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 4.4vh; font-weight: 800; }
 .tv-result-points { flex: none; margin-left: auto; padding-left: 2vw; font-size: 2.9vh; font-weight: 600; font-variant-numeric: tabular-nums; }
-.tv-results li strong { flex: none; margin-left: 2vw; font-size: 6.4vh; font-weight: 900; line-height: 1.1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.tv-results li strong { flex: none; margin-left: 2vw; font-size: 6.4vh; font-family: var(--display); font-weight: 400; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .tv-results li p { margin-top: 0.2vh; font-size: 2.9vh; }
 .tv-results b { margin-right: 0.6vh; font-weight: 800; }
 .tv-results .tv-next { margin-top: 3.4vh; font-size: 3.2vh; }
 @keyframes result { from { opacity: 0; transform: translateX(8vw); } }
 
-.tv-turns { flex: 0 1 40vw; min-width: 0; max-height: 100%; padding: 3vh; border-radius: 3.4vh; overflow-y: auto; background: var(--ink); }
-.tv-turns h2 { font-size: 4.4vh; font-weight: 900; letter-spacing: -0.035em; }
+.tv-turns { position: absolute; top: 14vh; right: 4vh; width: 30vw; max-height: 40vh; padding: 2.2vh 2.4vh 3vh; border-radius: 3.4vh; overflow-y: auto; background: var(--ink); box-shadow: var(--vinyl); }
+.tv-turns h2 { font-size: 3.8vh; font-family: var(--display); font-weight: 400; }
 .tv-turns ol { margin: 0; padding: 0; list-style: none; }
-.tv-turns li { display: flex; align-items: center; margin-top: 2vh; }
-.tv-turns .artwork { flex: none; width: 9vh; margin-right: 2vh; }
+.tv-turns li { display: flex; align-items: center; margin-top: 1.2vh; }
+.tv-turns .artwork { flex: none; width: 7vh; margin-right: 1.6vh; }
 .tv-turns li > div { min-width: 0; }
-.tv-turns strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 3.2vh; font-weight: 800; line-height: 1.15; }
+.tv-turns strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; font-size: 2.8vh; font-weight: 800; line-height: 1.2; }
 .tv-turns li span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.tv-turns li div span { font-size: 2.6vh; font-weight: 500; }
-.tv-turns p { margin-top: 2vh; font-size: 2.6vh; }
-.tv-turns + .tv-people { margin-left: 2vh; }
+.tv-turns li div span { font-size: 2.3vh; font-weight: 500; }
+.tv-turns p { margin-top: 1.2vh; font-size: 2.3vh; }
 
 .tv-reactions { position: absolute; right: 3vw; bottom: 0; width: 24vw; height: 100%; pointer-events: none; }
 .tv-reactions div { position: absolute; bottom: 24vh; font-size: 9vh; line-height: 1; text-align: center; animation: react 4s ease-out forwards; }
@@ -195,39 +192,44 @@ button.tv-person { background: #3b312f; }
 .tv-calibration h1 { font-size: 7vh; line-height: 1.2; }
 
 @media (max-aspect-ratio: 1/1) {
-  .tv-side { top: 12vh; right: 6vw; bottom: 70vh; left: 6vw; align-items: flex-start; }
-  .tv-people { width: 43vw; font-size: 1.8vh; }
-  .tv-turns { flex-basis: 88vw; padding: 1.6vh; }
+  .tv-hero, .tv-turns ~ .tv-hero { top: 12vh; right: 6vw; left: 6vw; }
+  .tv-hero > div:last-child { margin-left: 3vh; }
+  .tv-hero h1 { font-size: 4.4vh; }
+  .tv-turns ~ .tv-hero h1 { font-size: 3.2vh; }
+  .tv-hero p { font-size: 1.9vh; }
+  .tv-hero .tv-code { font-size: 1.7vh; }
+  .tv-hero .tv-brand { font-size: 1.8vh; }
+  .tv-brand img { height: 7vh; vertical-align: -2vh; }
+  .tv-qr { width: 22vh; height: 22vh; padding: 0.8vh; border-width: 0.9vh; border-radius: 3vh; box-shadow: 0 0.7vh 0 #c98a12; }
+  .tv-hero .tv-pin { font-size: 2vh; }
+  .tv-hero .tv-pin strong { font-size: 4.4vh; }
+  .lineup { width: 100%; height: 41vh; }
+  .lineup li { padding-bottom: 0.4vh; }
+  .lineup li > * { margin-top: 0.4vh; padding: 0.5vh 1.2vh 0.8vh; font-size: 1.7vh; }
+  .lineup span { font-size: 1.3vh; }
+  .tv-turns { top: 47vh; right: 6vw; left: 6vw; width: auto; max-height: 11vh; padding: 1.2vh 1.6vh 1.6vh; }
   .tv-turns h2 { font-size: 2.4vh; }
-  .tv-turns li { margin-top: 1vh; }
-  .tv-turns .artwork { width: 5vh; margin-right: 1.2vh; }
-  .tv-turns strong { font-size: 1.8vh; }
-  .tv-turns li div span, .tv-turns p { font-size: 1.5vh; }
-  .tv-hero { right: 6vw; width: auto; justify-content: flex-end; padding-bottom: 8vh; }
-  .tv-hero h1 { font-size: 6vh; }
-  .tv-hero p { font-size: 2.4vh; }
-  .tv-hero .tv-code { font-size: 2vh; }
-  .tv-brand img { height: 12vh; }
-  .tv-qr { width: 22vh; height: 22vh; }
-  .tv-hero .tv-pin { margin-left: 2vh; font-size: 3vh; }
-  .tv-hero .tv-pin strong { font-size: 5.4vh; }
+  .tv-turns li { margin-top: 0.8vh; }
+  .tv-turns .artwork { width: 4vh; margin-right: 1.2vh; }
+  .tv-turns strong { font-size: 1.7vh; }
+  .tv-turns li div span, .tv-turns p { font-size: 1.4vh; }
   .tv-controls .tv-sound { position: fixed; bottom: 1.6vh; left: 6vw; line-height: 5.4vh; font-size: 2.2vh; }
-  .wall { top: -30vh; right: -10vw; width: 120vw; height: 80vh; overflow: hidden; opacity: 0.3; }
-  .tv-song { top: 6vh; flex-direction: column; align-items: flex-start; }
-  .tv-song .artwork { width: 18vh; margin: 0 0 2vh; }
+  .tv-song { top: 12vh; right: 6vw; }
+  .tv-song .artwork { width: 16vh; }
   .tv-song h1 { font-size: 5vh; }
   .tv-song p { font-size: 3vh; }
-  .tv-waiting .kory, .tv-results .kory { top: auto; right: auto; bottom: -13vh; left: 50%; width: 60vh; height: 60vh; margin-left: -30vh; }
-  .tv-status { right: 6vw; bottom: 36vh; align-items: center; text-align: center; }
+  .tv-waiting .band, .tv-results .band { right: 0; left: 0; width: 100%; height: 44vh; }
+  .tv-status { right: 6vw; bottom: 46vh; align-items: center; text-align: center; }
   .tv-status p, .tv-status .tv-says { font-size: 2.4vh; }
   .tv-says::after { top: 100%; left: 50%; margin: -1px 0 0 -1.6vh; border: 1.6vh solid transparent; border-top: 2.2vh solid #fff; border-bottom: 0; }
-  .tv-results > div { bottom: 38vh; left: 6vw; }
+  .tv-results > div:last-child { bottom: 44vh; left: 6vw; }
   .tv-results h1 { font-size: 4.6vh; }
   .tv-results .tv-grade { font-size: 16vh; }
   .tv-result-points { font-size: 2vh; }
   .tv-result-name { font-size: 2.8vh; }
   .tv-results li strong { font-size: 3.6vh; }
   .tv-results li p, .tv-results .tv-next { font-size: 2vh; }
+  .tv-results .face { width: 6vh; height: 6vh; }
 }
 
 /* A phone used as the TV. Sized in vw: on iOS, vh also counts the space behind the browser's bars. */
@@ -241,33 +243,37 @@ button.tv-person { background: #3b312f; }
   .tv-controls .tv-sound { right: 6vw; bottom: 5vw; padding: 0 4vw; border-radius: 7vw; line-height: 14vw; font-size: 4.6vw; text-align: center; }
   .tv-fullscreen { top: 5vw; right: 6vw; padding: 3vw; font-size: 6vw; }
 
-  .tv-lobby { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding: 5vw 6vw 24vw; overflow-y: auto; }
-  .tv-hero { position: static; padding: 0; }
-  .tv-hero h1 { font-size: 11.5vw; }
-  .tv-hero p { margin-top: 4vw; font-size: 4.8vw; }
+  .tv-lobby { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; padding: 5vw 6vw 24vw; overflow-y: auto; }
+  .tv-lobby > * { flex: none; }
+  .tv-lobby .tv-turns { order: 1; }
+  .tv-lobby .lineup { order: 2; }
+  .tv-hero, .tv-turns ~ .tv-hero { position: static; flex-direction: column; align-items: flex-start; }
+  .tv-hero > div:last-child { margin-left: 0; }
+  .tv-hero h1, .tv-turns ~ .tv-hero h1 { margin-top: 3vw; font-size: 10.5vw; }
+  .tv-hero p { margin-top: 3vw; font-size: 4.8vw; }
   .tv-hero .tv-code { font-size: 4vw; }
-  .tv-hero .tv-brand { font-size: 5.6vw; line-height: 1.2; }
-  .tv-brand img { display: block; height: 18vw; margin: 0 0 2vw; }
-  .tv-entry { margin: 7vw 0; }
-  .tv-lobby .tv-qr { width: 42vw; height: 42vw; padding: 2vw; border-radius: 5vw; }
-  .tv-hero .tv-pin { margin-left: 5vw; font-size: 5.6vw; }
-  .tv-hero .tv-pin strong { margin-top: 1vw; font-size: 11vw; }
-  .tv-side { position: static; display: block; margin-top: 8vw; }
-  .tv-turns, .tv-lobby .tv-people { width: auto; max-height: none; padding: 5vw; border-radius: 6vw; }
+  .tv-hero .tv-brand { margin-top: 7vw; font-size: 5.6vw; line-height: 1.2; }
+  .tv-brand img { height: 18vw; margin: 0 2vw 0 0; vertical-align: -5vw; }
+  .tv-lobby .tv-qr { width: 60vw; height: 60vw; margin-top: 14vw; padding: 2vw; border-width: 2.4vw; border-radius: 8vw; box-shadow: 0 2vw 0 #c98a12; }
+  .tv-hero .tv-pin { font-size: 5.6vw; }
+  .tv-hero .tv-pin strong { margin-left: 1vw; font-size: 12vw; }
+  .lineup { position: relative; width: auto; max-width: none; height: calc(var(--rows) * 60vw); margin: 4vw -3vw 0; }
+  .lineup li { padding-bottom: 1vw; }
+  .lineup li > * { margin-top: 1vw; padding: 1vw 3vw 1.8vw; border-radius: 5vw; font-size: 4vw; }
+  .lineup span { font-size: 3.2vw; }
+  .tv-turns { position: static; max-height: none; margin-top: 8vw; padding: 5vw; border-radius: 6vw; }
   .tv-turns h2 { font-size: 6vw; }
   .tv-turns li { margin-top: 3vw; }
   .tv-turns .artwork { width: 13vw; margin-right: 3vw; }
   .tv-turns strong { font-size: 4.4vw; }
   .tv-turns li div span, .tv-turns p { font-size: 3.8vw; }
-  .tv-turns + .tv-people { margin: 4vw 0 0; }
-  .tv-lobby .tv-people { font-size: 4.6vw; }
 
-  .tv-song { top: 23vw; flex-direction: row; align-items: center; }
+  .tv-song { top: 23vw; }
   .tv-song .artwork { width: 28vw; margin: 0 4vw 0 0; }
   .tv-song h1 { font-size: 7.6vw; }
   .tv-song p { margin-top: 1vw; font-size: 4.8vw; }
-  .tv-waiting .kory, .tv-results .kory { bottom: -23vw; width: 90vw; height: 90vw; margin-left: -45vw; }
-  .tv-status { bottom: 60vw; }
+  .tv-waiting .band, .tv-results .band { height: 74vw; }
+  .tv-status { bottom: 78vw; }
   .tv-status p, .tv-status .tv-says { margin-top: 2vw; font-size: 4.4vw; }
   .tv-status .tv-invited { font-size: 5vw; }
   .tv-status .tv-says { margin-top: 4vw; padding: 3.5vw 5vw; border-radius: 6vw; }
@@ -289,9 +295,9 @@ button.tv-person { background: #3b312f; }
 
   /* Two singers per row, below the buttons */
   .stage-singers { top: 20vw; right: 4vw; flex-wrap: wrap; }
-  .stage-singer { width: 44vw; min-width: 0; margin: 0 2vw 2.5vw 0; padding: 2vw 3vw 2.5vw 15vw; border-radius: 4vw; }
+  .stage-singer { width: 44vw; min-width: 0; margin: 0 2vw 2.5vw 0; padding: 2vw 3vw 2.5vw 16vw; border-radius: 4vw; }
   .stage-singer.hit { box-shadow: 0 0 0 1vw var(--color); }
-  .stage-face { top: 3vw; left: 2.5vw; width: 10vw; height: 10vw; }
+  .stage-face { top: -1vw; left: -1vw; width: 17vw; height: 17vw; }
   .stage-singer strong { max-width: none; padding-right: 8vw; font-size: 3.8vw; }
   .stage-score { font-size: 7.6vw; }
   .stage-combo { top: 1.5vw; right: 2vw; padding: 0.2vw 1.8vw; border-radius: 4vw; font-size: 3.6vw; }
@@ -303,10 +309,11 @@ button.tv-person { background: #3b312f; }
   .stage-lyrics { padding: 4vw 0 6vw; }
   .stage-lyrics .stage-next { margin-top: 1.5vw; padding: 0 6vw; font-size: 4.4vw; white-space: pre-wrap; }
 
-  .tv-results > div { top: 21vw; bottom: 56vw; justify-content: flex-start; overflow-x: hidden; overflow-y: auto; }
+  .tv-results > div:last-child { top: 21vw; bottom: 76vw; justify-content: flex-start; overflow-x: hidden; overflow-y: auto; }
   .tv-results h1 { font-size: 9vw; }
   .tv-results .tv-grade { margin-bottom: 2vw; font-size: 30vw; }
   .tv-results ol { margin-top: 3vw; }
+  .tv-results .face { width: 11vw; height: 11vw; margin: -2vw 1vw -1vw -2vw; }
   .tv-results li { margin-top: 2.5vw; padding: 2.5vw 4vw 3vw; border-radius: 5vw; }
   .tv-result-name { font-size: 5vw; }
   .tv-result-points { font-size: 3.8vw; }
@@ -335,15 +342,16 @@ button.tv-person { background: #3b312f; }
 .tv-catalog button:hover { opacity: 0.85; }
 .tv-catalog aside { position: -webkit-sticky; position: sticky; top: 0; flex: none; width: 300px; max-height: 100vh; margin-left: 28px; padding: 28px 0; overflow-y: auto; }
 .tv-catalog aside p { font-size: 16px; line-height: 1.35; }
-.tv-catalog aside p strong { color: var(--gold); font-size: 26px; font-weight: 900; }
-.tv-catalog .tv-qr { width: 200px; height: 200px; margin: 24px 0 14px; padding: 8px; border-radius: 18px; }
-.tv-catalog .tv-people { width: auto; max-height: none; margin-top: 32px; padding: 0; overflow: visible; font-size: 17px; background: none; }
+.tv-catalog aside p strong { color: var(--gold); font-family: var(--display); font-weight: 400; font-size: 26px; }
+.tv-catalog .tv-qr { width: 200px; height: 200px; margin: 24px 0 22px; padding: 8px; border-width: 8px; border-radius: 24px; box-shadow: 0 6px 0 #c98a12; }
+.tv-catalog .tv-people { margin-top: 32px; font-size: 17px; }
 .tv-catalog .tv-people h2 { font-size: 26px; }
 .tv-catalog .tv-people p { margin-top: 6px; font-size: 16px; }
-.tv-catalog button.tv-person { background: var(--panel); }
+.tv-catalog .tv-people ul { margin-top: 14px; }
+.tv-catalog button.tv-person { background: var(--panel); box-shadow: var(--vinyl); }
 .tv-catalog .tv-host { font-size: 14px; }
 .tv-catalog .turns { margin-top: 32px; }
-.tv-catalog-close { display: flex; align-items: center; height: 44px; margin-left: auto; padding: 0 18px 0 14px; border-radius: 22px; font-size: 15px; font-weight: 600; background: var(--panel); }
+.tv-catalog-close { display: flex; align-items: center; height: 44px; margin-left: auto; padding: 0 18px 0 14px; border-radius: 22px; font-size: 15px; font-weight: 600; background: var(--panel); box-shadow: var(--vinyl); }
 .tv-catalog-close .icon { margin-right: 8px; font-size: 18px; }
 .tv-catalog .sheet { margin: auto; border-radius: 28px; }
 @media (max-width: 1400px) {

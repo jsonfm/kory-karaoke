@@ -1,12 +1,19 @@
-/* Everything looks drawn like Kory: flat colors, thick shapes, and no blur, soft shadows or see-through parts. */
+/* Everything looks made of the same vinyl as the band: one flat color behind, thick rounded pieces with a darker lower edge, and the gold of their collars. No blur or soft shadows: old TVs draw them slowly. */
 :root {
-  --ink: #15100f;
+  --ink: #191430;
+  /* On top of the ink */
+  --raised: #382e5e;
   --gold: #ffd23f;
   /* Behind buttons and anything else that stands apart from the background */
   --panel: var(--ink);
+  /* In em, so the edges grow with the piece */
+  --vinyl: inset 0 -0.26em 0 rgba(0, 0, 0, 0.26), inset 0 0.1em 0 rgba(255, 255, 255, 0.3);
+  /* The mesh of a microphone */
+  --mesh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 0l14 14-14 14L0 14z' fill='none' stroke='%23000' stroke-opacity='.06' stroke-width='2'/%3E%3C/svg%3E");
+  --display: 'Titan One', 'Figtree Variable', sans-serif;
   font-family: 'Figtree Variable', system-ui, sans-serif;
   color: #fff;
-  background: #1a1113;
+  background: #55259c var(--mesh);
   -webkit-font-smoothing: antialiased;
   /* Pulling down must not reload the page */
   overscroll-behavior-y: contain;
@@ -19,12 +26,21 @@ button, input, select { font: inherit; color: inherit; border: 0; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .icon { display: block; width: 1em; height: 1em; }
-/* A person's name next to their color */
-.tinted::before { content: ''; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.45em; border-radius: 50%; background: var(--color); }
-.artwork { position: relative; display: block; overflow: hidden; background: var(--panel); }
+.face { display: inline-block; flex: none; width: 2em; height: 2em; background-size: 300% 100%; }
+.with-face { display: flex; align-items: center; }
+.with-face .face { margin: -0.4em 0.5em -0.4em -0.2em; }
+.artwork { position: relative; display: block; overflow: hidden; border-radius: 12%; background: var(--panel); }
 .artwork::before { content: ''; display: block; padding-top: 100%; }
 .artwork img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.band { position: relative; width: 100%; height: 100%; }
+.band-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+/* Where they cannot be drawn in 3D */
+.band-pictures { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: calc(100% / var(--rows)); width: 100%; height: 100%; }
+.band-pictures img { align-self: end; width: 100%; height: calc(100% * (1 - var(--floor))); margin-bottom: calc(100% * var(--floor)); object-fit: contain; object-position: bottom; }
+/* They have air at the sides */
+.band-pictures img:not(:only-child) { width: 150%; margin-left: -25%; }
