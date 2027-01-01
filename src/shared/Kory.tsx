@@ -5,6 +5,7 @@ import { characterOf } from './band/characters';
 import type { Framing } from './band/stage';
 import { motion } from './motion';
 import type { Singer } from './protocol';
+import { strength } from './voice';
 
 /** One frame of a voice. `level` goes from 0 to 1, and `pitch` is a MIDI note. */
 export type Heard = { level: number; pitch: number | null };
@@ -15,17 +16,12 @@ export const GOLD = '#ffd23f';
 /** The microphone's frame rate: each ring moves out by one step per frame heard. */
 const RING_MS = 40;
 const RINGS = 28;
-/** Room noise stays below this level. */
-const QUIET = 0.3;
-const LOUD = 0.9;
 const LONG_NOTE_MS = 900;
 const RATING_MS = 1400;
 
 export const WHOLE: Framing = { columns: 1, rows: 1, width: 3.8, height: 4.6, bottom: 0, floor: 0.12 };
 /** From the waist up, as if it rose from the lower edge. */
 export const BUST: Framing = { columns: 1, rows: 1, width: 2.9, height: 3.6, bottom: 0.75, floor: 0 };
-
-const strength = (level: number) => Math.min(1, Math.max(0, (level - QUIET) / (LOUD - QUIET)));
 
 /** The singer that lends its body to a person: a microphone. The mouth follows the volume, the body stretches with the high notes, and gold fills the head with power. */
 export default function Kory(props: { heard: () => Heard; me: Singer | null; color: string; asleep: boolean; framing?: Framing }) {

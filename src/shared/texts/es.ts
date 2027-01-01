@@ -306,6 +306,7 @@ export const es = {
     sings: (names: string, count: number) => `${count > 1 ? 'Cantan' : 'Canta'} ${names}`,
     silent: (names: string) => `Falta abrir el micrófono: ${names}`,
     openMicrophone: 'Abre el micrófono en tu teléfono para cantar',
+    microphoneNotice: { open: '', closed: 'Abre el micrófono', silent: 'No llega sonido', notAllowed: 'Sin permiso', needsHttps: 'No se pudo abrir', failed: 'No se pudo abrir' },
     gradeIs: 'Y la nota es…',
     whoWins: '¿Quién gana?',
     tie: '¡Empate!',

@@ -54,6 +54,9 @@
 .lineup .lineup-hand-over { padding: calc(0.7 * var(--u)) calc(1.8 * var(--u)); font-size: calc(2.1 * var(--u)); background: var(--gold); box-shadow: none; }
 .lineup p { border: calc(0.5 * var(--u)) solid var(--gold); }
 .lineup span { display: block; font-size: calc(2.1 * var(--u)); }
+.mic-mark { display: inline-block; vertical-align: -0.14em; }
+.lineup .closed { opacity: 0.5; }
+.lineup .lineup-problem { margin: calc(0.3 * var(--u)) calc(-0.8 * var(--u)) 0; padding: calc(0.3 * var(--u)) calc(1.2 * var(--u)) calc(0.5 * var(--u)); border-radius: calc(1.6 * var(--u)); color: var(--gold); background: var(--ink); }
 
 .tv-fullscreen { position: absolute; top: 4vh; right: 4vh; padding: 1.8vh; border-radius: 50%; font-size: 3.6vh; background: var(--panel); box-shadow: var(--vinyl); transition: opacity 0.3s; }
 .tv-controls { position: absolute; top: 4vh; right: 13vh; display: flex; transition: opacity 0.3s; }
@@ -127,6 +130,9 @@
 .stage-energy div { height: 100%; background: var(--gold); transform-origin: left; transition: transform 0.3s; }
 .stage-singer.powered .stage-energy div { transform: scaleX(0) !important; transition: transform 10s linear; }
 .stage-singer.powered .stage-score { color: var(--gold); }
+.stage-singer.missing .stage-face { opacity: 0.45; }
+.stage-singer .stage-notice { font-size: 2.2vh; white-space: nowrap; }
+.stage-notice .mic-mark { font-size: 1.2em; color: var(--gold); }
 .stage-powers { position: absolute; top: 65vh; right: 0; left: 0; text-align: center; }
 .stage-powers p { font-size: 7vh; font-family: var(--display); font-weight: 400; text-shadow: var(--outline); animation: power 2.4s ease-out forwards; }
 .stage-powers strong { padding: 0 1.6vh; font-weight: 400; border-radius: 1.4vh; color: var(--ink); background: var(--color); text-shadow: none; }
@@ -283,6 +289,7 @@
   .stage-score { font-size: 7.6vw; }
   .stage-combo { top: 1.5vw; right: 2vw; padding: 0.2vw 1.8vw; border-radius: 4vw; font-size: 3.6vw; }
   .stage-energy { height: 1.6vw; margin-top: 1vw; }
+  .stage-singer .stage-notice { font-size: 3.2vw; white-space: normal; }
   .stage-rating { font-size: 6vw; }
   .stage-lane { top: 60vw; height: calc(100% - 96vw); }
   .stage-powers { top: auto; bottom: 38vw; }

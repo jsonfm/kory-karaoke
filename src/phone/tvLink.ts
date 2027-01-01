@@ -93,8 +93,8 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
     const { offset } = clocks.reduce((best, sample) => (sample.roundTrip < best.roundTrip ? sample : best));
     send({ type: 'voice', time: time + offset, ...sound });
   });
-  const sendMicrophone = () => send({ type: 'microphone', open: microphone.open() });
-  createEffect(on(microphone.open, sendMicrophone, { defer: true }));
+  const sendMicrophone = () => send({ type: 'microphone', open: microphone.open(), problem: microphone.problem() });
+  createEffect(on([microphone.open, microphone.problem], sendMicrophone, { defer: true }));
 
   const disconnect = () => {
     clearInterval(pinger);

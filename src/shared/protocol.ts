@@ -55,6 +55,11 @@ export type HostMessage =
   | { type: 'clearSongs' }
   | { type: 'end' };
 
+/** Why a phone could not open its microphone. */
+export type MicrophoneProblem = 'needsHttps' | 'notAllowed' | 'failed';
+/** What the TV knows of a microphone. `silent` is open, but no sound arrives from it. */
+export type MicrophoneStatus = 'closed' | 'open' | 'silent' | MicrophoneProblem;
+
 export type PhoneMessage =
   | HostMessage
   /** `pin` is only needed the first time; after that `token` is what the TV gave back and proves who this phone is. */
@@ -64,7 +69,7 @@ export type PhoneMessage =
   | { type: 'power' }
   /** Index into REACTIONS, so nobody can put free text on the screen. */
   | { type: 'reaction'; index: number }
-  | { type: 'microphone'; open: boolean }
+  | { type: 'microphone'; open: boolean; problem: MicrophoneProblem | null }
   /** `time` is already on the TV's clock. `pitch` is a MIDI note, maybe from the TV itself or from another singer. */
   | { type: 'voice'; time: number; pitch: number | null; volume: number }
   | { type: 'ping'; sentAt: number };
@@ -99,6 +104,8 @@ export type Singer = {
   /** From 0 to 1. */
   energy: number;
   powered: boolean;
+  /** Their microphone is open, but no sound arrives from it. */
+  silent: boolean;
   /** Phrases judged so far. Changes with every rating, even a repeated one. */
   judged: number;
 };

@@ -10,7 +10,7 @@ import { deviceLanguage, language, setLanguage, t, type AppLanguage } from '../s
 import { isImported } from '../shared/library';
 import { chooseMotion, motion, motionChoice, startLow } from '../shared/motion';
 import { deviceModel, deviceName, isComputer } from '../shared/names';
-import { DRUM_ROLL_MS, initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState, type VideoError, type VoiceLevel } from '../shared/protocol';
+import { DRUM_ROLL_MS, initialTvState, type HostControls, type HostMessage, type MicrophoneStatus, type NewTurn, type Person, type PhoneMessage, type TvState, type VideoError, type VoiceLevel } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import type { Effects } from './effects';
 import { createPairing } from './pairing';
@@ -121,6 +121,11 @@ export function createSession(library: Library) {
 
   const { reactions, react } = createReactions((phoneId) => names.get(phoneId) ?? '', colorOf);
 
+  /** By phone. Apart from `state`, because whoever knows a phone's id can control the karaoke. */
+  const [microphones, setMicrophones] = createStore<Record<string, MicrophoneStatus>>({});
+  /** The people of this turn who are not singing, because their microphone is not open. */
+  const [missing, setMissing] = createStore<{ name: string; color: string; microphone: MicrophoneStatus }[]>([]);
+
   const people = (): Person[] =>
     phones().map(({ id, name }) => ({ id: members.indexOf(id), name, color: colorOf(id), isHost: id === host() }));
 
@@ -143,6 +148,10 @@ export function createSession(library: Library) {
   };
 
   const updateSingers = () => {
+    setMicrophones(reconcile(Object.fromEntries(phones().map(({ id }) => [id, voices.microphoneOf(id)]))));
+    const singing = voices.active().map(({ phoneId }) => phoneId);
+    const absent = (current?.singers ?? []).map((id) => members[id]).filter((id) => !singing.includes(id));
+    setMissing(reconcile(absent.map((id) => ({ name: names.get(id) ?? '', color: colorOf(id), microphone: voices.microphoneOf(id) }))));
     setState('singers', reconcile(voices.views().map(({ phoneId, ...singer }) => ({ ...singer, name: names.get(phoneId) ?? '' }))));
     broadcast();
   };
@@ -420,7 +429,7 @@ export function createSession(library: Library) {
         return voices.hear(phoneId, message);
       case 'microphone':
         if (message.open) voices.openMicrophone(phoneId);
-        else voices.closeMicrophone(phoneId);
+        else voices.closeMicrophone(phoneId, message.problem);
         return updateSingers();
       case 'power':
         voices.usePower(phoneId);
@@ -579,6 +588,8 @@ export function createSession(library: Library) {
     people,
     colorOf,
     justJoined,
+    microphones,
+    missing,
     host,
     chart,
     voices,
