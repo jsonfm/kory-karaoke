@@ -160,3 +160,8 @@ test('resuming after seeking respects the new position', () => {
   run(judge, [newPerformance()], 0, 500, [null]);
   expect(judge.resumeAt(9500)).toBe(9500);
 });
+
+test('the song rests only away from its notes', () => {
+  const judge = createJudge(chartOf([note(5000), note(6400), note(12000)]));
+  expect([0, 4700, 5500, 6200, 7600, 9000, 11700, 14000].map(judge.isRest)).toEqual([true, false, false, false, false, true, false, true]);
+});

@@ -30,6 +30,8 @@ const RESUME_LEAD_MS = 2000;
 const GRADE_CURVE = 0.4;
 /** Voice frames over the notes, about 4 seconds. With less, the microphone failed and not the singer. */
 const HEARD_FRAMES = 100;
+/** Nobody starts or ends a note exactly on time. */
+const REST_MARGIN_MS = 500;
 /** Wait for the last data from the phones. */
 export const PHRASE_GRACE_MS = 450;
 
@@ -175,6 +177,12 @@ export function createJudge(chart: Chart, from = 0) {
   };
 
   return {
+    /** Whether the song asks nobody to sing at this time, as in the intro. */
+    isRest(time: number) {
+      const note = noteAt(time - REST_MARGIN_MS);
+      return note.start > time + REST_MARGIN_MS || note.end <= time - REST_MARGIN_MS;
+    },
+
     /** Takes a MIDI note, or null when there is no voice. */
     hear(performance: Performance, time: number, midi: number | null) {
       const elapsed = Math.min(MAX_FRAME_MS, Math.max(0, time - performance.lastTime));

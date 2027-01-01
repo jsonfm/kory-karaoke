@@ -8,6 +8,8 @@ export type EffectsLevel = 'off' | 'medium' | 'high';
 export type VoiceLevel = 'off' | 'normal' | 'high' | 'max';
 
 export const MAX_SINGERS = 4;
+/** A quieter sound is taken for the song playing on the TV, which would score by itself. The TV uses it until it learns how loud each phone hears the song. */
+export const MIN_VOLUME = 0.012;
 
 /** The drum roll before the grades. */
 export const DRUM_ROLL_MS = 3500;
@@ -59,7 +61,7 @@ export type PhoneMessage =
   /** Index into REACTIONS, so nobody can put free text on the screen. */
   | { type: 'reaction'; index: number }
   | { type: 'microphone'; open: boolean }
-  /** `time` is already on the TV's clock. `pitch` is a MIDI note. */
+  /** `time` is already on the TV's clock. `pitch` is a MIDI note, maybe from the TV itself or from another singer. */
   | { type: 'voice'; time: number; pitch: number | null; volume: number }
   | { type: 'ping'; sentAt: number };
 

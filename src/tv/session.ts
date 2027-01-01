@@ -348,7 +348,10 @@ export function createSession(library: Library) {
     setTimeout(() => showCalibration(null), CALIBRATION_NOTICE_MS);
   };
 
-  const setMusicVolume = () => player?.setVolume(MUSIC_VOLUME[state.voiceLevel]);
+  const setMusicVolume = () => {
+    player?.setVolume(MUSIC_VOLUME[state.voiceLevel]);
+    voices.musicChanged();
+  };
   createEffect(on(() => state.voiceLevel, setMusicVolume));
 
   const speakers = new Map<RTCRtpReceiver, HTMLAudioElement>();

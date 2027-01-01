@@ -7,6 +7,7 @@ import {
 } from '../game/scoring';
 import { MAX_SINGERS, type Singer } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
+import { createOwnVoice } from './ownVoice';
 import { createSongClock } from './songClock';
 
 /** Guess for phones not measured yet: TV speaker plus microphone. */
@@ -31,6 +32,7 @@ export type VideoTime = { time: number; advancing: boolean };
 export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (phoneId: string) => string) {
   const clock = createSongClock();
   const delays: Record<string, number> = JSON.parse(localStorage.getItem(STORAGE_KEYS.microphoneDelays) ?? '{}');
+  const ownVoice = createOwnVoice();
   const microphones = new Set<string>();
   const colors = new Map<string, string>();
   const performances = new Map<string, Performance>();
@@ -75,6 +77,7 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
       invited = singers;
       judged = 0;
       final = null;
+      ownVoice.forget();
       performances.clear();
       colors.clear();
       for (const { phoneId, color, performance } of resumed.singers) {
@@ -97,6 +100,9 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
       shift = ms;
     },
 
+    /** The TV plays the music louder or quieter from now on. */
+    musicChanged: () => ownVoice.forget(),
+
     openMicrophone: (phoneId: string) => void microphones.add(phoneId),
     closeMicrophone(phoneId: string) {
       microphones.delete(phoneId);
@@ -112,8 +118,9 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
     hear(phoneId: string, frame: VoiceFrame) {
       if (recording) return void recording.set(phoneId, [...(recording.get(phoneId) ?? []), frame]);
       if (!judge || !advancing || !active().some((singer) => singer.phoneId === phoneId)) return;
-      const sungAt = clock.at(frame.time - (delays[phoneId] ?? TYPICAL_DELAY_MS)) - shift;
-      judge.hear(performanceOf(phoneId), sungAt, frame.pitch);
+      const time = frame.time - (delays[phoneId] ?? TYPICAL_DELAY_MS);
+      const sungAt = clock.at(time) - shift;
+      judge.hear(performanceOf(phoneId), sungAt, ownVoice.hear(phoneId, { ...frame, time }, judge.isRest(sungAt)));
     },
 
     /** Called every frame. Returns the lyrics time and whether a phrase was judged. */

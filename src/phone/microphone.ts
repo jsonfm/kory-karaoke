@@ -2,14 +2,13 @@ import type { Heard } from '../shared/Kory';
 import { createSignal, onCleanup } from 'solid-js';
 import { t } from '../shared/language';
 import type { Texts } from '../shared/texts/es';
+import { MIN_VOLUME } from '../shared/protocol';
 import { detectPitch, volume } from './pitch';
 
 const FRAME_MS = 40;
 const WINDOW = 2048;
 /** With the call filters off, an iPhone hands over a voice some 17 dB too quiet: held notes measured -50 dB. */
 const IPHONE_GAIN = 7;
-/** Keeps out the song playing on the TV, which would score by itself. */
-const MIN_VOLUME = 0.012;
 const QUIETEST_DB = -60;
 const LOUDEST_DB = -12;
 /** A working microphone always picks up some noise. */
@@ -37,7 +36,7 @@ export const decibels = (level: number) => Math.round(QUIETEST_DB + level * (LOU
 export const NOTE_LEVEL = loudness(MIN_VOLUME);
 
 /** Must be called from a tap. */
-async function startCapture(measuring: () => boolean, onFrame: (frame: Frame) => void): Promise<Capture> {
+async function startCapture(onFrame: (frame: Frame) => void): Promise<Capture> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error(t().microphone.needsHttps);
   }
@@ -76,11 +75,10 @@ async function startCapture(measuring: () => boolean, onFrame: (frame: Frame) =>
     // iOS suspends audio on a call or when switching apps
     if (context.state !== 'running') return void context.resume();
     analyser.getFloatTimeDomainData(samples);
-    const loud = volume(samples);
     onFrame({
       time: performance.now() - halfWindow,
-      pitch: loud >= MIN_VOLUME || measuring() ? detectPitch(samples, context.sampleRate) : null,
-      volume: loud,
+      pitch: detectPitch(samples, context.sampleRate),
+      volume: volume(samples),
     });
   }, FRAME_MS);
 
@@ -110,8 +108,8 @@ async function startCapture(measuring: () => boolean, onFrame: (frame: Frame) =>
   };
 }
 
-/** This phone's microphone. `send` receives the note with the phone's own time. While `measuring`, the TV is what it must hear. */
-export function createMicrophone(measuring: () => boolean, send: (frame: Frame) => void) {
+/** This phone's microphone. `send` receives every note with the phone's own time, even the quiet ones that the phone does not show. */
+export function createMicrophone(send: (frame: Frame) => void) {
   const [open, setOpen] = createSignal(false);
   const [opening, setOpening] = createSignal(false);
   const [heard, setHeard] = createSignal(NOTHING);
@@ -148,11 +146,12 @@ export function createMicrophone(measuring: () => boolean, send: (frame: Frame) 
     let soundAt = performance.now();
     let noteAt = -Infinity;
     try {
-      const started = await startCapture(measuring, (frame) => {
+      const started = await startCapture((frame) => {
         const now = performance.now();
         if (frame.volume > 0) soundAt = now;
-        if (frame.pitch !== null) noteAt = now;
-        setHeard({ level: loudness(frame.volume), pitch: frame.pitch });
+        const pitch = frame.volume >= MIN_VOLUME ? frame.pitch : null;
+        if (pitch !== null) noteAt = now;
+        setHeard({ level: loudness(frame.volume), pitch });
         setSinging(now - noteAt < NOTE_HOLD_MS);
         send(frame);
       });

@@ -21,7 +21,7 @@ test('closing during the permission prompt turns the microphone off once it is a
   let allow!: (stream: unknown) => void;
   vi.stubGlobal('navigator', { userAgent: '', mediaDevices: { getUserMedia: () => new Promise((resolve) => (allow = resolve)) } });
 
-  const microphone = createMicrophone(() => false, () => {});
+  const microphone = createMicrophone(() => {});
   const opening = microphone.toggle();
   microphone.close();
   allow({ getTracks: () => [track], getAudioTracks: () => [track] });
