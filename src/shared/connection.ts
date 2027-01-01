@@ -14,7 +14,8 @@ type VoiceAnswer = { type: 'voiceAnswer'; sdp: string };
 
 const peerIdFor = (roomId: string) => `kory-karaoke-${roomId}`;
 
-export type RoomStatus = 'connecting' | 'ready' | 'unsupported';
+/** `elsewhere`: another tab of this browser holds the room. */
+export type RoomStatus = 'connecting' | 'ready' | 'elsewhere' | 'unsupported';
 
 export type ConnectedPhone = { id: string; name: string; language: AppLanguage };
 
@@ -55,40 +56,36 @@ export function openRoom(
   // Without an owner they would take it from each other forever, and a frozen tab would keep it without answering.
   const tab = makeToken();
   const ownsRoom = () => localStorage.getItem(STORAGE_KEYS.roomTab) === tab;
-  const claim = () => {
-    localStorage.setItem(STORAGE_KEYS.roomTab, tab);
-    start();
-  };
   const claimWhenSeen = () => {
-    if (!document.hidden && !ownsRoom()) claim();
+    if (document.hidden || ownsRoom()) return;
+    localStorage.setItem(STORAGE_KEYS.roomTab, tab);
+    handlers.onStatus('connecting');
+    clearTimeout(retry);
+    start();
   };
 
   const start = () => {
-    handlers.onStatus('connecting');
     peer?.destroy();
     const current = new Peer(peerIdFor(roomId), { token: storedId(STORAGE_KEYS.roomToken, TOKEN_LENGTH) });
     peer = current;
 
-    const restart = () => {
-      if (closed || peer !== current) return;
-      clearTimeout(retry);
-      retry = window.setTimeout(start, RETRY_MS);
-    };
-
+    // A tab opened before rooms had a token keeps this one until it is closed
+    let taken = false;
     current.on('open', () => handlers.onStatus('ready'));
     current.on('disconnected', () => {
       if (closed || peer !== current) return;
-      handlers.onStatus('connecting');
+      handlers.onStatus(taken || !ownsRoom() ? 'elsewhere' : 'connecting');
       // Its phones go to the tab that has the room now
       if (!ownsRoom()) return current.destroy();
-      // Phones already connected keep working, so the Peer is not destroyed
-      retry = window.setTimeout(() => {
-        if (!current.destroyed) current.reconnect();
-      }, RETRY_MS);
+      // Phones already connected keep working, so the Peer is kept. PeerJS destroys it if the room was taken from the start
+      retry = window.setTimeout(() => (current.destroyed ? start() : current.reconnect()), RETRY_MS);
     });
     current.on('error', (error) => {
-      if (error.type === 'browser-incompatible') handlers.onStatus('unsupported');
-      else if (error.type === 'unavailable-id' || current.destroyed) restart();
+      if (error.type === 'browser-incompatible') {
+        stop();
+        handlers.onStatus('unsupported');
+      }
+      taken = error.type === 'unavailable-id';
     });
     current.on('connection', (connection) => {
       let phoneId: string | undefined;
@@ -136,13 +133,16 @@ export function openRoom(
       });
     });
   };
-  claim();
+  claimWhenSeen();
   document.addEventListener('visibilitychange', claimWhenSeen);
+  // Two windows side by side are both visible
+  window.addEventListener('focus', claimWhenSeen);
 
   const stop = () => {
     closed = true;
     clearTimeout(retry);
     document.removeEventListener('visibilitychange', claimWhenSeen);
+    window.removeEventListener('focus', claimWhenSeen);
   };
 
   return {

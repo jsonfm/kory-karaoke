@@ -4,6 +4,7 @@ import Artwork from '../shared/Artwork';
 import { CALM } from '../shared/band/acting';
 import Band from '../shared/band/Band';
 import { BAND, KORY } from '../shared/band/characters';
+import Face from '../shared/band/Face';
 import Icon from '../shared/Icon';
 import { t } from '../shared/language';
 import { turnSingers } from '../shared/text';
@@ -33,6 +34,7 @@ function Welcome(props: { session: Session }) {
   const { state, roomId, tvName, pin, status, phones, host, soundReady } = props.session;
   const message = () => {
     if (status() === 'unsupported') return t().tv.unsupported;
+    if (status() === 'elsewhere') return t().tv.elsewhereHelp;
     if (status() === 'connecting') return t().tv.connecting;
     if (phones().length === 0 && state.turns.length && soundReady()) return t().tv.pressToStart;
     if (phones().length === 0) return t().tv.useCamera;
@@ -46,7 +48,7 @@ function Welcome(props: { session: Session }) {
       <p class="tv-brand">
         <img src="logo.svg" alt="Kory Karaoke" /> {t().tv.on} <strong class="tv-name">{tvName()}</strong>
       </p>
-      <h1>{t().tv.scan}</h1>
+      <h1>{status() === 'elsewhere' ? t().tv.elsewhere : t().tv.scan}</h1>
       <div class="tv-enter">
         <p class="tv-pin">
           PIN <strong>{pin()}</strong>
@@ -137,6 +139,37 @@ function NextTurns(props: { session: Session }) {
   );
 }
 
+/** Who is connected. A press on a name hands over the control. */
+export function People(props: { session: Session }) {
+  const { phones, host, colorOf, giveControl } = props.session;
+  return (
+    <Show when={phones().length > 0}>
+      <section class="tv-people">
+        <h2>{t().inTheRoom}</h2>
+        <ul>
+          <For each={phones()}>
+            {(phone) => (
+              <li>
+                <button
+                  aria-label={phone.id === host() ? undefined : t().people.handOver(phone.name)}
+                  disabled={phone.id === host()}
+                  onClick={() => giveControl(phone.id)}
+                >
+                  <Face color={colorOf(phone.id)} />
+                  <span class="tv-people-name">{phone.name}</span>
+                  <Show when={phone.id === host()}>
+                    <span class="tv-people-host">{t().tv.host}</span>
+                  </Show>
+                </button>
+              </li>
+            )}
+          </For>
+        </ul>
+      </section>
+    </Show>
+  );
+}
+
 /** What the TV shows between songs. Until someone arrives it is a title screen, with Kory as large as it can be. */
 export default function Lobby(props: { session: Session; onOpenCatalog(): void }) {
   const { state, phones, soundReady } = props.session;
@@ -146,11 +179,11 @@ export default function Lobby(props: { session: Session; onOpenCatalog(): void }
       <Welcome session={props.session} />
       <NextTurns session={props.session} />
       <div class="tv-controls">
-        {/* Browsers only allow sound after a press on this screen, and the phone cannot do it */}
-        <Show when={!soundReady()}>
+        {/* Browsers only allow sound after a press on this screen, and the phone cannot do it. Without a turn there is nothing to hear */}
+        <Show when={state.turns.length && !soundReady()}>
           <p class="tv-sound">{t().tv.pressForSound}</p>
         </Show>
-        <button classList={{ main: soundReady() }} onClick={props.onOpenCatalog}>
+        <button classList={{ main: !state.turns.length || soundReady() }} onClick={props.onOpenCatalog}>
           <Icon name="search" />
           <span>{t().songs}</span>
         </button>
