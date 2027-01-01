@@ -7,6 +7,8 @@ import { t } from '../shared/language';
 import type { Singer } from '../shared/protocol';
 import Score from '../shared/Score';
 import { ratingWord } from '../shared/text';
+import MicrophoneMark from './MicrophoneMark';
+import type { Session } from './session';
 import type { LiveSinger, Singing } from './singing';
 
 const SHOW_AHEAD_MS = 5000;
@@ -22,7 +24,7 @@ const fontSize = (phrase: Phrase) => {
   return `${Math.min((MAX_FONT_VH * window.innerHeight) / 100, (0.88 * window.innerWidth) / (letters * LETTER_WIDTH))}px`;
 };
 
-export default function Stage(props: { chart: Chart; voices: Singing; singers: Singer[]; visible: boolean; light: boolean; onScored(): void }) {
+export default function Stage(props: { chart: Chart; voices: Singing; singers: Singer[]; missing: Session['missing']; visible: boolean; light: boolean; onScored(): void }) {
   let canvas!: HTMLCanvasElement;
   let line: HTMLParagraphElement | undefined;
   const [phraseIndex, setPhraseIndex] = createSignal(0);
@@ -76,15 +78,31 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
               <Show when={singer.multiplier > 1 && singer.multiplier} keyed>
                 {(multiplier) => <span class="stage-combo">x{multiplier}</span>}
               </Show>
-              <div class="stage-energy">
-                <div style={{ transform: `scaleX(${singer.powered ? 1 : (live[i()]?.energy ?? singer.energy)})` }} />
-              </div>
+              <Show
+                when={singer.silent}
+                fallback={
+                  <div class="stage-energy">
+                    <div style={{ transform: `scaleX(${singer.powered ? 1 : (live[i()]?.energy ?? singer.energy)})` }} />
+                  </div>
+                }
+              >
+                <p class="stage-notice"><MicrophoneMark status="silent" /> {t().tv.microphoneNotice.silent}</p>
+              </Show>
               <Show when={singer.judged} keyed>
                 <span class="stage-rating">
                   {singer.rating && ratingWord(singer.rating, singer.judged)}
                   {singer.comeback ? ` ${t().tv.comeback}` : ''}
                 </span>
               </Show>
+            </div>
+          )}
+        </For>
+        <For each={props.missing}>
+          {(person) => (
+            <div class="stage-singer missing">
+              <Face class="stage-face" color={person.color} />
+              <strong>{person.name}</strong>
+              <p class="stage-notice"><MicrophoneMark status={person.microphone} /> {t().tv.microphoneNotice[person.microphone]}</p>
             </div>
           )}
         </For>

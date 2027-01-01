@@ -301,6 +301,7 @@ export const en: Texts = {
     sings: (names) => `Singing: ${names}`,
     silent: (names) => `Microphone still off: ${names}`,
     openMicrophone: 'Turn on the microphone on your phone to sing',
+    microphoneNotice: { open: '', closed: 'Turn on your microphone', silent: 'No sound arrives', notAllowed: 'No permission', needsHttps: 'Could not turn on', failed: 'Could not turn on' },
     gradeIs: 'And the grade is…',
     whoWins: 'Who wins?',
     tie: 'It’s a tie!',

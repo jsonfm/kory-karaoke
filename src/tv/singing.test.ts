@@ -47,3 +47,22 @@ test('phones get the points of the phrase being sung, and the results only those
   expect(singing.views()[0].score).toBe(0);
   now.mockRestore();
 });
+
+test('the TV tells apart a microphone that is open, silent, closed or not allowed', () => {
+  let ms = 0;
+  const now = vi.spyOn(performance, 'now').mockImplementation(() => ms);
+  const singing = createSinging(() => undefined, () => COLORS[0]);
+  expect(singing.microphoneOf('ana')).toBe('closed');
+  singing.closeMicrophone('ana', 'notAllowed');
+  expect(singing.microphoneOf('ana')).toBe('notAllowed');
+
+  singing.openMicrophone('ana');
+  for (; ms < 5000; ms += 40) singing.hear('ana', { time: ms, pitch: null, volume: 0.0001 });
+  expect(singing.microphoneOf('ana')).toBe('open');
+  for (; ms < 10000; ms += 40) singing.hear('ana', { time: ms, pitch: null, volume: 0 });
+  expect(singing.microphoneOf('ana')).toBe('silent');
+
+  singing.closeMicrophone('ana');
+  expect(singing.microphoneOf('ana')).toBe('closed');
+  now.mockRestore();
+});

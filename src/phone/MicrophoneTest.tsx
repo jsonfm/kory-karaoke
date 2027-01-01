@@ -1,7 +1,8 @@
 import { Show, createEffect, createSignal } from 'solid-js';
 import { GOLD, type Heard } from '../shared/Kory';
 import { t } from '../shared/language';
-import { NOTE_LEVEL, decibels } from './microphone';
+import { decibels } from '../shared/voice';
+import { NOTE_LEVEL } from './microphone';
 import type { TvLink } from './tvLink';
 
 /** Ten seconds, so the six beeps of the delay test fit. */
