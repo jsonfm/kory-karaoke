@@ -164,8 +164,8 @@ export const es = {
   },
 
   join: {
-    backTo: (tv: string | undefined) => `Volver a ${tv ?? 'la TV'}`,
-    otherTvs: 'Otras TV en tu red',
+    goBack: 'Volver',
+    lastTv: 'Tu última TV',
     chooseTv: 'Elige tu TV',
     searching: 'Buscando en tu red…',
     help: '¿No aparece? Abre el karaoke en la pantalla grande y usa el mismo wifi, o escanea su QR.',

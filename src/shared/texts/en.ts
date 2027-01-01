@@ -160,8 +160,8 @@ export const en: Texts = {
   },
 
   join: {
-    backTo: (tv) => `Back to ${tv ?? 'the TV'}`,
-    otherTvs: 'Other TVs on your network',
+    goBack: 'Go back',
+    lastTv: 'Your last TV',
     chooseTv: 'Choose your TV',
     searching: 'Searching your network…',
     help: 'Not there? Open the karaoke on the big screen and use the same Wi-Fi, or scan its QR code.',
