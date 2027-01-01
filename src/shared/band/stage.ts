@@ -2,7 +2,8 @@ import { CircleGeometry, Color, GLSL3, Mesh, MeshBasicMaterial, PerspectiveCamer
 import { measureFrame, motion, reducedMotion } from '../motion';
 import { act, blinks, type Look, type Moment } from './acting';
 import type { Character } from './characters';
-import { createRig, HEAD_HEIGHT, type Rig } from './rig';
+import { HEAD_HEIGHT } from './materials';
+import { createRig, type Rig } from './rig';
 import { RINGS, RINGS_FRAGMENT, RINGS_VERTEX } from './shaders';
 
 /** Soft edges cost the most: without a graphics card, two thirds of the time. Simpler materials saved less than a tenth, so every level has the same ones. */

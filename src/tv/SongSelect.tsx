@@ -11,12 +11,12 @@ import { filterSongs, isImported, NO_FILTER } from '../shared/library';
 import Scoring from '../shared/Scoring';
 
 const SINGERS: Record<Genre, Character['id']> = {
-  bachata: 'cabaret',
+  bachata: 'gala',
   ballad: 'balada',
-  electronic: 'electro',
+  electronic: 'cabaret',
   pop: 'pop',
   regional_mexican: 'tropical',
-  rock: 'rock',
+  rock: 'rockera',
   sertanejo: 'urbano',
   vallenato: 'disco',
 };

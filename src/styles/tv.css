@@ -115,7 +115,7 @@
 /* The head stands out of its panel */
 .stage-singer { position: relative; min-width: 20vw; margin-right: 1.4vw; padding: 1.4vh 2.2vh 2vh 14.5vh; border-radius: 3vh; background: var(--ink); transition: box-shadow 0.15s; }
 .stage-singer.hit { box-shadow: 0 0 0 0.6vh var(--color); }
-.stage-face { position: absolute; top: -2.4vh; left: -1.4vh; width: 16vh; height: 16vh; transition: transform 0.15s; }
+.stage-face { position: absolute; top: -2.4vh; left: -2.4vh; width: 16vh; height: 16vh; transition: transform 0.15s; }
 .stage-singer.hit .stage-face { transform: scale(1.1); }
 .stage-singer strong { display: block; max-width: 12vw; padding-right: 7vh; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 2.8vh; font-weight: 800; }
 .stage-score { font-size: 6.4vh; font-family: var(--display); font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }

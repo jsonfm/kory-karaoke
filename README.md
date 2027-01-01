@@ -62,7 +62,7 @@ E
 - `src/shared`: code used by both
 - `tools/ultrastar`: creates songs from audio
 - `tools/show-music`: composes the music of the results
-- `tools/characters`: builds the 3D models of the singers. Run `bun tools/characters/build.ts` after changing a shape
+- `tools/characters`: builds the 3D models of the singers. Run `bun tools/characters/build.ts` after changing a shape, and then `bun tools/characters/photos.ts`, which needs Chrome, to draw their pictures, the icon and the logo again
 
 There is no backend. The TV and phones connect over WebRTC, paired by [PeerJS](https://peerjs.com). Every push to `main` publishes the site to GitHub Pages.
 

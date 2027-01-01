@@ -1,63 +1,61 @@
-import type { HEADS, OUTFITS } from '../../../tools/characters/shapes';
-import type { Material } from './materials';
+import type { Arms } from './acting';
 
 /** How a face is when nothing happens. Lids go from -1, closed, to 1, wide open. Brows are a height over the eyes. */
-export type Face = { lids: [number, number]; gaze: [number, number]; brows: [number, number]; lidTilt: number };
+export type Face = { lids: [number, number]; gaze: [number, number]; brows: [number, number] };
 
 export type Character = {
-  id: 'balada' | 'rock' | 'pop' | 'disco' | 'tropical' | 'cabaret' | 'electro' | 'urbano';
+  id: 'gala' | 'balada' | 'pop' | 'disco' | 'tropical' | 'cabaret' | 'rockera' | 'urbano';
   /** Of the person who sings with it, in the whole app. */
   color: string;
-  hair: keyof typeof HEADS;
-  outfit: keyof typeof OUTFITS;
-  colors: Partial<Record<Material, string>>;
-  /** From the shoulder. `short` ones end at the elbow. */
-  sleeves: 'none' | 'short' | 'long' | 'thick';
+  skin: string;
+  /** Color of the iris, outside and near the pupil. */
+  eyes: { colors: [string, string]; size: number };
   face: Face;
-  pose: 'up' | 'sky' | 'hip' | 'open';
+  /** How it stands. */
+  arms: Arms;
 };
 
-/** One per singer, in order of arrival. No white or yellow: those are the notes and the power. */
+/** One per singer, in order of arrival. */
 export const BAND: Character[] = [
   {
-    id: 'rock', color: '#ff5d73', hair: 'quiff', outfit: 'rock', sleeves: 'long', pose: 'sky',
-    colors: { skin: '#ff3f58', hair: '#2b2430', cloth: '#272029', trim: '#eeece6', shoe: '#c01f38' },
-    face: { lids: [0.18, 0.42], gaze: [0.2, 0], brows: [0.55, 0.68], lidTilt: -0.12 },
+    id: 'gala', color: '#ff5d73', skin: '#ff4058', eyes: { colors: ['#86d451', '#0f4023'], size: 1 },
+    face: { lids: [0.44, 0.62], gaze: [0.16, 0.02], brows: [0.57, 0.63] },
+    arms: [-0.98, 1.02, 0.2, -1.3, 1.46, 0.38, 1.02, 1.3, 0.15, 1.42, 1.86, 0.3],
   },
   {
-    id: 'pop', color: '#43d3ff', hair: 'buns', outfit: 'tutu', sleeves: 'none', pose: 'up',
-    colors: { skin: '#43d3ff', hair: '#ff4fa3', cloth: '#ff7ac0', trim: '#ffe14a', shoe: '#ff4fa3' },
-    face: { lids: [0.85, 0.85], gaze: [0.02, 0.08], brows: [0.63, 0.66], lidTilt: 0 },
+    id: 'pop', color: '#43d3ff', skin: '#2fc3ea', eyes: { colors: ['#ffc845', '#7a2a08'], size: 1.07 },
+    face: { lids: [0.95, 0.95], gaze: [0.05, 0.12], brows: [0.64, 0.66] },
+    arms: [-0.98, 1.02, 0.2, -1.3, 1.46, 0.38, 0.98, 1.02, 0.2, 1.3, 1.46, 0.38],
   },
   {
-    id: 'urbano', color: '#6fe37c', hair: 'cap', outfit: 'hoodie', sleeves: 'thick', pose: 'open',
-    colors: { skin: '#5fdc6c', hair: '#2b2f8f', cloth: '#4046c8', trim: '#ffd23f', shoe: '#f2f2f2' },
-    face: { lids: [0.1, 0.1], gaze: [-0.2, 0], brows: [0.6, 0.62], lidTilt: 0 },
+    id: 'urbano', color: '#6fe37c', skin: '#3ccb68', eyes: { colors: ['#9a5a30', '#2a0f05'], size: 1 },
+    face: { lids: [0.44, 0.44], gaze: [0.14, 0], brows: [0.51, 0.56] },
+    arms: [-0.96, 0.92, 0.24, -1.34, 0.98, 0.5, 0.98, 1.12, 0.2, 1.38, 1.5, 0.36],
   },
   {
-    id: 'balada', color: '#a98bff', hair: 'long', outfit: 'sequins', sleeves: 'none', pose: 'hip',
-    colors: { skin: '#9a78ff', hair: '#2a1430', sequins: '#ffc53a', shoe: '#ffc53a' },
-    face: { lids: [0.05, 0.05], gaze: [-0.12, 0.1], brows: [0.6, 0.6], lidTilt: 0 },
+    id: 'balada', color: '#a98bff', skin: '#a07cff', eyes: { colors: ['#4fd6c4', '#0c3350'], size: 1 },
+    face: { lids: [0.5, 0.5], gaze: [-0.1, 0.05], brows: [0.63, 0.63] },
+    arms: [-0.98, 1.02, 0.2, -1.3, 1.46, 0.38, 0.88, 0.84, 0.32, 0.42, 1, 0.72],
   },
   {
-    id: 'disco', color: '#ff8a2b', hair: 'afro', outfit: 'disco', sleeves: 'long', pose: 'sky',
-    colors: { skin: '#ff8a2b', hair: '#3a1c22', cloth: '#efece4', trim: '#7a2fd0', shoe: '#7a2fd0' },
-    face: { lids: [0.4, 0.4], gaze: [-0.25, 0.04], brows: [0.63, 0.66], lidTilt: 0 },
+    id: 'disco', color: '#ff8a2b', skin: '#ff962b', eyes: { colors: ['#a8683a', '#2a0d04'], size: 0.98 },
+    face: { lids: [0.42, 0.42], gaze: [-0.12, 0.02], brows: [0.55, 0.55] },
+    arms: [-0.98, 0.92, 0.18, -1.36, 1.14, 0.42, 0.96, 1.42, 0.15, 1.34, 1.98, 0.28],
   },
   {
-    id: 'cabaret', color: '#ff9fe5', hair: 'bob', outfit: 'cabaret', sleeves: 'none', pose: 'open',
-    colors: { skin: '#ff86dc', hair: '#2a2533', cloth: '#16806e', feathers: '#ffe9f4', shoe: '#16806e' },
-    face: { lids: [0.12, 0.12], gaze: [0.28, 0.04], brows: [0.63, 0.66], lidTilt: 0.08 },
+    id: 'cabaret', color: '#ff9fe5', skin: '#f583d2', eyes: { colors: ['#4aa8ff', '#0a1f66'], size: 1 },
+    face: { lids: [0.38, 0.52], gaze: [0.14, 0.03], brows: [0.62, 0.66] },
+    arms: [-0.98, 0.98, 0.2, -1.4, 1.1, 0.4, 0.98, 1.08, 0.2, 1.38, 1.46, 0.36],
   },
   {
-    id: 'tropical', color: '#6e9cff', hair: 'hat', outfit: 'floral', sleeves: 'short', pose: 'up',
-    colors: { skin: '#5a8bff', hair: '#c01f38', floral: '#0f8f86', trim: '#ff5a3c', shoe: '#e8a53a' },
-    face: { lids: [0.3, 0.3], gaze: [0.02, 0.12], brows: [0.6, 0.62], lidTilt: 0 },
+    id: 'tropical', color: '#6e9cff', skin: '#3d86ff', eyes: { colors: ['#c98a3c', '#3a1505'], size: 0.96 },
+    face: { lids: [0.72, 0.72], gaze: [0.1, 0.06], brows: [0.56, 0.56] },
+    arms: [-0.98, 0.98, 0.2, -1.36, 1.3, 0.4, 1, 1.16, 0.15, 1.4, 1.68, 0.3],
   },
   {
-    id: 'electro', color: '#1fc7a6', hair: 'ponytail', outfit: 'jumpsuit', sleeves: 'long', pose: 'hip',
-    colors: { skin: '#1fc7a6', hair: '#ff6a2b', cloth: '#2a1a5e', trim: '#ff5db0', shoe: '#ff5db0' },
-    face: { lids: [0.65, 0.65], gaze: [-0.08, 0.14], brows: [0.63, 0.66], lidTilt: 0 },
+    id: 'rockera', color: '#ffcf2b', skin: '#ffcf2b', eyes: { colors: ['#a274ff', '#25095e'], size: 1 },
+    face: { lids: [0.48, 0.66], gaze: [-0.14, 0.03], brows: [0.6, 0.67] },
+    arms: [-1, 1.26, 0.15, -1.4, 1.84, 0.3, 0.9, 0.86, 0.3, 0.5, 0.96, 0.74],
   },
 ];
 
