@@ -3,6 +3,7 @@ import Icon from '../shared/Icon';
 import Kory, { BUST } from '../shared/Kory';
 import { t } from '../shared/language';
 import { joinNames } from '../shared/text';
+import HapticButton from './HapticButton';
 import type { TvLink } from './tvLink';
 
 export const colorOf = (link: TvLink) => link.tv.me?.color ?? link.tv.color;
@@ -42,13 +43,13 @@ export default function MicrophoneButton(props: { link: TvLink; onSing(): void }
   const { title, hint, press } = microphoneSwitch(props.link, props.onSing);
   return (
     <div class="mic">
-      <button class="mic-panel" classList={{ on: open() }} onClick={press}>
+      <HapticButton class={open() ? 'mic-panel on' : 'mic-panel'} onTap={press}>
         <Kory heard={heard} me={tv.me} color={colorOf(props.link)} asleep={!open()} framing={BUST} />
         <span>
           <strong>{title()}</strong>
           <span>{hint()}</span>
         </span>
-      </button>
+      </HapticButton>
       <Show when={error()}>
         <p class="phone-error" role="alert">{error()}</p>
       </Show>
