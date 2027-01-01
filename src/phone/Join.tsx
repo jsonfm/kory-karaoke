@@ -2,6 +2,7 @@ import { For, Show, onCleanup } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 import { findTvs, type NearbyTv } from '../shared/discovery';
 import { t } from '../shared/language';
+import LegalLinks from '../shared/Legal';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import { paintPage } from './paintPage';
 
@@ -41,6 +42,7 @@ export default function Join() {
         <p role="status">{otherTvs().length ? '' : t().join.searching}</p>
         <p>{t().join.help}</p>
         <a class="phone-link" href={TV_HASH}>{t().join.useAsTv}</a>
+        <LegalLinks />
       </section>
     </main>
   );

@@ -3,7 +3,7 @@ import type { Song } from '../game/songs';
 import Artwork from '../shared/Artwork';
 import { t } from '../shared/language';
 import { newTurn } from '../shared/library';
-import { PhoneGraphics } from '../shared/settings';
+import { About, PhoneGraphics } from '../shared/settings';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
 import YouTubeLinks from '../shared/YouTubeLinks';
@@ -83,6 +83,7 @@ function Guest(props: { link: TvLink; onSing(): void }) {
       <People link={props.link} />
       <MicrophoneTest microphone={props.link.microphone} />
       <PhoneGraphics />
+      <About />
     </section>
   );
 }

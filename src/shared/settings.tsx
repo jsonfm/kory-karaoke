@@ -1,6 +1,7 @@
 import { Show, createSignal } from 'solid-js';
 import type { Library } from './createLibrary';
 import { language, LANGUAGE_NAMES, t } from './language';
+import LegalLinks from './Legal';
 import { chooseMotion, motion, motionChoice, type MotionChoice, type MotionLevel } from './motion';
 import type { HostControls } from './protocol';
 import Segments from './Segments';
@@ -161,6 +162,16 @@ export function LightMode(props: { controls: HostControls }) {
         value={tv.state.light ? 'on' : 'off'}
         onChoose={(choice) => send({ type: 'light', on: choice === 'on' })}
       />
+    </section>
+  );
+}
+
+export function About() {
+  return (
+    <section>
+      <h2>{t().about.title}</h2>
+      <p>{t().about.summary}</p>
+      <LegalLinks />
     </section>
   );
 }
