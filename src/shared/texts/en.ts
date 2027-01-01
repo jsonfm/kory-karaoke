@@ -20,6 +20,7 @@ export const en: Texts = {
   points: (points) => `${points} points`,
 
   catalog: {
+    all: 'All',
     search: 'Search for a song or artist',
     searchHint: 'Song or artist',
     clearSearch: 'Clear search',
@@ -259,7 +260,6 @@ export const en: Texts = {
     name: 'Name of this TV',
     nameHelp: 'Phones see this name when they choose where to join.',
     catalog: 'Songs and settings',
-    scanToSing: 'Scan to sing and enter the PIN',
     qr: 'QR code to join',
     unsupported: 'This browser cannot connect to phones. Try another one.',
     connecting: 'Getting the room ready…',
@@ -273,7 +273,6 @@ export const en: Texts = {
     orOpen: (url) => `Or open ${url} and choose`,
     nextTurns: 'Up next',
     more: (turns) => `And ${turns} more`,
-    chooseHost: 'Choose who controls the karaoke',
     host: 'In control',
     pressForSound: 'Press OK to turn on the sound',
     nextTurn: 'Next turn',

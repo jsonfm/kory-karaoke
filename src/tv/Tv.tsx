@@ -8,6 +8,7 @@ import Catalog from './Catalog';
 import { startEffects } from './effects';
 import { canFullscreen, fullscreen, toggleFullscreen } from './fullscreen';
 import Lobby from './Lobby';
+import { moveFocus } from './moveFocus';
 import Reactions from './Reactions';
 import { createSession, type Session } from './session';
 import { Results, SongIntro, WaitingScreen, winnerOf } from './SongScreens';
@@ -48,6 +49,7 @@ function listenToPresses(session: Session) {
     session.resume();
   };
   const onKey = (event: KeyboardEvent) => {
+    moveFocus(event);
     if (inDialog()) return;
     if (event.key.toLowerCase() === 'f' && canFullscreen && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) {
       return toggleFullscreen();
@@ -169,7 +171,7 @@ export default function Tv() {
       </Show>
       <canvas ref={canvas} class="tv-effects" />
 
-      <Show when={!state.song}>
+      <Show when={!state.song && !catalogOpen()}>
         <Lobby session={session} onOpenCatalog={() => setCatalogOpen(true)} />
       </Show>
 

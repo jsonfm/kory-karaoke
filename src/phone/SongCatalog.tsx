@@ -1,23 +1,14 @@
 import { For, Show, createEffect, createMemo, on, type JSX } from 'solid-js';
 import type { SetStoreFunction } from 'solid-js/store';
 import type { Genre, Language, Song } from '../game/songs';
-import Artwork from './Artwork';
-import type { Library } from './createLibrary';
-import Icon from './Icon';
-import { t } from './language';
-import { filterSongs, isImported, NO_FILTER, type SongFilter } from './library';
+import Artwork from '../shared/Artwork';
+import type { Library } from '../shared/createLibrary';
+import Icon from '../shared/Icon';
+import { t } from '../shared/language';
+import { filterSongs, isImported, NO_FILTER, type SongFilter } from '../shared/library';
+import Scoring from '../shared/Scoring';
 
 const artistsOf = (songs: Song[]) => [...new Set(songs.map((song) => song.artist))];
-const letterOf = (artist: string) => artist.normalize('NFD').toUpperCase().match(/^\p{L}/u)?.[0] ?? '#';
-
-/** Songs with notes stand out with the bars that the big screen draws for them. */
-function Scoring(props: { song: Song }) {
-  return (
-    <Show when={props.song.chart} fallback={props.song.lrclib_id && <span class="scoring">{t().catalog.rhythm}</span>}>
-      <span class="scoring pitch"><Icon name="notes" />{t().catalog.pitch}</span>
-    </Show>
-  );
-}
 
 function FilterSelect(props: { label: string; all: string; value: string; onChange(value: string): void; children: JSX.Element }) {
   return (
@@ -93,21 +84,12 @@ function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStore
   );
 }
 
-function Letters(props: { songs: Song[]; onJump(letter: string): void }) {
-  const letters = () => [...new Set(artistsOf(props.songs).map(letterOf))];
-  return (
-    <nav class="letters" aria-label={t().catalog.letters}>
-      <For each={letters()}>{(letter) => <button onClick={() => props.onJump(letter)}>{letter}</button>}</For>
-    </nav>
-  );
-}
-
 function Shelves(props: { songs: Song[]; onPick(song: Song): void }) {
   return (
     <div class="shelves">
       <For each={artistsOf(props.songs)}>
         {(artist) => (
-          <section data-letter={letterOf(artist)}>
+          <section>
             <h2>{artist}</h2>
             <div class="shelf">
               <For each={props.songs.filter((song) => song.artist === artist)}>
@@ -174,15 +156,15 @@ export default function SongCatalog(props: {
   const results = createMemo(() => filterSongs(songs(), filter));
   let bar!: HTMLDivElement;
   let list!: HTMLDivElement;
-  const showBelowBar = (element: HTMLElement) => {
-    element.style.scrollMarginTop = `${bar.offsetHeight + 16}px`;
-    element.scrollIntoView();
-  };
   // The bar stays in view, so a search can start far down the list, where the new results would be out of sight
   createEffect(
     on(
       () => ({ ...filter }),
-      () => list.getBoundingClientRect().top < bar.getBoundingClientRect().bottom && showBelowBar(list),
+      () => {
+        if (list.getBoundingClientRect().top >= bar.getBoundingClientRect().bottom) return;
+        list.style.scrollMarginTop = `${bar.offsetHeight + 16}px`;
+        list.scrollIntoView();
+      },
       { defer: true },
     ),
   );
@@ -190,9 +172,6 @@ export default function SongCatalog(props: {
     <>
       <div class="search-bar" ref={bar}>
         <Filters songs={songs()} filter={filter} setFilter={setFilter} />
-        <Show when={!filtering()}>
-          <Letters songs={songs()} onJump={(letter) => showBelowBar(list.querySelector<HTMLElement>(`[data-letter="${letter}"]`)!)} />
-        </Show>
       </div>
       <Show when={props.error}>
         <p class="phone-error" role="alert">{props.error}</p>

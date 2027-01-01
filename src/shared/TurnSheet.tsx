@@ -64,7 +64,7 @@ export default function TurnSheet(props: {
             </For>
           </div>
         </Show>
-        <button class="sheet-main" onClick={() => add(true)}>{t().turns.singNow}</button>
+        <button class="sheet-main" autofocus onClick={() => add(true)}>{t().turns.singNow}</button>
         <button class="sheet-second" onClick={() => add(false)}>{t().turns.addToTurns}</button>
       </div>
     </dialog>

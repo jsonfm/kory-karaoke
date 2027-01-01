@@ -2,9 +2,9 @@ import type { Song } from '../game/songs';
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
 import { t } from '../shared/language';
-import SongCatalog from '../shared/SongCatalog';
 import Turns from '../shared/Turns';
 import MicrophoneButton from './MicrophoneButton';
+import SongCatalog from './SongCatalog';
 import type { TvLink } from './tvLink';
 
 /** The host's home screen. The library lives outside, so its filter survives opening the player. */

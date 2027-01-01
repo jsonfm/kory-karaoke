@@ -1,4 +1,4 @@
-/* The catalog on the TV shares most of these rules. */
+/* The settings on the TV share most of these rules. */
 .solid-button, .quiet-button, .join-back, .tv-list a, .chips button, .sheet-main, .sheet-second, .library-header button, .filters button, .filters select, .clear-filters, .add-link,
 .file-button, .calibrate, .link-row button, .reactions button, .mini, .my-result, .mic-panel { box-shadow: var(--vinyl); }
 .solid-button:active, .quiet-button:active, .join-back:active, .sheet-main:active, .sheet-second:active, .calibrate:active { transform: translateY(2px); box-shadow: inset 0 0.1em 0 rgba(0, 0, 0, 0.2); }
@@ -169,8 +169,6 @@
 .search-bar { position: -webkit-sticky; position: sticky; top: calc(10px + env(safe-area-inset-top)); z-index: 1; margin-top: 18px; }
 /* Keeps what the keyboard reaches out of the bar */
 .card, .results button { scroll-margin-top: 200px; }
-/* Only the big screen has room for them */
-.letters { display: none; }
 .search { position: relative; }
 .search > .icon { position: absolute; z-index: 1; top: 15px; left: 18px; font-size: 22px; color: var(--ink); pointer-events: none; }
 .search input { width: 100%; height: 52px; padding: 0 52px; border-radius: 26px; font-size: 16px; font-weight: 600; color: var(--ink); background: #fff; }
