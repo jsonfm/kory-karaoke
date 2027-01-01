@@ -11,7 +11,6 @@ import tyro
 
 from .chart import to_ultrastar
 from .lyrics import correct, search_lyrics
-from .models import Models
 from .youtube import download
 
 MEDIA = {".aac", ".aiff", ".flac", ".m4a", ".mkv", ".mov", ".mp3", ".mp4", ".ogg", ".opus", ".wav", ".webm"}
@@ -40,6 +39,14 @@ def find_songs(folder: Path) -> list[Song]:
 
 def create_charts(songs: list[Song]) -> bool:
     """Returns whether every song worked. The GPU takes one song at a time while the CPU reads the next one."""
+    # Takes seconds to load, and a run that only updates the .zip does not need it
+    try:
+        from .models import Models
+    except ImportError as error:
+        if "libcuda" not in str(error):
+            raise
+        sys.exit("En Linux hace falta una tarjeta NVIDIA con su driver")
+
     models = Models()
     with ThreadPoolExecutor(1) as gpu, ThreadPoolExecutor(2) as workers:
 

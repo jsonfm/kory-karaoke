@@ -42,7 +42,7 @@ E
 
 ## Create songs
 
-`tools/ultrastar` creates those files from audio or video. It needs a Mac with Apple Silicon, [uv](https://docs.astral.sh/uv/) and [ffmpeg](https://ffmpeg.org).
+`tools/ultrastar` creates those files from audio or video. It needs a Mac with Apple Silicon or a Linux PC with an NVIDIA card, [uv](https://docs.astral.sh/uv/) and [ffmpeg](https://ffmpeg.org).
 
 1. Name each file `Artist - Title [YouTube video id].mp3` and put them in a folder, such as `songs`.
 2. Run this. The first time, it downloads about 1.7 GB of models.

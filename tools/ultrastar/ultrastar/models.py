@@ -24,12 +24,14 @@ PITCH_HOLD = 120
 WHISPER = "mlx-community/whisper-large-v3-turbo"
 # Whisper and SwiftF0 both listen at this rate
 VOICE_RATE = 16000
+# For PyTorch. MLX finds the GPU by itself, and on Linux it does not even load without CUDA
+DEVICE = "mps" if torch.backends.mps.is_available() else "cuda"
 
 
 class Models:
     def __init__(self) -> None:
         # hf:// has the weights as safetensors. The fallback is a pickle, which can run code
-        self.separator = Separator("hf://htdemucs", device="mps")
+        self.separator = Separator("hf://htdemucs", device=DEVICE)
         self.pitch = SwiftF0()
 
     def load(self, path: Path) -> torch.Tensor:

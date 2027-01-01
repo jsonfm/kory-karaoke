@@ -2,7 +2,7 @@
 
 Creates [UltraStar](https://usdx.eu/format) songs for Kory Karaoke from audio, video or YouTube links.
 
-It needs a Mac with Apple Silicon, [uv](https://docs.astral.sh/uv/) and [ffmpeg](https://ffmpeg.org). The first time, it downloads about 1.7 GB of models.
+It needs [uv](https://docs.astral.sh/uv/), [ffmpeg](https://ffmpeg.org) and a Mac with Apple Silicon or a Linux PC with an NVIDIA card (x86_64, Ubuntu 24.04 or newer, driver 580 or newer). It uses the right GPU by itself. The first time, it downloads about 1.7 GB of models, and on Linux about 3.4 GB of libraries too.
 
 ## Use it
 
