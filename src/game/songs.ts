@@ -24,12 +24,11 @@ export type Song = {
   shift?: number;
 };
 
-export function parseVideoId(input: string): string | null {
-  const text = input.trim();
-  if (/^[\w-]{11}$/.test(text)) return text;
-  const match = text.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})(?![\w-])/);
-  return match ? match[1] : null;
-}
+const VIDEO_LINK =
+  /(?:^|\s)(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:(?:embed|shorts|live)\/|watch\/?\?(?:\S*&)?v=))([\w-]{11})(?![\w-])/i;
+
+/** Only from links to YouTube. An id alone could be any word of 11 letters. */
+export const parseVideoId = (input: string): string | null => input.match(VIDEO_LINK)?.[1] ?? null;
 
 export const loadCatalog = (): Promise<Song[]> => fetch('songs/index.json').then((response) => response.json());
 

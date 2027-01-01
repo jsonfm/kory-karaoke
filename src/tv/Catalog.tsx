@@ -1,17 +1,22 @@
-import { Match, Show, Switch, createSignal, onMount } from 'solid-js';
+import { Match, Show, Switch, createSignal, onMount, type JSX } from 'solid-js';
 import type { Song } from '../game/songs';
+import { CALM } from '../shared/band/acting';
+import Band from '../shared/band/Band';
+import { KORY } from '../shared/band/characters';
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
 import { NAME_LENGTH } from '../shared/ids';
+import { WHOLE } from '../shared/Kory';
 import { t } from '../shared/language';
 import { newTurn } from '../shared/library';
 import { About, Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay, TvGraphics } from '../shared/settings';
-import SongCatalog from '../shared/SongCatalog';
+import { songColor } from '../shared/songColor';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
 import YouTubeLinks from '../shared/YouTubeLinks';
-import { People, RoomQr } from './Lobby';
+import { RoomQr } from './Lobby';
 import type { Session } from './session';
+import SongSelect, { createSelection, Filters } from './SongSelect';
 
 function TvName(props: { session: Session }) {
   const { tvName, renameTv } = props.session;
@@ -34,24 +39,44 @@ function TvName(props: { session: Session }) {
   );
 }
 
-/** Songs, queue and settings on the big screen. The QR stays in view, so people can still join. */
+/** A round button that says what it does while it is pointed at. */
+function HeaderButton(props: { icon: Parameters<typeof Icon>[0]['name']; label: string; onClick(): void }) {
+  return (
+    <button class="select-tool" onClick={props.onClick}>
+      <Icon name={props.icon} />
+      <span>{props.label}</span>
+    </button>
+  );
+}
+
+function Page(props: { onBack(): void; children: JSX.Element }) {
+  return (
+    <div class="library settings">
+      <button class="settings-back" onClick={props.onBack}>
+        <Icon name="back" />
+        {t().songs}
+      </button>
+      {props.children}
+    </div>
+  );
+}
+
+/** Songs, queue and settings on the big screen. The QR stays in view with the songs, so people can still join. */
 export default function Catalog(props: { session: Session; library: Library; onClose(): void }) {
   const { state, roomId, pin, people, controls } = props.session;
   const [picking, setPicking] = createSignal<Song | null>(null);
   const [error, setError] = createSignal<string | null>(null);
-  const [view, setView] = createSignal<'songs' | 'links' | 'settings'>('songs');
+  const [chosenView, setView] = createSignal<'songs' | 'links' | 'turns' | 'settings'>('songs');
+  const view = () => (chosenView() === 'turns' && !state.turns.length ? 'songs' : chosenView());
+  const selection = createSelection(props.library);
   let dialog!: HTMLDialogElement;
   onMount(() => dialog.showModal());
 
-  let songsScroll = 0;
-  const open = (next: 'links' | 'settings') => {
-    songsScroll = dialog.scrollTop;
-    setView(next);
-    dialog.scrollTop = 0;
-  };
-  const backToSongs = () => {
-    setView('songs');
-    dialog.scrollTop = songsScroll;
+  const backToSongs = () => setView('songs');
+  const goBack = (event: Event) => {
+    if (view() === 'songs') return;
+    event.preventDefault();
+    backToSongs();
   };
 
   const addTurn = async (song: Song, singers: number[], now: boolean) => {
@@ -65,71 +90,79 @@ export default function Catalog(props: { session: Session; library: Library; onC
   };
 
   return (
-    <dialog ref={dialog} class="tv-catalog" aria-label={t().tv.catalog} onClose={props.onClose}>
-      <div class="tv-catalog-columns">
-        <Switch>
-          <Match when={view() === 'songs'}>
-            <div class="library">
-              <header class="library-header">
-                <h1>{t().songs}</h1>
-                <button onClick={() => open('links')}>
-                  <Icon name="plus" />
-                  {t().addFromYouTube}
-                </button>
-                <button onClick={() => open('settings')}>
-                  <Icon name="settings" />
-                  {t().settings}
-                </button>
-              </header>
-              <SongCatalog library={props.library} error={error()} onPick={setPicking} onAddLink={() => open('links')} />
+    <dialog
+      ref={dialog}
+      class="tv-catalog"
+      aria-label={t().tv.catalog}
+      style={{ '--song': songColor(selection.selected() ?? null) }}
+      onCancel={goBack}
+      onClose={props.onClose}
+    >
+      <div class="tv-field" />
+      <Switch>
+        <Match when={view() === 'songs'}>
+          <div class="select">
+            <header>
+              <Filters library={props.library} />
+              <div class="select-tools">
+                <Show when={state.turns.length}>
+                  <button class="toggle" onClick={() => setView('turns')}>
+                    {t().turns.title} <strong>{state.turns.length}</strong>
+                  </button>
+                </Show>
+                <HeaderButton icon="plus" label={t().addFromYouTube} onClick={() => setView('links')} />
+                <HeaderButton icon="settings" label={t().settings} onClick={() => setView('settings')} />
+                <HeaderButton icon="close" label={t().close} onClick={() => dialog.close()} />
+              </div>
+            </header>
+            <SongSelect library={props.library} selection={selection} error={error()} onPick={setPicking} onAddLink={() => setView('links')} />
+            <div class="select-join">
+              <RoomQr roomId={roomId()} />
+              <p>PIN <strong>{pin()}</strong></p>
             </div>
-          </Match>
-          <Match when={view() === 'links'}>
-            <div class="library">
-              <YouTubeLinks onPick={setPicking} onClose={backToSongs} />
+          </div>
+        </Match>
+        <Match when={view() === 'links'}>
+          <div class="links">
+            <YouTubeLinks onPick={setPicking} onClose={backToSongs} />
+            <div class="links-singer">
+              <Band framing={WHOLE} actors={[{ key: KORY.id, character: KORY, live: () => CALM }]} />
             </div>
-          </Match>
-          <Match when={view() === 'settings'}>
-            <div class="library settings">
-              <button class="settings-back" onClick={backToSongs}>
-                <Icon name="back" />
-                {t().songs}
-              </button>
-              <h1>{t().settings}</h1>
-              <TvName session={props.session} />
-              <LanguageSetting controls={controls} />
-              <ImportCharts library={props.library} />
-              <LiveVoice controls={controls} />
-              <TvGraphics controls={controls} />
-              <LightMode controls={controls} />
-              <Confetti controls={controls} />
-              <Show when={state.singers.length}>
-                <MicrophoneDelay controls={controls} />
-              </Show>
-              <EndSession
-                onEnd={() => {
-                  controls.send({ type: 'end' });
-                  dialog.close();
-                }}
-              />
-              <About />
+            <p class="links-phone">{t().tv.pasteFromPhone}</p>
+            <div class="select-join">
+              <RoomQr roomId={roomId()} />
+              <p>PIN <strong>{pin()}</strong></p>
             </div>
-          </Match>
-        </Switch>
-
-        <aside>
-          <button class="tv-catalog-close" onClick={() => dialog.close()}>
-            <Icon name="close" />
-            {t().close}
-          </button>
-          <RoomQr roomId={roomId()} />
-          <p>
-            {t().tv.scanToSing} <strong>{pin()}</strong>
-          </p>
-          <People session={props.session} />
-          <Turns controls={controls} />
-        </aside>
-      </div>
+          </div>
+        </Match>
+        <Match when={view() === 'turns'}>
+          <Page onBack={backToSongs}>
+            <Turns controls={controls} />
+          </Page>
+        </Match>
+        <Match when={view() === 'settings'}>
+          <Page onBack={backToSongs}>
+            <h1>{t().settings}</h1>
+            <TvName session={props.session} />
+            <LanguageSetting controls={controls} />
+            <ImportCharts library={props.library} />
+            <LiveVoice controls={controls} />
+            <TvGraphics controls={controls} />
+            <LightMode controls={controls} />
+            <Confetti controls={controls} />
+            <Show when={state.singers.length}>
+              <MicrophoneDelay controls={controls} />
+            </Show>
+            <EndSession
+              onEnd={() => {
+                controls.send({ type: 'end' });
+                dialog.close();
+              }}
+            />
+            <About />
+          </Page>
+        </Match>
+      </Switch>
 
       <Show when={picking()} keyed>
         {(song) => (

@@ -4,7 +4,6 @@ import Artwork from '../shared/Artwork';
 import { CALM } from '../shared/band/acting';
 import Band from '../shared/band/Band';
 import { BAND, KORY } from '../shared/band/characters';
-import Face from '../shared/band/Face';
 import Icon from '../shared/Icon';
 import { t } from '../shared/language';
 import { turnSingers } from '../shared/text';
@@ -44,19 +43,19 @@ function Welcome(props: { session: Session }) {
   return (
     <section class="tv-hero">
       <RoomQr roomId={roomId()} />
-      <div>
-        <p class="tv-brand">
-          <img src="logo.svg" alt="Kory Karaoke" /> {t().tv.on} <strong class="tv-name">{tvName()}</strong>
-        </p>
-        <h1>{t().tv.scan}</h1>
+      <p class="tv-brand">
+        <img src="logo.svg" alt="Kory Karaoke" /> {t().tv.on} <strong class="tv-name">{tvName()}</strong>
+      </p>
+      <h1>{t().tv.scan}</h1>
+      <div class="tv-enter">
         <p class="tv-pin">
           PIN <strong>{pin()}</strong>
         </p>
         <p role="status">{message()}</p>
-        <p class="tv-code">
-          {t().tv.orOpen(phoneUrl().replace(/\/$/, ''))} <strong class="tv-name">{tvName()}</strong>
-        </p>
       </div>
+      <p class="tv-code">
+        {t().tv.orOpen(phoneUrl().replace(/\/$/, ''))} <strong class="tv-name">{tvName()}</strong>
+      </p>
     </section>
   );
 }
@@ -138,62 +137,20 @@ function NextTurns(props: { session: Session }) {
   );
 }
 
-export function People(props: { session: Session }) {
-  const { phones, host, colorOf, giveControl } = props.session;
-  return (
-    <Show when={phones().length > 0}>
-      <section class="tv-people">
-        <h2>{t().inTheRoom}</h2>
-        <Show when={phones().some((phone) => phone.id !== host())}>
-          <p>{t().tv.chooseHost}</p>
-        </Show>
-        <ul>
-          <For each={phones()}>
-            {(phone) => {
-              const person = (
-                <>
-                  <Face color={colorOf(phone.id)} />
-                  <strong>{phone.name}</strong>
-                </>
-              );
-              return (
-                <li>
-                  <Show when={phone.id === host()} fallback={<button class="tv-person" onClick={() => giveControl(phone.id)}>{person}</button>}>
-                    <div class="tv-person">
-                      {person}
-                      <span class="tv-host">{t().tv.host}</span>
-                    </div>
-                  </Show>
-                </li>
-              );
-            }}
-          </For>
-        </ul>
-      </section>
-    </Show>
-  );
-}
-
-/** What the TV shows between songs. */
+/** What the TV shows between songs. Until someone arrives it is a title screen, with Kory as large as it can be. */
 export default function Lobby(props: { session: Session; onOpenCatalog(): void }) {
+  const { state, phones, soundReady } = props.session;
   return (
-    <div class="tv-lobby">
-      <NextTurns session={props.session} />
-      <Welcome session={props.session} />
+    <div class="tv-lobby" classList={{ title: !phones().length && !state.turns.length, queued: state.turns.length > 0 }}>
       <LineUp session={props.session} />
+      <Welcome session={props.session} />
+      <NextTurns session={props.session} />
       <div class="tv-controls">
         {/* Browsers only allow sound after a press on this screen, and the phone cannot do it */}
-        <Show when={!props.session.soundReady()}>
+        <Show when={!soundReady()}>
           <p class="tv-sound">{t().tv.pressForSound}</p>
         </Show>
-        <button
-          class="tv-open-catalog"
-          onClick={(event) => {
-            // Without focus, Enter goes back to starting the next turn
-            event.currentTarget.blur();
-            props.onOpenCatalog();
-          }}
-        >
+        <button classList={{ main: soundReady() }} onClick={props.onOpenCatalog}>
           <Icon name="search" />
           <span>{t().songs}</span>
         </button>

@@ -24,6 +24,7 @@ export const es = {
   points: (points: string) => `${points} puntos`,
 
   catalog: {
+    all: 'Todas',
     search: 'Buscar canción o artista',
     searchHint: 'Canción o artista',
     clearSearch: 'Borrar búsqueda',
@@ -262,9 +263,9 @@ export const es = {
 
   tv: {
     name: 'Nombre de esta TV',
+    pasteFromPhone: 'También puedes pegarlo desde el teléfono que controla el karaoke.',
     nameHelp: 'Así la ven los teléfonos al elegir dónde entrar.',
     catalog: 'Canciones y ajustes',
-    scanToSing: 'Escanea para cantar y escribe el PIN',
     qr: 'Código QR para entrar',
     unsupported: 'Este navegador no puede conectarse con teléfonos. Prueba con otro.',
     connecting: 'Preparando la sala…',
@@ -279,7 +280,6 @@ export const es = {
     orOpen: (url: string) => `O abre ${url} y elige`,
     nextTurns: 'Próximos turnos',
     more: (turns: number) => `Y ${turns} más`,
-    chooseHost: 'Elige quién controla el karaoke',
     host: 'Controla',
     pressForSound: 'Pulsa OK para activar el sonido',
     nextTurn: 'Siguiente turno',
