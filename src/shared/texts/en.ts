@@ -188,8 +188,7 @@ export const en: Texts = {
   people: {
     handOverHelp: 'Tap a name to hand over control.',
     handOver: (name) => `Hand over control to ${name}`,
-    youControl: 'You are in control',
-    controls: 'Controls the karaoke',
+    master: 'Master',
   },
   phone: {
     youControl: 'You control the karaoke',
@@ -284,7 +283,6 @@ export const en: Texts = {
     orOpen: (url) => `Or open ${url} and choose`,
     nextTurns: 'Up next',
     more: (turns) => `And ${turns} more`,
-    host: 'In control',
     pressForSound: 'Press OK or click for sound',
     nextTurn: 'Next turn',
     fullscreen: 'Full screen',

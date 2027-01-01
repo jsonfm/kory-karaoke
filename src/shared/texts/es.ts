@@ -192,8 +192,7 @@ export const es = {
   people: {
     handOverHelp: 'Toca un nombre para pasarle el control.',
     handOver: (name: string) => `Pasar el control a ${name}`,
-    youControl: 'Tú controlas',
-    controls: 'Controla el karaoke',
+    master: 'Master',
   },
   phone: {
     youControl: 'Tú controlas el karaoke',
@@ -289,7 +288,6 @@ export const es = {
     orOpen: (url: string) => `O abre ${url} y elige`,
     nextTurns: 'Próximos turnos',
     more: (turns: number) => `Y ${turns} más`,
-    host: 'Controla',
     pressForSound: 'OK o clic para activar el sonido',
     nextTurn: 'Siguiente turno',
     fullscreen: 'Pantalla completa',

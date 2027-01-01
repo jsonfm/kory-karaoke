@@ -48,7 +48,7 @@ export default function People(props: { link: TvLink; onHandOver?(): void }) {
                 </Show>
               </Show>
               <Show when={person.isHost}>
-                <span>{tv.isHost ? t().people.youControl : t().people.controls}</span>
+                <span class="master">{t().people.master}</span>
               </Show>
             </li>
           )}

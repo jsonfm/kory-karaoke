@@ -64,7 +64,7 @@ function Welcome(props: { session: Session }) {
 
 const upright = matchMedia('(max-aspect-ratio: 1/1)');
 
-/** The singers of whoever is in the room, each one on stage from the moment its person joins. Until then, Kory waits alone. */
+/** The singers of whoever is in the room, each one on stage from the moment its person joins. Until then, Kory waits alone. A press on one shows what can be done with its people. */
 function LineUp(props: { session: Session }) {
   const { phones, host, colorOf, justJoined, giveControl } = props.session;
   const [perRow, setPerRow] = createSignal(BAND.length);
@@ -78,6 +78,8 @@ function LineUp(props: { session: Session }) {
     const singers = BAND.filter(({ color }) => peopleWith(color).length);
     return singers.length ? singers : [KORY];
   });
+  const [chosen, setChosen] = createSignal<string | null>(null);
+  const guestsWith = (color: string) => peopleWith(color).filter(({ id }) => id !== host());
   const columns = () => Math.min(onStage().length, perRow());
   const rows = () => Math.ceil(onStage().length / columns());
   return (
@@ -93,13 +95,22 @@ function LineUp(props: { session: Session }) {
       <ul>
         <For each={onStage()}>
           {({ color }) => (
-            <li style={{ '--color': color }}>
+            <li
+              style={{ '--color': color }}
+              classList={{ pickable: guestsWith(color).length > 0 }}
+              onClick={() => setChosen(chosen() === color ? null : color)}
+            >
+              <Show when={chosen() === color}>
+                <For each={guestsWith(color)}>
+                  {(phone) => <button class="lineup-hand-over" onClick={() => giveControl(phone.id)}>{t().people.handOver(phone.name)}</button>}
+                </For>
+              </Show>
               <For each={peopleWith(color)}>
                 {(phone) => (
-                  <Show when={phone.id === host()} fallback={<button aria-label={t().people.handOver(phone.name)} onClick={() => giveControl(phone.id)}>{phone.name}</button>}>
+                  <Show when={phone.id === host()} fallback={<button aria-expanded={chosen() === color}>{phone.name}</button>}>
                     <p>
                       {phone.name}
-                      <span>{t().tv.host}</span>
+                      <span>{t().people.master}</span>
                     </p>
                   </Show>
                 )}
@@ -158,7 +169,7 @@ export function People(props: { session: Session }) {
                   <Face color={colorOf(phone.id)} />
                   <span class="tv-people-name">{phone.name}</span>
                   <Show when={phone.id === host()}>
-                    <span class="tv-people-host">{t().tv.host}</span>
+                    <span class="tv-people-host">{t().people.master}</span>
                   </Show>
                 </button>
               </li>
