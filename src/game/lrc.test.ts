@@ -17,10 +17,9 @@ test('each line is a phrase that starts on time and splits its words', () => {
   expect(phrases[0].notes.map(({ text, kind }) => [text, kind])).toEqual([['uno', 'rap'], [' dos', 'rap']]);
 });
 
-test('a line whose words come back is a chorus, and knows when they were sung before', () => {
+test('a line whose words come back is a chorus', () => {
   const lines = parseChart(lrcToUltraStar('[00:00.00] Uno, dos\n[00:02.00] tres\n[00:04.00] uno dos!\n[00:06.00] cinco')).phrases;
   expect(lines.map(({ notes }) => notes[0].kind)).toEqual(['rap', 'rap', 'chorus', 'rap']);
-  expect(lines[2].echoes).toEqual([lines[0]]);
 });
 
 test('the line before a long break does not last the whole break', () => {

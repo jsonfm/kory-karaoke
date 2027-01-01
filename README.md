@@ -56,10 +56,10 @@ E
 
 ## Score the public songs
 
-The public catalog has no notes. It only says which notes each song uses every 15 seconds, in no order, so a voice can be scored without publishing the melody. This updates it from the UltraStar files of a folder:
+The public catalog has no notes. For each song, it says which ones are used every 15 seconds, in no order, and about how high the voice is every two seconds. With that, the TV scores the voices and draws bars that go up and down with the song, without publishing the melody. Some of those ups and downs are made up, and they do not change the score. This updates it from the UltraStar files of a folder:
 
 ```bash
-bun tools/pitch-masks.ts songs
+bun tools/pitch-hints.ts songs
 ```
 
 ## Code
@@ -69,7 +69,7 @@ bun tools/pitch-masks.ts songs
 - `src/phone`: the phone screen
 - `src/shared`: code used by both
 - `tools/ultrastar`: creates songs from audio
-- `tools/pitch-masks.ts`: adds to the catalog the notes that score
+- `tools/pitch-hints.ts`: adds to the catalog what scores the songs without notes
 - `tools/show-music`: composes the music of the results
 - `tools/characters`: builds the 3D models of the singers. Run `bun tools/characters/build.ts` after changing a shape
 

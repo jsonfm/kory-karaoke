@@ -256,7 +256,6 @@ export const en: Texts = {
     powerReady: 'Tap me! Double points for 10 seconds',
     start: 'Sing and I will sing with you',
     goldenNotes: 'Golden notes fill me with power',
-    goldenChorus: 'Sing the chorus the same for power',
   },
 
   tv: {

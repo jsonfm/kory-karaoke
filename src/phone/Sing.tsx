@@ -33,8 +33,7 @@ export default function Sing(props: { link: TvLink; song: Song; onClose(): void 
     if (tv.me?.powered) return t().sing.powered;
     if (ready()) return t().sing.powerReady;
     if (!tv.me?.score && !singing()) return t().sing.start;
-    if (!tv.state.hasChart || tv.me?.energy) return '';
-    return props.song.chart ? t().sing.goldenNotes : t().sing.goldenChorus;
+    return tv.state.hasChart && !tv.me?.energy ? t().sing.goldenNotes : '';
   };
   const usePower = () => {
     navigator.vibrate?.(60);

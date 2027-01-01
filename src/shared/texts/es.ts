@@ -260,7 +260,6 @@ export const es = {
     powerReady: '¡Tócame! Puntos dobles 10 segundos',
     start: 'Canta y yo canto contigo',
     goldenNotes: 'Las notas doradas me llenan de poder',
-    goldenChorus: 'Repite igual el coro y dame poder',
   },
 
   tv: {

@@ -1,5 +1,5 @@
 import type { VoiceFrame } from './calibration';
-import { nearestOctave } from '../game/scoring';
+import { nearestOctave } from '../game/octaves';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 
 /** Guess for a phone that has not sung yet: TV speaker plus microphone. */

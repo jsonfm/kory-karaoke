@@ -1,5 +1,6 @@
 import { isOnlyLyrics, type Chart, type Note, type NoteKind, type Phrase } from './chart';
-import { fitsSong } from './pitchMasks';
+import { nearestOctave } from './octaves';
+import { fitsHints } from './pitchHints';
 
 export type Rating = 'perfect' | 'good' | 'miss';
 /** Song milliseconds and semitones from middle C, like the notes. */
@@ -26,9 +27,8 @@ const FULL_LINE_IN_TUNE = 0.42;
 /** The same note for longer than this is humming, not singing. */
 const HELD_MS = 6000;
 const HELD_SEMITONES = 1;
-/** Nobody repeats a chorus exactly the same. */
-const CHORUS_TOLERANCE = 1.5;
-const CHORUS_SLACK_MS = 160;
+/** In semitones, for a wrong voice to be seen away from the bar. */
+const OFF_THE_BAR = 2.5;
 const PERFECT = 0.8;
 const GOOD = 0.45;
 const PHRASES_PER_STEP = 2;
@@ -59,15 +59,6 @@ const noteWeight = (note: Note) => (note.end - note.start) * WEIGHT[note.kind];
 const phraseWeight = (phrase: Phrase) => phrase.notes.reduce((sum, note) => sum + noteWeight(note), 0);
 const multiplierOf = (streak: number) => Math.min(MAX_MULTIPLIER, 1 + Math.floor(streak / PHRASES_PER_STEP));
 
-/** Moves the sung pitch to the note's octave: low and high voices count the same. */
-export function nearestOctave(pitch: number, target: number) {
-  return pitch - 12 * Math.round((pitch - target) / 12);
-}
-
-/** The melody that a singer gave to the words of this phrase the first time they sang them. */
-export const chorusMelody = (performance: Performance, phrase: Phrase) =>
-  phrase.echoes?.map((earlier) => performance.melodies.get(earlier)).find(Boolean) ?? [];
-
 const isGolden = ({ kind }: Note) => kind === 'golden' || kind === 'chorus';
 
 export type Performance = {
@@ -97,8 +88,6 @@ export type Performance = {
   hits: Map<Note, [number, number][]>;
   /** Lines started on time. */
   entries: Set<Phrase>;
-  /** The right notes sung in each line, to compare it when its words come back. `at` counts from the start of the line. */
-  melodies: Map<Phrase, { at: number; pitch: number }[]>;
   lastTime: number;
   lastVoice: number;
   /** When the voice last came back from a silence. */
@@ -119,7 +108,6 @@ export const newPerformance = (): Performance => ({
   trace: [],
   hits: new Map(),
   entries: new Set(),
-  melodies: new Map(),
   lastTime: -Infinity,
   lastVoice: -Infinity,
   voiceSince: -Infinity,
@@ -127,14 +115,21 @@ export const newPerformance = (): Performance => ({
 });
 
 /** The part of a performance worth saving. Whatever was sung in the current phrase is lost. */
-export type SavedPerformance = Omit<Performance, 'trace' | 'hits' | 'entries' | 'melodies' | 'lastTime' | 'lastVoice' | 'voiceSince' | 'held'>;
-export const savePerformance = ({ trace, hits, entries, melodies, lastTime, lastVoice, voiceSince, held, ...saved }: Performance): SavedPerformance => saved;
+export type SavedPerformance = Omit<Performance, 'trace' | 'hits' | 'entries' | 'lastTime' | 'lastVoice' | 'voiceSince' | 'held'>;
+export const savePerformance = ({ trace, hits, entries, lastTime, lastVoice, voiceSince, held, ...saved }: Performance): SavedPerformance => saved;
 export const restorePerformance = (saved: SavedPerformance): Performance => ({
   ...newPerformance(),
   ...saved,
   // JSON has no infinity and stores it as null
   poweredFrom: saved.poweredFrom ?? -Infinity,
 });
+
+/** Without notes, the bar of a word is only near its real note: a right voice rides it, and a wrong one stays off it. */
+function drawnPitch(pitch: number, word: Note, hit: boolean) {
+  if (hit) return word.pitch;
+  const apart = pitch - word.pitch;
+  return word.pitch + Math.max(OFF_THE_BAR, Math.abs(apart)) * (apart < 0 ? -1 : 1);
+}
 
 export const isPowered = (performance: Performance, time: number) =>
   time >= performance.poweredFrom && time < performance.poweredFrom + POWER_MS;
@@ -157,7 +152,7 @@ export function createJudge(chart: Chart, from = 0) {
   /** Every note of the song, alone and without using the power. */
   const perfectScore =
     chart.phrases.map(phrasePoints).filter(Boolean).reduce((sum, points, i) => sum + points * multiplierOf(i + 1), 0) || 1;
-  const fullLine = chart.pitchBlocks?.length ? FULL_LINE_IN_TUNE : FULL_LINE;
+  const fullLine = chart.hints ? FULL_LINE_IN_TUNE : FULL_LINE;
   const goldenToFill =
     notes.filter(isGolden).reduce((sum, note) => sum + note.end - note.start, 0) * GOLDEN_SHARE_TO_FILL * (onlyLyrics ? fullLine : 1);
   const phraseFrom = (time: number) => {
@@ -188,11 +183,6 @@ export function createJudge(chart: Chart, from = 0) {
     return filled * (1 - ENTRY_SHARE) + (performance.entries.has(phrase) ? ENTRY_SHARE : 0);
   };
 
-  const matchesChorus = (performance: Performance, phrase: Phrase, at: number, pitch: number) => {
-    const near = chorusMelody(performance, phrase).filter((point) => Math.abs(point.at - at) <= CHORUS_SLACK_MS);
-    return !near.length || near.some((point) => Math.abs(nearestOctave(pitch, point.pitch) - point.pitch) <= CHORUS_TOLERANCE);
-  };
-
   /** The voice came back from a silence. Near the start of a line, that is starting it on time. */
   const hearEntry = (performance: Performance, time: number) => {
     const phrase = chart.phrases.find(({ start }) => Math.abs(time - start) <= ENTRY_MS);
@@ -201,18 +191,12 @@ export function createJudge(chart: Chart, from = 0) {
     performance.stats.entries++;
   };
 
-  /** Whether a voice at this time sings its line, when there are no notes to tell. */
+  /** Whether a voice sings its line, when there are no notes to tell. */
   const singsLine = (performance: Performance, time: number, pitch: number, elapsed: number) => {
     const { held } = performance;
     const isHeld = held !== null && Math.abs(nearestOctave(pitch, held.pitch) - held.pitch) <= HELD_SEMITONES;
     performance.held = isHeld ? { ...held, ms: held.ms + elapsed } : { pitch, ms: 0 };
-    const phrase = chart.phrases.find(({ start, end }) => time >= start && time < end);
-    if (!phrase) return false;
-    if (!fitsSong(chart.pitchBlocks ?? [], time, pitch)) return false;
-    const at = time - phrase.start;
-    const matches = matchesChorus(performance, phrase, at, pitch);
-    performance.melodies.set(phrase, [...(performance.melodies.get(phrase) ?? []), { at, pitch }]);
-    return matches && performance.held.ms < HELD_MS;
+    return performance.held.ms < HELD_MS && (!chart.hints || fitsHints(chart.hints, time, pitch));
   };
 
   const phraseRatio = (performance: Performance, phrase: Phrase) => {
@@ -256,7 +240,6 @@ export function createJudge(chart: Chart, from = 0) {
       performance.held = null;
       for (const phrase of chart.phrases.filter(({ end }) => end > time)) {
         performance.entries.delete(phrase);
-        performance.melodies.delete(phrase);
       }
       for (const note of [...performance.hits.keys()]) if (note.end > time) performance.hits.delete(note);
     }
@@ -290,11 +273,11 @@ export function createJudge(chart: Chart, from = 0) {
       }
       performance.lastVoice = time;
       const right = onlyLyrics
-        ? singsLine(performance, time, midi - MIDDLE_C, elapsed)
+        ? singsLine(performance, time, pitch, elapsed)
         : note.kind === 'rap' || Math.abs(pitch - note.pitch) <= TOLERANCE;
       const hit = inside && right;
       performance.trace = performance.trace.filter((point) => point.time > time - TRACE_MS);
-      performance.trace.push({ time, pitch, hit });
+      performance.trace.push({ time, pitch: onlyLyrics ? drawnPitch(pitch, note, hit) : pitch, hit });
       const { stats } = performance;
       if (!hit) {
         if (inside) stats.strays++;

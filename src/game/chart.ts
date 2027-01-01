@@ -1,5 +1,5 @@
 import { t } from '../shared/language';
-import type { PitchBlock } from './pitchMasks';
+import type { PitchHints } from './pitchHints';
 import { parseVideoId } from './songs';
 
 /** `chorus` is a line of a song without notes whose words were sung before. */
@@ -9,20 +9,14 @@ export type Note = {
   /** Milliseconds from the start of the video. */
   start: number;
   end: number;
-  /** Semitones from middle C, as in UltraStar. */
+  /** Semitones from middle C, as in UltraStar. In a song without notes, a guess from pitchHints.ts. */
   pitch: number;
   text: string;
   kind: NoteKind;
 };
 
-export type Phrase = {
-  start: number;
-  end: number;
-  notes: Note[];
-  /** Earlier phrases with the same words, only in songs without notes. */
-  echoes?: Phrase[];
-};
-export type Chart = { title: string; artist: string; video: string | null; phrases: Phrase[]; pitchBlocks?: PitchBlock[] };
+export type Phrase = { start: number; end: number; notes: Note[] };
+export type Chart = { title: string; artist: string; video: string | null; phrases: Phrase[]; hints?: PitchHints };
 
 const KINDS: Record<string, NoteKind> = { ':': 'normal', '*': 'golden', R: 'rap', G: 'rap', F: 'freestyle' };
 const NOTE = /^([:*RGF])\s*(-?\d+)\s+(\d+)\s+(-?\d+)(?: (.*))?$/;
@@ -32,14 +26,11 @@ export const isOnlyLyrics = (phrases: Phrase[]) =>
   phrases.every(({ notes }) => notes.every(({ kind }) => kind === 'rap' || kind === 'chorus'));
 
 function markChoruses(phrases: Phrase[]) {
-  const sameWords = new Map<string, Phrase[]>();
-  for (const phrase of phrases) {
-    const words = phrase.notes.map(({ text }) => text).join('').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-    const earlier = sameWords.get(words) ?? [];
-    sameWords.set(words, [...earlier, phrase]);
-    if (!words || !earlier.length) continue;
-    phrase.echoes = earlier;
-    for (const note of phrase.notes) note.kind = 'chorus';
+  const sung = new Set<string>();
+  for (const { notes } of phrases) {
+    const words = notes.map(({ text }) => text).join('').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    if (words && sung.has(words)) for (const note of notes) note.kind = 'chorus';
+    sung.add(words);
   }
 }
 
