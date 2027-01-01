@@ -413,6 +413,9 @@ export function createSession(library: Library) {
         if (!host()) return giveControl(phoneId);
         if (phoneId === host()) sendSongs(phoneId);
         return broadcast();
+      case 'takeControl':
+        if (!phones().some(({ id }) => id === host())) giveControl(phoneId);
+        return;
       case 'voice':
         return voices.hear(phoneId, message);
       case 'microphone':

@@ -1,3 +1,4 @@
+import { Show } from 'solid-js';
 import type { Song } from '../game/songs';
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
@@ -26,7 +27,12 @@ export default function SongBrowser(props: {
           {t().settings}
         </button>
       </header>
-      <p class="role">{t().phone.youControl}</p>
+      <p class="role">
+        {t().phone.youControl}
+        <Show when={props.link.tv.people.length > 1}>
+          <button onClick={props.onOpenSettings}>{t().phone.handOver}</button>
+        </Show>
+      </p>
 
       <SongCatalog library={props.library} error={props.error} onPick={props.onPick} onAddLink={props.onAddLink}>
         <MicrophoneButton link={props.link} onSing={props.onSing} />

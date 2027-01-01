@@ -197,8 +197,10 @@ export const es = {
   },
   phone: {
     youControl: 'Tú controlas el karaoke',
+    handOver: 'Pasar el control',
     hostControls: (name: string) => `${name} controla el karaoke.`,
-    noHost: 'Falta quien controla el karaoke. Elijan a alguien en la TV.',
+    noHost: 'Falta quien controla el karaoke.',
+    takeControl: 'Tomar el control',
     joined: 'Ya estás dentro',
     stillSinging: '¿Sigues cantando?',
     reloaded: 'La página se recargó y se cerró el micrófono.',
@@ -278,7 +280,7 @@ export const es = {
     elsewhereHelp: 'Los teléfonos entran a esa otra pestaña. Ciérrala para usar esta.',
     pressToStart: 'Pulsa OK para empezar. Quien entre con su teléfono canta con puntaje.',
     useCamera: 'Usa la cámara de tu teléfono y sube al escenario. Quien entra primero controla el karaoke.',
-    noHost: 'Falta quien controla el karaoke. Elige un nombre aquí abajo.',
+    noHost: 'Falta quien controla el karaoke. Elige un nombre, o toma el control en tu teléfono.',
     ready: 'Todo listo. Empieza el siguiente turno desde el teléfono.',
     connected: (phones: number) =>
       phones === 1 ? 'Un teléfono conectado. Elige la primera canción.' : `${phones} teléfonos conectados. Elijan la primera canción.`,

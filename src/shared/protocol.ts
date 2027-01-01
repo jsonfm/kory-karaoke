@@ -59,6 +59,8 @@ export type PhoneMessage =
   | HostMessage
   /** `pin` is only needed the first time; after that `token` is what the TV gave back and proves who this phone is. */
   | { type: 'hello'; phoneId: string; name: string; language: AppLanguage; pin?: string; token?: string }
+  /** The TV only obeys it while the host is not connected. */
+  | { type: 'takeControl' }
   | { type: 'power' }
   /** Index into REACTIONS, so nobody can put free text on the screen. */
   | { type: 'reaction'; index: number }

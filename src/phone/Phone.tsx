@@ -64,17 +64,20 @@ function ResumeSinging(props: { microphone: TvLink['microphone'] }) {
 }
 
 function Guest(props: { link: TvLink; onSing(): void }) {
-  const { tv } = props.link;
+  const { tv, send } = props.link;
+  const host = () => tv.people.find((person) => person.isHost);
   const subtitle = () => {
     if (tv.state.song) return tv.state.song.artist;
-    const host = tv.people.find((person) => person.isHost);
-    return host ? t().phone.hostControls(host.name) : t().phone.noHost;
+    return host() ? t().phone.hostControls(host()!.name) : t().phone.noHost;
   };
   return (
     <section class="phone-message">
       <Show when={tv.state.song}>{(song) => <Artwork song={song()} large />}</Show>
       <h1>{tv.state.song?.title ?? t().phone.joined}</h1>
       <p>{subtitle()}</p>
+      <Show when={!host()}>
+        <button class="solid-button take-control" onClick={() => send({ type: 'takeControl' })}>{t().phone.takeControl}</button>
+      </Show>
       <Show when={tv.state.finished}>
         <MyResult tv={tv} />
       </Show>
