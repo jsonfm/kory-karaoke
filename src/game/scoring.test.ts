@@ -2,7 +2,9 @@ import { expect, test } from 'vitest';
 import { en } from '../shared/texts/en';
 import { setLanguage } from '../shared/language';
 import { giveAwards } from './awards';
-import type { Chart, Note } from './chart';
+import { parseChart, type Chart, type Note } from './chart';
+import { withPitchHints } from './pitchHints';
+import { lrcToUltraStar } from './lrc';
 import {
   PHRASE_GRACE_MS, POWER_MS, createJudge, newPerformance, restorePerformance, savePerformance, usePower,
   type Judge, type Performance,
@@ -164,4 +166,55 @@ test('resuming after seeking respects the new position', () => {
 test('the song rests only away from its notes', () => {
   const judge = createJudge(chartOf([note(5000), note(6400), note(12000)]));
   expect([0, 4700, 5500, 6200, 7600, 9000, 11700, 14000].map(judge.isRest)).toEqual([true, false, false, false, false, true, false, true]);
+});
+
+/** Two verses and the same chorus twice, with four seconds for each line. */
+const lyrics = () =>
+  parseChart(lrcToUltraStar(['una cosa', 'el coro va', 'otra cosa', 'el coro va'].map((text, i) => `[00:${String(i * 4 + 4).padStart(2, '0')}.00]${text}`).join('\n')));
+
+/** Sings each line for three seconds from `late` ms after its start. `melody` gives the pitch for the line and the milliseconds sung. */
+function singLines(melody: (line: number, at: number) => number | null, late = 0, hints?: typeof HINTS) {
+  const judge = createJudge(hints ? withPitchHints(lyrics(), hints) : lyrics());
+  const singer = newPerformance();
+  const ratings: Performance['rating'][] = [];
+  for (let time = 0; time < 24000; time += 40) {
+    const line = Math.floor((time - 4000 - late) / 4000);
+    const at = time - 4000 - late - line * 4000;
+    judge.hear(singer, time, line >= 0 && line < 4 && at < 3000 ? melody(line, at) : null);
+    if (judge.judge([singer], time)) ratings.push(singer.rating);
+  }
+  return { singer, ratings };
+}
+const tune = (line: number, at: number) => 60 + line % 2 * 2 + [0, 4, 7, 2][Math.floor(at / 750)];
+
+test('without notes, a line is perfect only when it starts on time', () => {
+  expect(singLines(tune)).toMatchObject({ ratings: ['perfect', 'perfect', 'perfect', 'perfect'], singer: { stats: { entries: 4 } } });
+  expect(singLines(tune, 800)).toMatchObject({ ratings: ['good', 'good', 'good', 'good'], singer: { stats: { entries: 0 } } });
+});
+
+test('without notes, humming the same note all the time stops scoring', () => {
+  expect(singLines(() => 60).ratings.slice(2)).toEqual(['miss', 'miss']);
+});
+
+// C, E and G all the time, with every line around F sharp
+const HINTS = { masks: '091091', levels: '6'.repeat(15) };
+
+test('without notes, only the ones that the song uses score, at about the height of the line and in any octave', () => {
+  const alternating = (low: number, high: number) => (_: number, at: number) => (at % 800 < 400 ? low : high);
+  expect(singLines(alternating(64, 67), 0, HINTS).ratings[0]).toBe('perfect');
+  expect(singLines(alternating(52, 55), 0, HINTS).ratings[0]).toBe('perfect');
+  expect(singLines(alternating(65, 69), 0, HINTS).ratings).toEqual(['miss', 'miss', 'miss', 'miss']);
+  // A level lower, the lines are around C, and G is too far
+  expect(singLines(alternating(67, 55), 0, { ...HINTS, levels: '5'.repeat(15) }).ratings[0]).toBe('miss');
+});
+
+test('without notes, a right voice rides the bar of its word and a wrong one stays off it', () => {
+  const chart = withPitchHints(lyrics(), HINTS);
+  const judge = createJudge(chart);
+  const singer = newPerformance();
+  judge.hear(singer, 4100, 64);
+  judge.hear(singer, 4140, 66);
+  const [right, wrong] = singer.trace.map(({ pitch }) => Math.abs(pitch - chart.phrases[0].notes[0].pitch));
+  expect(right).toBe(0);
+  expect(wrong).toBeGreaterThanOrEqual(2.5);
 });

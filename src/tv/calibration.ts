@@ -1,4 +1,4 @@
-import { nearestOctave } from '../game/scoring';
+import { nearestOctave } from '../game/octaves';
 
 const BEEPS = 6;
 const BEEP_MS = 400;

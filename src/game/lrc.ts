@@ -7,7 +7,7 @@ const LINE = /^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/;
 
 /**
  * Converts LRC lyrics to UltraStar. LRC only says when each line starts, so its time is split among the words
- * by length. With no notes, everything is rap, which scores rhythm and not pitch.
+ * by length. With no notes, everything is rap, which scores any pitch.
  */
 export function lrcToUltraStar(lrc: string): string {
   const lines = lrc.split(/\r?\n/).flatMap((line) => {

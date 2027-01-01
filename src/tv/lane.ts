@@ -1,4 +1,4 @@
-import type { Chart, Note } from '../game/chart';
+import type { Chart, Note, Phrase } from '../game/chart';
 import { isPowered, type Performance } from '../game/scoring';
 import { characterOf } from '../shared/band/characters';
 import { facesOf } from '../shared/band/pictures';
@@ -72,7 +72,7 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
     const x = xOf(note.start);
     const y = yOf(note.pitch) - thickness / 2;
     const width = Math.max(thickness * 0.6, xOf(note.end) - x - 3);
-    const golden = note.kind === 'golden';
+    const golden = note.kind === 'golden' || note.kind === 'chorus';
     pill(x, y, width, thickness);
     context.fillStyle = INK;
     context.fill();
@@ -94,6 +94,16 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
     context.strokeStyle = golden ? GOLD : '#fff';
     context.stroke();
   };
+
+  /** In a song without notes: a dot for each singer who started the line on time. */
+  const drawEntries = ({ thickness, xOf, yOf }: View, phrase: Phrase, voices: Voice[]) =>
+    voices.forEach(({ color, performance }, i) => {
+      if (!performance.entries.has(phrase)) return;
+      context.fillStyle = color;
+      context.beginPath();
+      context.arc(xOf(phrase.start), yOf(phrase.notes[0].pitch) - thickness * (1 + i * 0.6), thickness * 0.25, 0, Math.PI * 2);
+      context.fill();
+    });
 
   const faces = new Map<string, HTMLImageElement>();
   /** The head of the singer, centered: quiet, singing or with its power. */
@@ -179,6 +189,7 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
       for (const phrase of chart.phrases) {
         if (view.xOf(phrase.end) < 0 || view.xOf(phrase.start) > width) continue;
         for (const note of phrase.notes) drawNote(view, note, voices);
+        drawEntries(view, phrase, voices);
       }
       drawSparks(view.thickness, now);
       for (const voice of voices) drawVoice(view, voice, now);

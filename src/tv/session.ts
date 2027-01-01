@@ -1,6 +1,7 @@
 import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 import { parseChart, type Chart } from '../game/chart';
+import { withPitchHints } from '../game/pitchHints';
 import { openRoom, type ConnectedPhone, type Room, type RoomStatus } from '../shared/connection';
 import { announceTv } from '../shared/discovery';
 import type { Library } from '../shared/createLibrary';
@@ -220,7 +221,8 @@ export function createSession(library: Library) {
 
   const startTurn = (turn: NewTurn, resumed?: SavedTurn) => {
     current = turn;
-    const parsed = turn.chart ? parseChart(turn.chart) : null;
+    const chart = turn.chart ? parseChart(turn.chart) : null;
+    const parsed = chart && turn.song.pitch_hints ? withPitchHints(chart, turn.song.pitch_hints) : chart;
     voices.setShift(turn.shift);
     voices.start(parsed, turn.singers.map((id) => members[id]), resumed);
     if (resumed?.finished) voices.finish();

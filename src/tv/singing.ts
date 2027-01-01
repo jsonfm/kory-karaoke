@@ -119,12 +119,16 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
     hear(phoneId: string, frame: VoiceFrame) {
       if (recording) return void recording.set(phoneId, [...(recording.get(phoneId) ?? []), frame]);
       if (!judge || !advancing || !active().some((singer) => singer.phoneId === phoneId)) return;
-      const { pitchAt, isRest } = judge;
+      const { pitchAt, isRest, isLineStart } = judge;
+      const singer = performanceOf(phoneId);
       const songTime = (time: number) => clock.at(time) - shift;
       delays.hear(phoneId, frame, (time) => pitchAt(songTime(time)));
       const time = frame.time - delays.of(phoneId);
       const sungAt = songTime(time);
-      judge.hear(performanceOf(phoneId), sungAt, ownVoice.hear(phoneId, { ...frame, time }, isRest(sungAt)));
+      judge.hear(singer, sungAt, ownVoice.hear(phoneId, { ...frame, time }, isRest(sungAt)));
+      if (singer.voiceSince === sungAt) {
+        delays.hearStart(phoneId, frame.time, (time) => isLineStart(songTime(time)));
+      }
     },
 
     /** Called every frame. Returns the lyrics time and whether a phrase was judged. */

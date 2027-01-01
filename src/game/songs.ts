@@ -18,8 +18,10 @@ export type Song = {
   youtube_cover_id: string;
   /** Where the notes and lyrics are. Singing to them is scored by pitch. */
   chart?: string;
-  /** Id of the synced lyrics on lrclib.net. They have no notes, so only rhythm is scored. */
+  /** Id of the synced lyrics on lrclib.net. They have no notes, so what scores is starting each line on time and fitting the song. */
   lrclib_id?: number;
+  /** To score the song without a chart: which notes it uses every few seconds, in no order, and about how high they are. See pitchHints.ts. */
+  pitch_hints?: { masks: string; levels: string };
   /** Milliseconds the singing in the video lags behind the lyrics. */
   shift?: number;
 };

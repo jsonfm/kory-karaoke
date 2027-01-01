@@ -1,23 +1,38 @@
 import { t } from '../shared/language';
+import type { PitchHints } from './pitchHints';
 import { parseVideoId } from './songs';
 
-export type NoteKind = 'normal' | 'golden' | 'rap' | 'freestyle';
+/** `chorus` is a line of a song without notes whose words were sung before. */
+export type NoteKind = 'normal' | 'golden' | 'rap' | 'chorus' | 'freestyle';
 
 export type Note = {
   /** Milliseconds from the start of the video. */
   start: number;
   end: number;
-  /** Semitones from middle C, as in UltraStar. */
+  /** Semitones from middle C, as in UltraStar. In a song without notes, a guess from pitchHints.ts. */
   pitch: number;
   text: string;
   kind: NoteKind;
 };
 
 export type Phrase = { start: number; end: number; notes: Note[] };
-export type Chart = { title: string; artist: string; video: string | null; phrases: Phrase[] };
+export type Chart = { title: string; artist: string; video: string | null; phrases: Phrase[]; hints?: PitchHints };
 
 const KINDS: Record<string, NoteKind> = { ':': 'normal', '*': 'golden', R: 'rap', G: 'rap', F: 'freestyle' };
 const NOTE = /^([:*RGF])\s*(-?\d+)\s+(\d+)\s+(-?\d+)(?: (.*))?$/;
+
+/** Whether the song says which words to sing, but not which notes. */
+export const isOnlyLyrics = (phrases: Phrase[]) =>
+  phrases.every(({ notes }) => notes.every(({ kind }) => kind === 'rap' || kind === 'chorus'));
+
+function markChoruses(phrases: Phrase[]) {
+  const sung = new Set<string>();
+  for (const { notes } of phrases) {
+    const words = notes.map(({ text }) => text).join('').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    if (words && sung.has(words)) for (const note of notes) note.kind = 'chorus';
+    sung.add(words);
+  }
+}
 
 const decimal = (value: string | undefined) => Number((value ?? '').replace(',', '.'));
 
@@ -63,6 +78,7 @@ export function parseChart(text: string): Chart {
   if (!phrases.length || !Number.isFinite(phrases[0].start)) {
     throw new Error(t().imports.noNotes);
   }
+  if (isOnlyLyrics(phrases)) markChoruses(phrases);
   return {
     title: headers.get('TITLE') ?? t().imports.untitled,
     artist: headers.get('ARTIST') ?? '',
