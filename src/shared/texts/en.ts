@@ -187,12 +187,12 @@ export const en: Texts = {
   },
   people: {
     handOverHelp: 'Tap a name to hand over control.',
-    handOver: (name) => `Hand over control to ${name}`,
+    handOver: 'Hand over control',
+    handOverTo: (name) => `Hand over control to ${name}`,
     master: 'Master',
   },
   phone: {
     youControl: 'You control the karaoke',
-    handOver: 'Hand over control',
     hostControls: (name) => `${name} controls the karaoke.`,
     noHost: 'Nobody controls the karaoke.',
     takeControl: 'Take control',

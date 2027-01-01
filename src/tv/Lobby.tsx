@@ -79,7 +79,6 @@ function LineUp(props: { session: Session }) {
     return singers.length ? singers : [KORY];
   });
   const [chosen, setChosen] = createSignal<string | null>(null);
-  const guestsWith = (color: string) => peopleWith(color).filter(({ id }) => id !== host());
   const columns = () => Math.min(onStage().length, perRow());
   const rows = () => Math.ceil(onStage().length / columns());
   return (
@@ -97,17 +96,22 @@ function LineUp(props: { session: Session }) {
           {({ color }) => (
             <li
               style={{ '--color': color }}
-              classList={{ pickable: guestsWith(color).length > 0 }}
+              classList={{ pickable: peopleWith(color).some(({ id }) => id !== host()) }}
               onClick={() => setChosen(chosen() === color ? null : color)}
             >
-              <Show when={chosen() === color}>
-                <For each={guestsWith(color)}>
-                  {(phone) => <button class="lineup-hand-over" onClick={() => giveControl(phone.id)}>{t().people.handOver(phone.name)}</button>}
-                </For>
-              </Show>
               <For each={peopleWith(color)}>
                 {(phone) => (
-                  <Show when={phone.id === host()} fallback={<button aria-expanded={chosen() === color}>{phone.name}</button>}>
+                  <Show
+                    when={phone.id === host()}
+                    fallback={
+                      <>
+                        <Show when={chosen() === color}>
+                          <button class="lineup-hand-over" aria-label={t().people.handOverTo(phone.name)} onClick={() => giveControl(phone.id)}>{t().people.handOver}</button>
+                        </Show>
+                        <button aria-expanded={chosen() === color}>{phone.name}</button>
+                      </>
+                    }
+                  >
                     <p>
                       {phone.name}
                       <span>{t().people.master}</span>
@@ -162,7 +166,7 @@ export function People(props: { session: Session }) {
             {(phone) => (
               <li>
                 <button
-                  aria-label={phone.id === host() ? undefined : t().people.handOver(phone.name)}
+                  aria-label={phone.id === host() ? undefined : t().people.handOverTo(phone.name)}
                   disabled={phone.id === host()}
                   onClick={() => giveControl(phone.id)}
                 >

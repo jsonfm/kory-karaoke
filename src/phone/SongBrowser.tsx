@@ -30,7 +30,7 @@ export default function SongBrowser(props: {
       <p class="role">
         {t().phone.youControl}
         <Show when={props.link.tv.people.length > 1}>
-          <button onClick={props.onOpenSettings}>{t().phone.handOver}</button>
+          <button onClick={props.onOpenSettings}>{t().people.handOver}</button>
         </Show>
       </p>
 

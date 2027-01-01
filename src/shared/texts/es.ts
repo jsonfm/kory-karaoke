@@ -191,12 +191,12 @@ export const es = {
   },
   people: {
     handOverHelp: 'Toca un nombre para pasarle el control.',
-    handOver: (name: string) => `Pasar el control a ${name}`,
+    handOver: 'Pasar el control',
+    handOverTo: (name: string) => `Pasar el control a ${name}`,
     master: 'Master',
   },
   phone: {
     youControl: 'Tú controlas el karaoke',
-    handOver: 'Pasar el control',
     hostControls: (name: string) => `${name} controla el karaoke.`,
     noHost: 'Falta quien controla el karaoke.',
     takeControl: 'Tomar el control',
