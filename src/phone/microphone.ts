@@ -2,15 +2,14 @@ import type { Heard } from '../shared/Kory';
 import { createSignal, onCleanup } from 'solid-js';
 import { t } from '../shared/language';
 import type { Texts } from '../shared/texts/es';
-import { MIN_VOLUME } from '../shared/protocol';
+import { MIN_VOLUME, type MicrophoneProblem } from '../shared/protocol';
+import { loudness } from '../shared/voice';
 import { detectPitch, volume } from './pitch';
 
 const FRAME_MS = 40;
 const WINDOW = 2048;
 /** With the call filters off, an iPhone hands over a voice some 17 dB too quiet: held notes measured -50 dB. */
 const IPHONE_GAIN = 7;
-const QUIETEST_DB = -60;
-const LOUDEST_DB = -12;
 /** A working microphone always picks up some noise. */
 const DEAD_MS = 2000;
 /** Bridges the breaths between words. */
@@ -28,29 +27,18 @@ type Capture = { input: Input; voice: MediaStream; stop(): void };
 /** `level` goes from 0 to 1. `pitch` is a MIDI note, or null when the sound is not a note that can score. */
 const NOTHING: Heard = { level: 0, pitch: null };
 
-/** In decibels, because a voice held away from the phone barely moves a linear scale. */
-const loudness = (volume: number) =>
-  Math.min(1, Math.max(0, (20 * Math.log10(volume) - QUIETEST_DB) / (LOUDEST_DB - QUIETEST_DB)));
-export const decibels = (level: number) => Math.round(QUIETEST_DB + level * (LOUDEST_DB - QUIETEST_DB));
 /** Below this level no note is looked for. */
 export const NOTE_LEVEL = loudness(MIN_VOLUME);
 
 /** Must be called from a tap. */
 async function startCapture(onFrame: (frame: Frame) => void): Promise<Capture> {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error(t().microphone.needsHttps);
-  }
   const context = new AudioContext();
   const stream = await navigator.mediaDevices
     // Call filters erase long notes, which here are the song
     .getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
     .catch((error: DOMException) => {
       void context.close();
-      throw new Error(
-        error.name === 'NotAllowedError'
-          ? t().microphone.notAllowed
-          : t().microphone.failed,
-      );
+      throw error;
     });
   await context.resume();
 
@@ -115,7 +103,11 @@ export function createMicrophone(send: (frame: Frame) => void) {
   const [heard, setHeard] = createSignal(NOTHING);
   const [singing, setSinging] = createSignal(false);
   const [dead, setDead] = createSignal(false);
-  const [error, setError] = createSignal<string | null>(null);
+  const [problem, setProblem] = createSignal<MicrophoneProblem | null>(null);
+  const error = () => {
+    const reason = problem();
+    return reason && t().microphone[reason];
+  };
   const [input, setInput] = createSignal<Input | null>(null);
   // Browsers require a tap to reopen it after a reload
   const [interrupted, setInterrupted] = createSignal(sessionStorage.getItem(OPEN_KEY) === location.hash);
@@ -140,7 +132,8 @@ export function createMicrophone(send: (frame: Frame) => void) {
     // A second tap during the permission prompt would open another capture that nothing could close
     if (opening()) return;
     if (open()) return close();
-    setError(null);
+    if (!navigator.mediaDevices?.getUserMedia) return void setProblem('needsHttps');
+    setProblem(null);
     setOpening(true);
     cancelled = false;
     let soundAt = performance.now();
@@ -165,11 +158,11 @@ export function createMicrophone(send: (frame: Frame) => void) {
       setInterrupted(false);
       sessionStorage.setItem(OPEN_KEY, location.hash);
     } catch (reason) {
-      setError((reason as Error).message);
+      setProblem((reason as Error).name === 'NotAllowedError' ? 'notAllowed' : 'failed');
     } finally {
       setOpening(false);
     }
   };
   onCleanup(close);
-  return { open, opening, heard, singing, dead, error, input, interrupted, toggle, close, voice: () => capture?.voice };
+  return { open, opening, heard, singing, dead, problem, error, input, interrupted, toggle, close, voice: () => capture?.voice };
 }

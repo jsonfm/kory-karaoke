@@ -19,7 +19,7 @@ export type SavedTurn = {
 
 export type SavedGame = {
   /** In Person.id order, which turns use to say who sings. */
-  members: { id: string; name: string }[];
+  members: { id: string; name: string; color: string }[];
   queue: QueuedTurn[];
   effects: EffectsLevel;
   current: SavedTurn | null;

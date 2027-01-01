@@ -6,16 +6,18 @@ import {
   type Judge, type Performance, type SavedPerformance,
 } from '../game/scoring';
 import { BAND } from '../shared/band/characters';
-import { MAX_SINGERS, type Singer } from '../shared/protocol';
+import { MAX_SINGERS, type MicrophoneProblem, type MicrophoneStatus, type Singer } from '../shared/protocol';
 import { createDelays } from './delays';
 import { createOwnVoice } from './ownVoice';
 import { createSongClock } from './songClock';
 
-/** One per person, in order of arrival. */
+/** One per singer of the band. */
 export const COLORS = BAND.map(({ color }) => color);
 
 /** Voices arrive late, by the microphone's delay plus the network. */
 const HEARD_MS = 450;
+/** A working microphone always picks up some noise. Longer than the usual pauses of a home network. */
+const SILENT_MS = 3000;
 
 /** In steps, so the screens are not updated for changes nobody would notice. */
 const energyStep = ({ energy }: Performance) => Math.floor(energy * 20) / 20;
@@ -32,7 +34,9 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
   const clock = createSongClock();
   const delays = createDelays();
   const ownVoice = createOwnVoice();
-  const microphones = new Set<string>();
+  /** The open ones, with the last frame that had any sound. */
+  const microphones = new Map<string, { at: number; volume: number; pitch: number | null }>();
+  const problems = new Map<string, MicrophoneProblem>();
   const colors = new Map<string, string>();
   const performances = new Map<string, Performance>();
   let invited: string[] = [];
@@ -55,7 +59,7 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
   const active = () => {
     if (final) return final;
     const singers = [];
-    for (const phoneId of microphones) {
+    for (const phoneId of microphones.keys()) {
       if (invited.length && !invited.includes(phoneId)) continue;
       if (!colors.has(phoneId) && colors.size >= MAX_SINGERS) continue;
       // Colors repeat in a big room, but never within a song
@@ -67,8 +71,15 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
     return singers;
   };
 
+  const microphoneOf = (phoneId: string): MicrophoneStatus => {
+    const last = microphones.get(phoneId);
+    if (!last) return problems.get(phoneId) ?? 'closed';
+    return performance.now() - last.at > SILENT_MS ? 'silent' : 'open';
+  };
+
   return {
     active,
+    microphoneOf,
 
     /** With nobody invited, anyone who opens their microphone sings. `resumed` continues a song from second `time`. */
     start(chart: Chart | null, singers: string[] = [], resumed: { time: number; singers: SavedSinger[] } = { time: 0, singers: [] }) {
@@ -104,9 +115,14 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
     /** The TV plays the music louder or quieter from now on. */
     musicChanged: () => ownVoice.forget(),
 
-    openMicrophone: (phoneId: string) => void microphones.add(phoneId),
-    closeMicrophone(phoneId: string) {
+    openMicrophone(phoneId: string) {
+      problems.delete(phoneId);
+      microphones.set(phoneId, { at: performance.now(), volume: 0, pitch: null });
+    },
+    closeMicrophone(phoneId: string, problem: MicrophoneProblem | null = null) {
       microphones.delete(phoneId);
+      if (problem) problems.set(phoneId, problem);
+      else problems.delete(phoneId);
       // Anyone who never scored frees their place and stays out of the results
       if (!performances.get(phoneId)?.score) colors.delete(phoneId);
     },
@@ -116,7 +132,14 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
       if (singer && advancing) usePower(singer.performance, clock.at(performance.now()) - shift);
     },
 
+    /** What a phone hears right now, also between songs, or null. */
+    voiceOf(phoneId: string) {
+      const last = microphones.get(phoneId);
+      return last && performance.now() - last.at < HEARD_MS ? last : null;
+    },
+
     hear(phoneId: string, frame: VoiceFrame) {
+      if (frame.volume > 0 && microphones.has(phoneId)) microphones.set(phoneId, { at: performance.now(), volume: frame.volume, pitch: frame.pitch });
       if (recording) return void recording.set(phoneId, [...(recording.get(phoneId) ?? []), frame]);
       if (!judge || !advancing || !active().some((singer) => singer.phoneId === phoneId)) return;
       const { pitchAt, isRest, isLineStart } = judge;
@@ -159,6 +182,7 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
         comeback: singer.comeback,
         energy: energyStep(singer),
         powered: isPowered(singer, time),
+        silent: microphoneOf(phoneId) === 'silent',
         judged,
       }));
     },
@@ -187,7 +211,7 @@ export function createSinging(videoTime: () => VideoTime | undefined, colorOf: (
       const { starts, done } = playBeeps();
       await done;
       recording = null;
-      const results = new Map([...microphones].map((phoneId) => [phoneId, measureDelay(starts, heard.get(phoneId) ?? [])]));
+      const results = new Map([...microphones.keys()].map((phoneId) => [phoneId, measureDelay(starts, heard.get(phoneId) ?? [])]));
       for (const [phoneId, delay] of results) if (delay !== null) delays.set(phoneId, delay);
       return results;
     },

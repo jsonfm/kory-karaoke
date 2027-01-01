@@ -42,7 +42,7 @@ export const legal: Record<AppLanguage, Record<LegalPage, Legal>> = {
         {
           title: 'Lo que se guarda',
           paragraphs: [
-            'Tu teléfono guarda tu nombre, un código al azar que lo identifica, las claves de las TV donde entraste, tus ajustes y las letras que importes.',
+            'Tu teléfono guarda tu nombre, tu personaje, un código al azar que lo identifica, las claves de las TV donde entraste, tus ajustes y las letras que importes.',
             'La TV guarda su nombre, el PIN, los teléfonos con permiso y el retraso de sus micrófonos, los turnos, los puntos, los ajustes y las letras importadas.',
             'Todo queda en el navegador de cada dispositivo. Cerrar la sesión borra de la TV el PIN, los permisos, los turnos y los puntos. Para borrar todo, elimina los datos de este sitio en el navegador.',
           ],
@@ -136,7 +136,7 @@ export const legal: Record<AppLanguage, Record<LegalPage, Legal>> = {
         {
           title: 'What is stored',
           paragraphs: [
-            'Your phone stores your name, a random code that identifies it, the keys of the TVs you entered, your settings and the lyrics you import.',
+            'Your phone stores your name, your character, a random code that identifies it, the keys of the TVs you entered, your settings and the lyrics you import.',
             'The TV stores its name, the PIN, the phones allowed in and the delay of their microphones, the queue, the points, the settings and the imported lyrics.',
             'It all stays in the browser of each device. Ending the session deletes the PIN, the permissions, the queue and the points from the TV. To delete everything, clear the data of this site in the browser.',
           ],

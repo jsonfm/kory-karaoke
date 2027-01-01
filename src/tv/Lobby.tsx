@@ -7,7 +7,10 @@ import { BAND, KORY } from '../shared/band/characters';
 import Face from '../shared/band/Face';
 import Icon from '../shared/Icon';
 import { t } from '../shared/language';
+import { MIN_VOLUME } from '../shared/protocol';
 import { turnSingers } from '../shared/text';
+import { loudness, strength } from '../shared/voice';
+import MicrophoneMark, { isProblem } from './MicrophoneMark';
 import type { Session } from './session';
 
 const TURNS_ON_SCREEN = 3;
@@ -66,7 +69,7 @@ const upright = matchMedia('(max-aspect-ratio: 1/1)');
 
 /** The singers of whoever is in the room, each one on stage from the moment its person joins. Until then, Kory waits alone. A press on one shows what can be done with its people. */
 function LineUp(props: { session: Session }) {
-  const { phones, host, colorOf, justJoined, giveControl } = props.session;
+  const { phones, host, colorOf, justJoined, giveControl, microphones, voices } = props.session;
   const [perRow, setPerRow] = createSignal(BAND.length);
   const arrange = () => setPerRow(upright.matches ? BAND.length / 2 : BAND.length);
   arrange();
@@ -79,6 +82,23 @@ function LineUp(props: { session: Session }) {
     return singers.length ? singers : [KORY];
   });
   const [chosen, setChosen] = createSignal<string | null>(null);
+  /** Of the loudest person with this color, when a big room repeats them. */
+  const voiceIn = (color: string) => {
+    const heard = peopleWith(color).map(({ id }) => voices.voiceOf(id)).filter((voice) => voice !== null);
+    const loudest = heard.sort((a, b) => b.volume - a.volume)[0];
+    return loudest ? { loud: strength(loudness(loudest.volume)), singing: loudest.pitch !== null && loudest.volume >= MIN_VOLUME } : {};
+  };
+  const Plate = (plate: { id: string; name: string }) => {
+    const status = () => microphones[plate.id] ?? 'closed';
+    return (
+      <>
+        <MicrophoneMark status={status()} /> {plate.name}
+        <Show when={isProblem(status())}>
+          <span class="lineup-problem">{t().tv.microphoneNotice[status()]}</span>
+        </Show>
+      </>
+    );
+  };
   const columns = () => Math.min(onStage().length, perRow());
   const rows = () => Math.ceil(onStage().length / columns());
   return (
@@ -88,7 +108,7 @@ function LineUp(props: { session: Session }) {
         actors={onStage().map((character) => ({
           key: character.id,
           character,
-          live: () => ({ ...CALM, pose: peopleWith(character.color).some(({ id }) => justJoined().includes(id)) ? 'happy' : undefined }),
+          live: () => ({ ...CALM, ...voiceIn(character.color), pose: peopleWith(character.color).some(({ id }) => justJoined().includes(id)) ? 'happy' : undefined }),
         }))}
       />
       <ul>
@@ -108,12 +128,12 @@ function LineUp(props: { session: Session }) {
                         <Show when={chosen() === color}>
                           <button class="lineup-hand-over" aria-label={t().people.handOverTo(phone.name)} onClick={() => giveControl(phone.id)}>{t().people.handOver}</button>
                         </Show>
-                        <button aria-expanded={chosen() === color}>{phone.name}</button>
+                        <button aria-expanded={chosen() === color}><Plate id={phone.id} name={phone.name} /></button>
                       </>
                     }
                   >
                     <p>
-                      {phone.name}
+                      <Plate id={phone.id} name={phone.name} />
                       <span>{t().people.master}</span>
                     </p>
                   </Show>

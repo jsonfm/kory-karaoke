@@ -55,16 +55,23 @@ export type HostMessage =
   | { type: 'clearSongs' }
   | { type: 'end' };
 
+/** Why a phone could not open its microphone. */
+export type MicrophoneProblem = 'needsHttps' | 'notAllowed' | 'failed';
+/** What the TV knows of a microphone. `silent` is open, but no sound arrives from it. */
+export type MicrophoneStatus = 'closed' | 'open' | 'silent' | MicrophoneProblem;
+
 export type PhoneMessage =
   | HostMessage
-  /** `pin` is only needed the first time; after that `token` is what the TV gave back and proves who this phone is. */
-  | { type: 'hello'; phoneId: string; name: string; language: AppLanguage; pin?: string; token?: string }
+  /** `pin` is only needed the first time; after that `token` is what the TV gave back and proves who this phone is. `favorite` is the color of the singer they chose last, and only counts on arrival. */
+  | { type: 'hello'; phoneId: string; name: string; language: AppLanguage; favorite?: string; pin?: string; token?: string }
+  /** To be the singer of this color, if it is free. */
+  | { type: 'character'; color: string }
   /** The TV only obeys it while the host is not connected. */
   | { type: 'takeControl' }
   | { type: 'power' }
   /** Index into REACTIONS, so nobody can put free text on the screen. */
   | { type: 'reaction'; index: number }
-  | { type: 'microphone'; open: boolean }
+  | { type: 'microphone'; open: boolean; problem: MicrophoneProblem | null }
   /** `time` is already on the TV's clock. `pitch` is a MIDI note, maybe from the TV itself or from another singer. */
   | { type: 'voice'; time: number; pitch: number | null; volume: number }
   | { type: 'ping'; sentAt: number };
@@ -99,6 +106,8 @@ export type Singer = {
   /** From 0 to 1. */
   energy: number;
   powered: boolean;
+  /** Their microphone is open, but no sound arrives from it. */
+  silent: boolean;
   /** Phrases judged so far. Changes with every rating, even a repeated one. */
   judged: number;
 };
@@ -159,13 +168,15 @@ export const initialTvState = (): TvState => ({
 /** `id` is a number for this session, not the phone's id: whoever knows that one can control the karaoke. */
 export type Person = { id: number; name: string; color: string; isHost: boolean };
 
-/** What one phone knows about the TV. `color`, `me`, `award` and `canSing` are about that phone. */
+/** What one phone knows about the TV. `color`, `freeColors`, `me`, `award` and `canSing` are about that phone. */
 export type PhoneView = {
   isHost: boolean;
   /** Of the whole room. */
   language: AppLanguage;
   people: Person[];
   color: string;
+  /** Of the singers they can be, with their own. */
+  freeColors: string[];
   me: Singer | null;
   award: Award | null;
   canSing: boolean;

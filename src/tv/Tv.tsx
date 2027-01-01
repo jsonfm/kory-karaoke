@@ -177,7 +177,7 @@ export default function Tv() {
 
       <Show when={chart()} keyed>
         {(current) => (
-          <Stage chart={current} voices={voices} singers={state.singers} visible={singing()} light={state.light} onScored={session.updateSingers} />
+          <Stage chart={current} voices={voices} singers={state.singers} missing={session.missing} visible={singing()} light={state.light} onScored={session.updateSingers} />
         )}
       </Show>
 

@@ -17,7 +17,7 @@ const peerIdFor = (roomId: string) => `kory-karaoke-${roomId}`;
 /** `elsewhere`: another tab of this browser holds the room. */
 export type RoomStatus = 'connecting' | 'ready' | 'elsewhere' | 'unsupported';
 
-export type ConnectedPhone = { id: string; name: string; language: AppLanguage };
+export type ConnectedPhone = { id: string; name: string; language: AppLanguage; favorite?: string };
 
 export type Room = {
   send(phoneId: string, message: TvMessage): void;
@@ -40,12 +40,12 @@ export function openRoom(
   },
   tv: () => TvInfo,
 ): Room {
-  const phones = new Map<string, { connection: DataConnection; name: string; language: AppLanguage }>();
+  const phones = new Map<string, Omit<ConnectedPhone, 'id'> & { connection: DataConnection }>();
   let peer: Peer | undefined;
   let retry: number | undefined;
   let closed = false;
 
-  const reportPhones = () => handlers.onPhones(Array.from(phones, ([id, { name, language }]) => ({ id, name, language })));
+  const reportPhones = () => handlers.onPhones(Array.from(phones, ([id, { connection, ...phone }]) => ({ id, ...phone })));
 
   if (!('RTCPeerConnection' in window)) {
     handlers.onStatus('unsupported');
@@ -116,7 +116,7 @@ export function openRoom(
           if (closed || !connection.open) return;
           if (!ok) return lock(message.pin !== undefined);
           phoneId = message.phoneId;
-          phones.set(phoneId, { connection, name: message.name.slice(0, NAME_LENGTH), language: message.language });
+          phones.set(phoneId, { connection, name: message.name.slice(0, NAME_LENGTH), language: message.language, favorite: message.favorite });
           if (token) connection.send({ type: 'paired', token } satisfies TvMessage);
           reportPhones();
         }
@@ -175,6 +175,7 @@ export function joinRoom(
   roomId: string,
   phoneId: string,
   name: () => string,
+  favorite: () => string | undefined,
   token: () => string | undefined,
   handlers: { onConnected(connected: boolean): void; onMessage(message: TvMessage): void },
 ): RoomLink {
@@ -201,7 +202,7 @@ export function joinRoom(
         clearTimeout(attempt);
         connection = next;
         voiceSender = undefined;
-        next.send({ type: 'hello', phoneId, name: name(), language: deviceLanguage, token: token() } satisfies PhoneMessage);
+        next.send({ type: 'hello', phoneId, name: name(), language: deviceLanguage, favorite: favorite(), token: token() } satisfies PhoneMessage);
         handlers.onConnected(true);
       });
       next.on('data', (data) => {
