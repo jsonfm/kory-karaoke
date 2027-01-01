@@ -1,6 +1,10 @@
 /** localStorage keys. The values stay in Spanish: renaming them would lose the data already saved on phones and TVs. */
 export const STORAGE_KEYS = {
   roomCode: 'karaoke.codigo',
+  /** Proves to the pairing service that the room belongs to this browser. */
+  roomToken: 'karaoke.llave-sala',
+  /** The tab that holds the room. */
+  roomTab: 'karaoke.pestana',
   pin: 'karaoke.pin',
   tvName: 'karaoke.nombre-tv',
   pairedPhones: 'karaoke.emparejados',
