@@ -13,7 +13,7 @@ test('a melody and the same one in another order and octave leave the same masks
 test('a block with too few notes says nothing, because they would be the melody', () => {
   const masks = encodePitchMasks([...sing(0, 0, 4, 0), ...sing(15000, 0, 4, 7)], 0);
   expect(masks).toBe('000091');
-  const hints = decodePitchHints(masks, '6');
+  const hints = decodePitchHints({ masks, levels: '6' });
   const fits = (time: number) => (pitch: number) => fitsHints(hints, time, pitch);
   expect([3, 0].map(fits(1000))).toEqual([true, false]);
   expect([4, 16.5, -5, 5, 2].map(fits(16000))).toEqual([true, true, true, false, false]);
@@ -32,14 +32,14 @@ const song = (words: number): Chart => ({ title: '', artist: '', video: null, ph
 const heights = (chart: Chart) => chart.phrases[0].notes.map(({ pitch }) => pitch);
 
 test('words go up when the level does, to notes that the song uses', () => {
-  const [low, high] = [heights(withPitchHints(song(8), '091', '57')).slice(0, 4), heights(withPitchHints(song(8), '091', '57')).slice(4)];
+  const [low, high] = [heights(withPitchHints(song(8), { masks: '091', levels: '57' })).slice(0, 4), heights(withPitchHints(song(8), { masks: '091', levels: '57' })).slice(4)];
   expect(low.every((pitch) => pitch === 0)).toBe(true);
   expect(high.every((pitch) => pitch === 12)).toBe(true);
 });
 
 test('a long level never leaves more than three words in a row at the same height, and always moves the same ones', () => {
-  const moved = heights(withPitchHints(song(40), 'ad5'.repeat(2), '5'.repeat(10)));
+  const moved = heights(withPitchHints(song(40), { masks: 'ad5'.repeat(2), levels: '5'.repeat(10) }));
   expect(moved.some((pitch, i) => i > 2 && moved.slice(i - 3, i).every((other) => other === pitch))).toBe(false);
   expect(moved.every((pitch) => Math.abs(pitch) <= 3)).toBe(true);
-  expect(heights(withPitchHints(song(40), 'ad5'.repeat(2), '5'.repeat(10)))).toEqual(moved);
+  expect(heights(withPitchHints(song(40), { masks: 'ad5'.repeat(2), levels: '5'.repeat(10) }))).toEqual(moved);
 });

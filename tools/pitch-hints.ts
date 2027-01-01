@@ -23,11 +23,11 @@ const lines = songs.map((song) => {
   const file = charts.get(song.youtube_video_id);
   if (file) {
     const notes = parseChart(readFileSync(file, 'utf8')).phrases.flatMap((phrase) => phrase.notes);
-    song.pitch_class_masks = encodePitchMasks(notes, song.shift ?? 0);
-    song.pitch_levels = encodePitchLevels(notes, song.shift ?? 0);
+    const shift = song.shift ?? 0;
+    song.pitch_hints = { masks: encodePitchMasks(notes, shift), levels: encodePitchLevels(notes, shift) };
   }
   const fields = Object.entries(song).map(([key, value]) => `${JSON.stringify(key)}: ${JSON.stringify(value)}`);
   return `  {${fields.join(', ')}}`;
 });
 writeFileSync(CATALOG, `[\n${lines.join(',\n')}\n]\n`);
-console.log(`${songs.filter((song) => song.pitch_class_masks).length} of ${songs.length} songs have pitch hints`);
+console.log(`${songs.filter((song) => song.pitch_hints).length} of ${songs.length} songs have pitch hints`);

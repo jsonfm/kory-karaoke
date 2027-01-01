@@ -221,9 +221,8 @@ export function createSession(library: Library) {
 
   const startTurn = (turn: NewTurn, resumed?: SavedTurn) => {
     current = turn;
-    const { pitch_class_masks: masks, pitch_levels: levels } = turn.song;
     const chart = turn.chart ? parseChart(turn.chart) : null;
-    const parsed = chart && masks && levels ? withPitchHints(chart, masks, levels) : chart;
+    const parsed = chart && turn.song.pitch_hints ? withPitchHints(chart, turn.song.pitch_hints) : chart;
     voices.setShift(turn.shift);
     voices.start(parsed, turn.singers.map((id) => members[id]), resumed);
     if (resumed?.finished) voices.finish();

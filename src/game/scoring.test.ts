@@ -173,8 +173,8 @@ const lyrics = () =>
   parseChart(lrcToUltraStar(['una cosa', 'el coro va', 'otra cosa', 'el coro va'].map((text, i) => `[00:${String(i * 4 + 4).padStart(2, '0')}.00]${text}`).join('\n')));
 
 /** Sings each line for three seconds from `late` ms after its start. `melody` gives the pitch for the line and the milliseconds sung. */
-function singLines(melody: (line: number, at: number) => number | null, late = 0, hints?: [masks: string, levels: string]) {
-  const judge = createJudge(hints ? withPitchHints(lyrics(), ...hints) : lyrics());
+function singLines(melody: (line: number, at: number) => number | null, late = 0, hints?: typeof HINTS) {
+  const judge = createJudge(hints ? withPitchHints(lyrics(), hints) : lyrics());
   const singer = newPerformance();
   const ratings: Performance['rating'][] = [];
   for (let time = 0; time < 24000; time += 40) {
@@ -197,7 +197,7 @@ test('without notes, humming the same note all the time stops scoring', () => {
 });
 
 // C, E and G all the time, with every line around F sharp
-const HINTS: [string, string] = ['091091', '6'.repeat(15)];
+const HINTS = { masks: '091091', levels: '6'.repeat(15) };
 
 test('without notes, only the ones that the song uses score, at about the height of the line and in any octave', () => {
   const alternating = (low: number, high: number) => (_: number, at: number) => (at % 800 < 400 ? low : high);
@@ -205,11 +205,11 @@ test('without notes, only the ones that the song uses score, at about the height
   expect(singLines(alternating(52, 55), 0, HINTS).ratings[0]).toBe('perfect');
   expect(singLines(alternating(65, 69), 0, HINTS).ratings).toEqual(['miss', 'miss', 'miss', 'miss']);
   // A level lower, the lines are around C, and G is too far
-  expect(singLines(alternating(67, 55), 0, [HINTS[0], '5'.repeat(15)]).ratings[0]).toBe('miss');
+  expect(singLines(alternating(67, 55), 0, { ...HINTS, levels: '5'.repeat(15) }).ratings[0]).toBe('miss');
 });
 
 test('without notes, a right voice rides the bar of its word and a wrong one stays off it', () => {
-  const chart = withPitchHints(lyrics(), ...HINTS);
+  const chart = withPitchHints(lyrics(), HINTS);
   const judge = createJudge(chart);
   const singer = newPerformance();
   judge.hear(singer, 4100, 64);

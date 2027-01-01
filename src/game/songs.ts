@@ -20,10 +20,8 @@ export type Song = {
   chart?: string;
   /** Id of the synced lyrics on lrclib.net. They have no notes, so what scores is starting each line on time and fitting the song. */
   lrclib_id?: number;
-  /** Which notes the song uses every few seconds, in no order, to score songs without a chart. See pitchHints.ts. */
-  pitch_class_masks?: string;
-  /** About how high the singing is every two seconds. */
-  pitch_levels?: string;
+  /** To score the song without a chart: which notes it uses every few seconds, in no order, and about how high they are. See pitchHints.ts. */
+  pitch_hints?: { masks: string; levels: string };
   /** Milliseconds the singing in the video lags behind the lyrics. */
   shift?: number;
 };

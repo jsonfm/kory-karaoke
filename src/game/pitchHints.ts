@@ -1,5 +1,6 @@
 import type { Chart, Note } from './chart';
 import { nearestOctave } from './octaves';
+import type { Song } from './songs';
 
 /** About four lines. Shorter blocks would give away the melody, and longer ones accept almost any note. */
 const BLOCK_MS = 15000;
@@ -71,7 +72,7 @@ export function encodePitchLevels(notes: Note[], shift: number): string {
 /** Blocks that say nothing have no pitches. `levels` are in semitones from middle C. */
 export type PitchHints = { blocks: number[][]; levels: number[] };
 
-export function decodePitchHints(masks: string, levels: string): PitchHints {
+export function decodePitchHints({ masks, levels }: NonNullable<Song['pitch_hints']>): PitchHints {
   // A silence keeps the level before it, and the first one takes the level that comes next
   const filled = levels.replace(/^-+/, (silence) => levels[silence.length].repeat(silence.length)).replace(/(.)(-+)/g, (_, level, silence) => level.repeat(silence.length + 1));
   return {
@@ -93,8 +94,8 @@ function scatter(seed: number) {
  * Gives each word of a song without notes a height to draw: a note that the song uses, close to the level of its time.
  * Some of the ups and downs are made up, so they never count for the score.
  */
-export function withPitchHints(chart: Chart, masks: string, levels: string): Chart {
-  const hints = decodePitchHints(masks, levels);
+export function withPitchHints(chart: Chart, encoded: NonNullable<Song['pitch_hints']>): Chart {
+  const hints = decodePitchHints(encoded);
   for (const { notes } of chart.phrases) {
     let usual = NaN;
     let flat = 0;
