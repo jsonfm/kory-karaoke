@@ -1,6 +1,6 @@
 /* The settings on the TV share most of these rules. */
 .solid-button, .quiet-button, .join-back, .tv-list a, .chips button, .sheet-main, .sheet-second, .top-bar > button, .filters button, .filters select, .clear-filters, .add-link,
-.file-button, .calibrate, .link-row button, .reactions button, .mini, .my-result, .mic-panel { box-shadow: var(--vinyl); }
+.file-button, .calibrate, .link-row button, .reactions button, .mini, .my-result, .mic-panel, .change-character, .characters button { box-shadow: var(--vinyl); }
 .solid-button:active, .quiet-button:active, .join-back:active, .sheet-main:active, .sheet-second:active, .calibrate:active { transform: translateY(2px); box-shadow: inset 0 0.1em 0 rgba(0, 0, 0, 0.2); }
 .phone { position: relative; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
 /* With `hidden`, the search bar does not stick */
@@ -90,6 +90,15 @@
 .mic-panel span span { display: block; margin-top: 6px; font-size: 14px; font-weight: 700; line-height: 1.3; }
 .mic-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 24px; background: none; }
 .mic-icon.on { color: var(--ink); background: var(--color); box-shadow: 0 0 0 calc(var(--level) * 9px) #fff; }
+.change-character { width: -webkit-fit-content; width: fit-content; height: 48px; margin: 12px auto 0; padding: 0 20px 2px 14px; border-radius: 24px; font-size: 16px; font-weight: 700; background: var(--panel); }
+.sheet .character-detail { margin-top: 8px; font-size: 16px; }
+.characters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.characters button { padding: 8px 4px 12px; overflow: hidden; border-radius: 20px; font-size: 14px; font-weight: 700; background: var(--panel); }
+.characters button[aria-pressed='true'] { color: var(--ink); background: #fff; }
+.characters button:disabled { cursor: default; box-shadow: none; background: none; }
+.characters img { display: block; width: 100%; height: 92px; object-fit: cover; }
+.characters button:disabled img { opacity: 0.35; }
+.characters span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phone-note { margin-top: 16px; font-size: 17px; font-weight: 600; text-align: center; }
 .reactions { display: flex; justify-content: space-between; margin-top: 14px; }
 .reactions button { width: 58px; height: 58px; padding: 0; border-radius: 50%; font-size: 30px; line-height: 1; background: var(--panel); }

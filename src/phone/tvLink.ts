@@ -5,7 +5,7 @@ import { joinRoom } from '../shared/connection';
 import { deviceLanguage, setLanguage } from '../shared/language';
 import { initialTvState, type PhoneMessage, type PhoneView, type TvInfo, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
-import { pairToken, phoneId, phoneName, savePairToken, savePhoneName } from './identity';
+import { favorite, pairToken, phoneId, phoneName, saveFavorite, savePairToken, savePhoneName } from './identity';
 import { JOIN_HASH } from './Join';
 import { createMicrophone } from './microphone';
 
@@ -27,6 +27,7 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
     language: deviceLanguage,
     people: [],
     color: '#fff',
+    freeColors: [],
     me: null,
     award: null,
     canSing: true,
@@ -37,7 +38,7 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
 
   const id = phoneId();
   const [token, setToken] = createSignal(pairToken(roomId));
-  const room = joinRoom(roomId, id, phoneName, token, {
+  const room = joinRoom(roomId, id, phoneName, favorite, token, {
     onConnected(isConnected) {
       setConnected(isConnected);
       if (!isConnected) return setSongs(null);
@@ -137,13 +138,17 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
     pair(name: string, pin: string) {
       savePhoneName(name);
       setPinCheck('checking');
-      send({ type: 'hello', phoneId: id, name: phoneName(), language: deviceLanguage, pin, token: token() });
+      send({ type: 'hello', phoneId: id, name: phoneName(), language: deviceLanguage, favorite: favorite(), pin, token: token() });
     },
     /** This phone's singer while their song is playing. */
     performer: () => (tv.state.hasChart && tv.state.playing ? tv.me : null),
     rename(name: string) {
       savePhoneName(name);
       send({ type: 'hello', phoneId: id, name: phoneName(), language: deviceLanguage, token: token() });
+    },
+    chooseCharacter(color: string) {
+      saveFavorite(color);
+      send({ type: 'character', color });
     },
     // These two show the change right away, without waiting for the TV
     seek(time: number) {
