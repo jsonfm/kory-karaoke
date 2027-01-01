@@ -67,3 +67,7 @@ E
 There is no backend. The TV and phones connect over WebRTC, paired by [PeerJS](https://peerjs.com). Every push to `main` publishes the site to GitHub Pages.
 
 Inspired by [AllKaraoke](https://github.com/Asvarox/allkaraoke).
+
+## License
+
+The [MIT license](LICENSE) covers the code. Songs, lyrics, videos and cover images belong to their owners.
