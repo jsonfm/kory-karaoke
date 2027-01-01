@@ -1,8 +1,12 @@
 import { Match, Show, Switch, createSignal, onMount, type JSX } from 'solid-js';
 import type { Song } from '../game/songs';
+import { CALM } from '../shared/band/acting';
+import Band from '../shared/band/Band';
+import { KORY } from '../shared/band/characters';
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
 import { NAME_LENGTH } from '../shared/ids';
+import { WHOLE } from '../shared/Kory';
 import { t } from '../shared/language';
 import { newTurn } from '../shared/library';
 import { About, Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay, TvGraphics } from '../shared/settings';
@@ -119,8 +123,16 @@ export default function Catalog(props: { session: Session; library: Library; onC
           </div>
         </Match>
         <Match when={view() === 'links'}>
-          <div class="library">
+          <div class="links">
             <YouTubeLinks onPick={setPicking} onClose={backToSongs} />
+            <div class="links-singer">
+              <Band framing={WHOLE} actors={[{ key: KORY.id, character: KORY, live: () => CALM }]} />
+            </div>
+            <p class="links-phone">{t().tv.pasteFromPhone}</p>
+            <div class="select-join">
+              <RoomQr roomId={roomId()} />
+              <p>PIN <strong>{pin()}</strong></p>
+            </div>
           </div>
         </Match>
         <Match when={view() === 'turns'}>

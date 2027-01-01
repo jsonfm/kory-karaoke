@@ -262,6 +262,7 @@ export const es = {
 
   tv: {
     name: 'Nombre de esta TV',
+    pasteFromPhone: 'También puedes pegarlo desde el teléfono que controla el karaoke.',
     nameHelp: 'Así la ven los teléfonos al elegir dónde entrar.',
     catalog: 'Canciones y ajustes',
     qr: 'Código QR para entrar',

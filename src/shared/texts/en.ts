@@ -258,6 +258,7 @@ export const en: Texts = {
 
   tv: {
     name: 'Name of this TV',
+    pasteFromPhone: 'You can also paste it from the phone that controls the karaoke.',
     nameHelp: 'Phones see this name when they choose where to join.',
     catalog: 'Songs and settings',
     qr: 'QR code to join',

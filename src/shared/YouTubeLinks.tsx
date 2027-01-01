@@ -1,32 +1,42 @@
-import { Show, createSignal, onMount } from 'solid-js';
+import { Show, createEffect, createMemo, createSignal, onMount } from 'solid-js';
 import { parseVideoId, songFromVideo, type Song } from '../game/songs';
+import Artwork from './Artwork';
 import Icon from './Icon';
 import { t } from './language';
 
 /** Picks videos outside the catalog. It stays open, so many can be added in a row. */
 export default function YouTubeLinks(props: { onPick(song: Song): void; onClose(): void }) {
   const [link, setLink] = createSignal('');
-  const [searching, setSearching] = createSignal(false);
+  const [found, setFound] = createSignal<Song | null>(null);
   const [error, setError] = createSignal<string | null>(null);
   let input!: HTMLInputElement;
   onMount(() => input.focus());
 
+  const video = createMemo(() => parseVideoId(link()));
+  const search = createMemo(() => {
+    const id = video();
+    return id ? songFromVideo(id) : null;
+  });
+  createEffect(() => {
+    const current = search();
+    setFound(null);
+    setError(null);
+    current?.then(
+      (song) => current === search() && setFound(song),
+      (failure: Error) => current === search() && setError(failure.message),
+    );
+  });
+
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
-    const video = parseVideoId(link());
-    setError(video ? null : t().youTubeLinks.notAVideo);
-    if (!video) return;
-    setSearching(true);
-    try {
-      const song = await songFromVideo(video);
-      setLink('');
-      // The sheet gives the focus back here, ready for the next link
-      input.focus();
-      props.onPick(song);
-    } catch (failure) {
-      setError((failure as Error).message);
-    }
-    setSearching(false);
+    const current = search();
+    if (!current) return setError(t().youTubeLinks.notAVideo);
+    const song = await current.catch(() => null);
+    if (!song) return;
+    setLink('');
+    // The sheet gives the focus back here, ready for the next link
+    input.focus();
+    props.onPick(song);
   };
 
   return (
@@ -49,12 +59,25 @@ export default function YouTubeLinks(props: { onPick(song: Song): void; onClose(
             inputmode="url"
             autocomplete="off"
           />
-          <button type="submit" disabled={searching()}>{t().youTubeLinks.choose}</button>
+          <button type="submit">{t().youTubeLinks.choose}</button>
         </div>
         <Show when={error()}>
           <p class="phone-error" role="alert">{error()}</p>
         </Show>
       </form>
+      <figure class="video-preview">
+        <Show when={found()} fallback={<Icon name="play" />}>
+          {(song) => (
+            <>
+              <Artwork song={song()} large />
+              <figcaption>
+                <strong>{song().title}</strong>
+                <span>{song().artist}</span>
+              </figcaption>
+            </>
+          )}
+        </Show>
+      </figure>
     </>
   );
 }
