@@ -1,7 +1,8 @@
 import Peer, { type DataConnection } from 'peerjs';
-import { NAME_LENGTH } from './ids';
+import { makeToken, NAME_LENGTH, storedId, TOKEN_LENGTH } from './ids';
 import { deviceLanguage, type AppLanguage } from './language';
 import type { PhoneMessage, TvInfo, TvMessage } from './protocol';
+import { STORAGE_KEYS } from './storageKeys';
 
 const RETRY_MS = 3000;
 const SILENCE_MS = 8000;
@@ -50,10 +51,22 @@ export function openRoom(
     return { send() {}, end() {}, close() {} };
   }
 
+  // Tabs of one browser share the room, and the pairing service hands it to the last one that asks with the same token.
+  // Without an owner they would take it from each other forever, and a frozen tab would keep it without answering.
+  const tab = makeToken();
+  const ownsRoom = () => localStorage.getItem(STORAGE_KEYS.roomTab) === tab;
+  const claim = () => {
+    localStorage.setItem(STORAGE_KEYS.roomTab, tab);
+    start();
+  };
+  const claimWhenSeen = () => {
+    if (!document.hidden && !ownsRoom()) claim();
+  };
+
   const start = () => {
     handlers.onStatus('connecting');
     peer?.destroy();
-    const current = new Peer(peerIdFor(roomId));
+    const current = new Peer(peerIdFor(roomId), { token: storedId(STORAGE_KEYS.roomToken, TOKEN_LENGTH) });
     peer = current;
 
     const restart = () => {
@@ -66,6 +79,8 @@ export function openRoom(
     current.on('disconnected', () => {
       if (closed || peer !== current) return;
       handlers.onStatus('connecting');
+      // Its phones go to the tab that has the room now
+      if (!ownsRoom()) return current.destroy();
       // Phones already connected keep working, so the Peer is not destroyed
       retry = window.setTimeout(() => {
         if (!current.destroyed) current.reconnect();
@@ -121,7 +136,14 @@ export function openRoom(
       });
     });
   };
-  start();
+  claim();
+  document.addEventListener('visibilitychange', claimWhenSeen);
+
+  const stop = () => {
+    closed = true;
+    clearTimeout(retry);
+    document.removeEventListener('visibilitychange', claimWhenSeen);
+  };
 
   return {
     send(phoneId, message) {
@@ -129,15 +151,13 @@ export function openRoom(
       if (connection?.open) connection.send(message);
     },
     end() {
-      closed = true;
-      clearTimeout(retry);
+      stop();
       for (const { connection } of phones.values()) if (connection.open) connection.send({ type: 'ended' } satisfies TvMessage);
       // Closing right away would drop messages not sent yet
       setTimeout(() => peer?.destroy(), FAREWELL_MS);
     },
     close() {
-      closed = true;
-      clearTimeout(retry);
+      stop();
       peer?.destroy();
     },
   };
