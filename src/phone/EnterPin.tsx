@@ -1,7 +1,9 @@
 import { Show } from 'solid-js';
+import Icon from '../shared/Icon';
 import { NAME_LENGTH, PIN_LENGTH } from '../shared/ids';
-import { t } from '../shared/language';
+import { language, t } from '../shared/language';
 import LegalLinks from '../shared/Legal';
+import { funnyName } from '../shared/names';
 import { phoneName } from './identity';
 import { JOIN_HASH } from './Join';
 import type { TvLink } from './tvLink';
@@ -15,6 +17,9 @@ export default function EnterPin(props: { link: TvLink }) {
     event.preventDefault();
     pair(nameInput.value, pinInput.value);
   };
+  const rollName = () => {
+    nameInput.value = funnyName(String(Math.random()), language());
+  };
 
   return (
     <form class="phone-message enter-pin" onSubmit={enter}>
@@ -22,7 +27,12 @@ export default function EnterPin(props: { link: TvLink }) {
       <h1>{t().join.enterTv(tvInfo()?.name ?? 'TV')}</h1>
       <p>{tvInfo()?.origin}</p>
       <label for="singer-name">{t().join.yourName}</label>
-      <input id="singer-name" ref={nameInput} required pattern=".*\S.*" value={phoneName()} maxlength={NAME_LENGTH} autocomplete="given-name" />
+      <div class="name-field">
+        <input id="singer-name" ref={nameInput} required pattern=".*\S.*" value={phoneName()} maxlength={NAME_LENGTH} autocomplete="given-name" />
+        <button type="button" aria-label={t().join.rollName} onClick={rollName}>
+          <Icon name="dice" />
+        </button>
+      </div>
       <label for="tv-pin">{t().join.pin}</label>
       <input
         id="tv-pin"
