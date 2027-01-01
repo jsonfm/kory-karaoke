@@ -26,11 +26,9 @@ export type Moment = {
 export const CALM: Moment = { loud: 0, singing: false, longNote: false, reach: 0, rating: null, powered: false, ready: false, asleep: false, energy: 0 };
 
 /** Elbow and hand of the left arm, then of the right one. */
-type Arms = [number, number, number, number, number, number, number, number, number, number, number, number];
+export type Arms = [number, number, number, number, number, number, number, number, number, number, number, number];
 const ARMS = {
-  up: [-0.98, 1.02, 0.2, -1.3, 1.46, 0.38, 1, 1.14, 0.2, 1.32, 1.6, 0.42],
   sky: [-0.86, 0.78, 0.2, -0.58, 0.86, 0.62, 1.02, 1.3, 0.15, 1.42, 1.86, 0.3],
-  hip: [-0.98, 1, 0.1, -1.32, 1.42, 0.3, 1.04, 0.98, 0.05, 0.66, 0.72, 0.34],
   open: [-0.98, 0.98, 0.2, -1.44, 1.06, 0.42, 0.98, 0.98, 0.2, 1.44, 1.06, 0.42],
   high: [-0.98, 1.3, 0.15, -1.28, 1.92, 0.3, 0.98, 1.3, 0.15, 1.28, 1.92, 0.3],
   low: [-0.72, 0.86, 0.2, -0.98, 0.6, 0.42, 0.72, 0.86, 0.2, 0.98, 0.6, 0.42],
@@ -69,7 +67,7 @@ const SLEEPY = 0.27;
 const SMILING = -0.6;
 
 /** How a character looks at a moment. `time` is in seconds, and makes it sway. */
-export function act({ face, pose: stance }: Character, moment: Moment, time: number): Look {
+export function act({ face, arms: stance }: Character, moment: Moment, time: number): Look {
   const { loud, singing, reach, rating, powered, ready, pose } = moment;
   const beat = Math.sin(time * 5);
   const voice = singing ? 0.25 + loud * 0.75 : loud * 0.25;
@@ -83,7 +81,7 @@ export function act({ face, pose: stance }: Character, moment: Moment, time: num
     open: voice,
     head: [-0.06 - 0.1 * voice - 0.12 * reach, 0.1 + 0.14 * Math.sin(time * 0.9), -0.05 + 0.05 * Math.sin(time * 1.7)],
     lean: singing ? 0.05 * Math.sin(time * 3.4) : 0,
-    arms: wave(mixArms(ARMS[stance], ARMS.high, singing ? 0.25 + 0.5 * Math.max(0, reach) : 0), 0.05 * Math.sin(time * 1.7) + 0.16 * loud * Math.sin(time * 6.8), -1),
+    arms: wave(mixArms(stance, ARMS.high, singing ? 0.25 + 0.5 * Math.max(0, reach) : 0), 0.05 * Math.sin(time * 1.7) + 0.16 * loud * Math.sin(time * 6.8), -1),
     hop: 0,
     stretch: 1 + 0.012 * Math.sin(time * 1.7) + 0.05 * reach,
     glasses: powered ? 1 : 0,
@@ -122,7 +120,7 @@ export function act({ face, pose: stance }: Character, moment: Moment, time: num
   if (ready) jump();
   if (powered) {
     look.head[2] += 0.1 * Math.sin(time * 8);
-    look.arms = wave(mixArms(ARMS[stance], ARMS.high, 0.7), 0.2 * Math.sin(time * 8), -1);
+    look.arms = wave(mixArms(stance, ARMS.high, 0.7), 0.2 * Math.sin(time * 8), -1);
   }
   if (rating === 'miss') return { ...look, lids: [0.8, 0.3], gaze: [-0.3, -0.1], brows: [0.72, 0.6], worry: 0.35, smile: -0.6, head: [0.1, -0.1, -0.12], arms: ARMS.low, stretch: 0.94 };
   if (rating === 'perfect' || moment.longNote) return { ...look, lids: SHUT, closed: SMILING, brows: [0.74, 0.74], smile: 0.6, arms: mixArms(look.arms, ARMS.high, 0.7) };
