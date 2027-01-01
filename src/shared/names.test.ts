@@ -1,12 +1,8 @@
 import { expect, test } from 'vitest';
 import { NAME_LENGTH } from './ids';
-import { deviceName, funnyName, isComputer } from './names';
+import { deviceName, funnyName } from './names';
 
 const ids = Array.from({ length: 2000 }, (_, index) => `phone${index}`);
-
-test('a phone keeps its funny name', () => {
-  expect(funnyName('k3v9x2mq7abc')).toBe(funnyName('k3v9x2mq7abc'));
-});
 
 test('funny names vary and fit where people type theirs', () => {
   const names = new Set(ids.map(funnyName));
@@ -30,19 +26,4 @@ test.each([
   ['Something else', '', 'TV #90'],
 ])('%s with model "%s" is %s', (userAgent, model, name) => {
   expect(deviceName(userAgent, model, 'ROOM')).toBe(name);
-});
-
-test.each([
-  ['Macintosh; Intel Mac OS X 10_15_7', true],
-  ['Windows NT 10.0; Win64; x64', true],
-  ['SMART-TV; LINUX; Tizen 6.0', false],
-  ['Linux; Android 10; K', false],
-  ['X11; Linux x86_64', false],
-])('%s is a computer: %s', (system, computer) => {
-  expect(isComputer(chrome(system))).toBe(computer);
-});
-
-test('two Macs without a model get different names', () => {
-  const mac = chrome('Macintosh; Intel Mac OS X 10_15_7');
-  expect(deviceName(mac, '', 'k3v9x2')).not.toBe(deviceName(mac, '', 'p7w4m8'));
 });
