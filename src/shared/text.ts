@@ -1,12 +1,9 @@
 import type { Rating } from '../game/scoring';
+import { t } from './language';
+import type { VideoError } from './protocol';
 
-const RATING_WORDS: Record<Rating, string[]> = {
-  perfect: ['¡Hermoso!', '¡Qué voz!', '¡Perfecto!', '¡Me derrito!', '¡Otra, otra!', '¡Divino!', '¡Piel de gallina!'],
-  good: ['¡Bien!', '¡Eso!', '¡Así se canta!', '¡Con ganas!', '¡Qué lindo!', '¡Dale!'],
-  miss: ['Uy', 'Casi', '¿Y eso?', 'Tú sigue', 'Ups', 'La que sigue'],
-};
 /** `judged` counts phrases, so two in a row never get the same word and every screen shows the same one. */
-export const ratingWord = (rating: Rating, judged: number) => RATING_WORDS[rating][judged % RATING_WORDS[rating].length];
+export const ratingWord = (rating: Rating, judged: number) => t().ratingWords[rating][judged % t().ratingWords[rating].length];
 
 /** 75 becomes "1:15". */
 export const formatTime = (seconds: number) =>
@@ -16,9 +13,14 @@ export const formatPoints = (score: number) => String(score).replace(/\B(?=(\d{3
 
 /** "Ana", "Ana y Luis", "Ana, Luis y Sol". */
 export const joinNames = (names: string[]) =>
-  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${t().and} ${names[names.length - 1]}`;
 
-export const turnSingers = (names: string[]) => (names.length ? joinNames(names) : 'Abierta a todos');
+export const turnSingers = (names: string[]) => (names.length ? joinNames(names) : t().turns.openToAll);
+
+export function videoErrorText(error: VideoError) {
+  const known: Partial<Record<VideoError, string>> = t().videoErrors;
+  return known[error] ?? t().unknownVideoError(error);
+}
 
 /** Letters in the longest word, which sets how large a text can be before it breaks a word. */
 export const longestWord = (text: string) => Math.max(...text.split(' ').map((word) => word.length));

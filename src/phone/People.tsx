@@ -1,5 +1,6 @@
 import { For, Show, createSignal } from 'solid-js';
 import { NAME_LENGTH } from '../shared/ids';
+import { t } from '../shared/language';
 import { phoneName } from './identity';
 import type { TvLink } from './tvLink';
 
@@ -24,9 +25,9 @@ export default function People(props: { link: TvLink; onHandOver?(): void }) {
 
   return (
     <section class="people">
-      <h2>En la sala</h2>
+      <h2>{t().inTheRoom}</h2>
       <Show when={tv.isHost && tv.people.length > 1}>
-        <p>Toca un nombre para pasarle el control.</p>
+        <p>{t().people.handOverHelp}</p>
       </Show>
       <ul>
         <For each={tv.people}>
@@ -42,21 +43,21 @@ export default function People(props: { link: TvLink; onHandOver?(): void }) {
                   {person.name}
                 </button>
                 <Show when={chosen() === person.id}>
-                  <button class="solid-button" onClick={() => handOver(person.id)}>Pasar el control a {person.name}</button>
+                  <button class="solid-button" onClick={() => handOver(person.id)}>{t().people.handOver(person.name)}</button>
                 </Show>
               </Show>
               <Show when={person.isHost}>
-                <span>{tv.isHost ? 'Tú controlas' : 'Controla el karaoke'}</span>
+                <span>{tv.isHost ? t().people.youControl : t().people.controls}</span>
               </Show>
             </li>
           )}
         </For>
       </ul>
       <form onSubmit={rename}>
-        <label for="phone-name" class="tinted" style={{ '--color': tv.color }}>Tu nombre</label>
+        <label for="phone-name" class="tinted" style={{ '--color': tv.color }}>{t().join.yourName}</label>
         <div class="link-row">
           <input id="phone-name" ref={nameInput} value={phoneName()} maxlength={NAME_LENGTH} autocomplete="given-name" />
-          <button type="submit">Guardar</button>
+          <button type="submit">{t().save}</button>
         </div>
       </form>
     </section>

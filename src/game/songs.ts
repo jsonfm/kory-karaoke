@@ -1,17 +1,8 @@
-export const LANGUAGES = { es: 'Español', en: 'Inglés', it: 'Italiano', pt: 'Portugués' };
-export type Language = keyof typeof LANGUAGES;
+import { t } from '../shared/language';
 
-export const GENRES = {
-  bachata: 'Bachata',
-  ballad: 'Balada',
-  electronic: 'Electrónica',
-  pop: 'Pop',
-  regional_mexican: 'Regional mexicana',
-  rock: 'Rock',
-  sertanejo: 'Sertanejo',
-  vallenato: 'Vallenato',
-};
-export type Genre = keyof typeof GENRES;
+export type Language = 'es' | 'en' | 'it' | 'pt';
+
+export type Genre = 'bachata' | 'ballad' | 'electronic' | 'pop' | 'regional_mexican' | 'rock' | 'sertanejo' | 'vallenato';
 
 export type Song = {
   id: string;
@@ -49,8 +40,8 @@ export const largeCover = (song: Song) => `https://i.ytimg.com/vi/${song.youtube
 export async function songFromVideo(video: string): Promise<Song> {
   const response = await fetch(`https://www.youtube.com/oembed?format=json&url=https://youtu.be/${video}`).catch(() => null);
   if (response && [400, 401, 403, 404].includes(response.status)) {
-    throw new Error('Ese video no existe o su dueño no permite usarlo fuera de YouTube.');
+    throw new Error(t().videoErrors[101]);
   }
-  const { title, author_name } = response?.ok ? await response.json() : { title: 'Video de YouTube', author_name: '' };
+  const { title, author_name } = response?.ok ? await response.json() : { title: t().youTubeLinks.untitled, author_name: '' };
   return { id: '', title, artist: author_name, youtube_video_id: video, youtube_cover_id: video };
 }

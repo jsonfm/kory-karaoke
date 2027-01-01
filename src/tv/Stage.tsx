@@ -2,6 +2,7 @@ import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-j
 import { createStore, reconcile } from 'solid-js/store';
 import type { Chart, Phrase } from '../game/chart';
 import { createLane } from './lane';
+import { t } from '../shared/language';
 import type { Singer } from '../shared/protocol';
 import Score from '../shared/Score';
 import { ratingWord } from '../shared/text';
@@ -94,7 +95,7 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
               <Show when={singer.judged} keyed>
                 <span class="stage-rating">
                   {singer.rating && ratingWord(singer.rating, singer.judged)}
-                  {singer.comeback ? ' ¡Remontas!' : ''}
+                  {singer.comeback ? ` ${t().tv.comeback}` : ''}
                 </span>
               </Show>
             </div>
@@ -107,7 +108,7 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
           {(singer) => (
             <Show when={singer.powered}>
               <p style={{ '--color': singer.color }}>
-                ¡Poder de {singer.name}! <strong>x2</strong>
+                {t().tv.powerOf(singer.name)} <strong>x2</strong>
               </p>
             </Show>
           )}

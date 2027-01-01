@@ -2,6 +2,7 @@ import { Show, createSignal } from 'solid-js';
 import type { Song } from '../game/songs';
 import Artwork from '../shared/Artwork';
 import Icon from '../shared/Icon';
+import { t } from '../shared/language';
 import { saveShift } from '../shared/library';
 import { formatTime, longestWord } from '../shared/text';
 import KoryStage from './KoryStage';
@@ -23,7 +24,7 @@ function Scrubber(props: { link: TvLink }) {
     <div class="scrubber">
       <input
         type="range"
-        aria-label="Posición de la canción"
+        aria-label={t().phone.position}
         aria-valuetext={formatTime(time())}
         min="0"
         max={max()}
@@ -47,9 +48,9 @@ function Transport(props: { link: TvLink }) {
   const { tv, seek } = props.link;
   return (
     <div class="transport">
-      <button aria-label="Retroceder 10 segundos" onClick={() => seek(Math.max(0, tv.state.time - SKIP_SECONDS))}>−10</button>
+      <button aria-label={t().phone.back10} onClick={() => seek(Math.max(0, tv.state.time - SKIP_SECONDS))}>−10</button>
       <PlayButton link={props.link} />
-      <button aria-label="Adelantar 10 segundos" onClick={() => seek(tv.state.time + SKIP_SECONDS)}>+10</button>
+      <button aria-label={t().phone.forward10} onClick={() => seek(tv.state.time + SKIP_SECONDS)}>+10</button>
     </div>
   );
 }
@@ -62,10 +63,10 @@ function LyricsShift(props: { link: TvLink; song: Song }) {
     shiftLyrics(shift);
   };
   return (
-    <div class="lyrics-shift" role="group" aria-label="Mover la letra">
-      <button aria-label="Adelantar la letra" onClick={() => move(-SHIFT_STEP_MS)}>−</button>
-      <span>Letra {(tv.state.shift / 1000).toFixed(1).replace('.', ',')} s</span>
-      <button aria-label="Retrasar la letra" onClick={() => move(SHIFT_STEP_MS)}>+</button>
+    <div class="lyrics-shift" role="group" aria-label={t().phone.moveLyrics}>
+      <button aria-label={t().phone.lyricsEarlier} onClick={() => move(-SHIFT_STEP_MS)}>−</button>
+      <span>{t().phone.lyricsShift(tv.state.shift)}</span>
+      <button aria-label={t().phone.lyricsLater} onClick={() => move(SHIFT_STEP_MS)}>+</button>
     </div>
   );
 }
@@ -77,9 +78,9 @@ function AfterSong(props: { link: TvLink }) {
       <MyResult tv={tv} />
       <div class="after-song">
         <Show when={tv.state.turns[0]}>
-          {(next) => <button class="solid-button" onClick={() => send({ type: 'next' })}>Siguiente: {next().song.title}</button>}
+          {(next) => <button class="solid-button" onClick={() => send({ type: 'next' })}>{t().phone.next(next().song.title)}</button>}
         </Show>
-        <button class="quiet-button" onClick={() => send({ type: 'play' })}>Cantar otra vez</button>
+        <button class="quiet-button" onClick={() => send({ type: 'play' })}>{t().singAgain}</button>
       </div>
     </>
   );
@@ -91,10 +92,10 @@ export default function Player(props: { link: TvLink; song: Song; onSing(): void
   return (
     <section class="player" style={{ '--color': colorOf(props.link) }}>
       <header>
-        <button aria-label="Minimizar" onClick={props.onClose}>
+        <button aria-label={t().minimize} onClick={props.onClose}>
           <Icon name="down" />
         </button>
-        <button aria-label="Salir de la canción" onClick={() => send({ type: 'exit' })}>
+        <button aria-label={t().exitSong} onClick={() => send({ type: 'exit' })}>
           <Icon name="close" />
         </button>
       </header>

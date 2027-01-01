@@ -1,6 +1,7 @@
 import { Show } from 'solid-js';
 import Icon from '../shared/Icon';
 import Kory from '../shared/Kory';
+import { t } from '../shared/language';
 import { joinNames } from '../shared/text';
 import type { TvLink } from './tvLink';
 
@@ -8,7 +9,7 @@ export const colorOf = (link: TvLink) => link.tv.me?.color ?? link.tv.color;
 
 /** For whoever cannot sing the song, because it is reserved for others. */
 export const whoSings = ({ tv }: TvLink) =>
-  `Ahora ${tv.state.invited.length > 1 ? 'cantan' : 'canta'} ${joinNames(tv.state.invited)}`;
+  t().microphone.nowSings(joinNames(tv.state.invited), tv.state.invited.length);
 
 /** What the microphone's button says and does, in any shape. */
 export function microphoneSwitch(link: TvLink, onSing: () => void) {
@@ -18,14 +19,14 @@ export function microphoneSwitch(link: TvLink, onSing: () => void) {
   return {
     inSong,
     title() {
-      if (opening()) return 'Encendiendo…';
-      if (!open()) return 'Cantar';
-      return inSong() ? 'Volver a cantar' : 'Micrófono listo';
+      if (opening()) return t().microphone.opening;
+      if (!open()) return t().microphone.sing;
+      return inSong() ? t().microphone.backToSinging : t().microphone.ready;
     },
     hint() {
-      if (opening()) return 'Acepta el permiso si aparece';
-      if (!open()) return tv.state.voiceLevel === 'off' ? 'Tu voz no sale del teléfono' : 'Tu voz sonará en la TV';
-      return inSong() ? 'El micrófono sigue encendido' : 'Toca para apagarlo';
+      if (opening()) return t().microphone.acceptPermission;
+      if (!open()) return tv.state.voiceLevel === 'off' ? t().microphone.voiceStays : t().microphone.voiceOnTv;
+      return inSong() ? t().microphone.stillOn : t().microphone.tapToTurnOff;
     },
     press() {
       if (!open() || !inSong()) void toggle();
@@ -65,7 +66,7 @@ export function MicrophoneIcon(props: { link: TvLink }) {
       style={{ '--color': colorOf(props.link), '--level': heard().level }}
       role="switch"
       aria-checked={open()}
-      aria-label="Micrófono"
+      aria-label={t().microphone.title}
       onClick={toggle}
     >
       <Icon name={open() ? 'mic' : 'micOff'} />

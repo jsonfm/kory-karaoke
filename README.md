@@ -6,7 +6,9 @@ Karaoke for your TV, with phones as microphones.
 2. Scan the QR code with your phone.
 3. Enter your name and the PIN on the TV.
 
-The phone sends the notes you sing, not your voice. If you turn on **Voz en la TV** (Voice on the TV), it also sends your voice during songs. Nothing is recorded.
+The phone sends the notes you sing, not your voice. If you turn on **Voice on the TV**, it also sends your voice during songs. Nothing is recorded.
+
+The app speaks English and Spanish. It starts in the language of the phone in control, or of the TV while there is none. To change it, open **Songs** > **Settings**.
 
 ## Run it
 
@@ -23,7 +25,7 @@ Run the tests with `bun run test`, not `bun test`.
 
 ## Add songs
 
-On the TV, or the phone in control, open **Canciones** (Songs) > **Ajustes** (Settings) and choose [UltraStar](https://usdx.eu/format) `.txt` files, or a `.zip` of them. Each one needs a YouTube link:
+On the TV, or the phone in control, open **Songs** > **Settings** and choose [UltraStar](https://usdx.eu/format) `.txt` files, or a `.zip` of them. Each one needs a YouTube link:
 
 ```
 #TITLE:My song

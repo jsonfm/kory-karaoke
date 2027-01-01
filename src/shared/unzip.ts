@@ -1,3 +1,5 @@
+import { t } from './language';
+
 const END_OF_DIRECTORY = 0x06054b50;
 const END_SIZE = 22;
 const ENTRY_SIZE = 46;
@@ -30,6 +32,6 @@ export async function unzipCharts(zip: ArrayBuffer): Promise<[name: string, cont
     }
     return charts;
   } catch {
-    throw new Error('No se pudo abrir este .zip. Comprime la carpeta otra vez, sin contraseña.');
+    throw new Error(t().imports.badZip);
   }
 }

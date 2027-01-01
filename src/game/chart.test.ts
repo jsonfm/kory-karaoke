@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { t } from '../shared/language';
 import { parseChart } from './chart';
 
 const SONG = `#TITLE:Prueba
@@ -29,8 +30,8 @@ test('uses only the first voice of a duet', () => {
 });
 
 test('rejects a file without notes or BPM', () => {
-  expect(() => parseChart('hola')).toThrow('no tiene notas');
-  expect(() => parseChart(': 0 4 0 La')).toThrow('no tiene notas');
+  expect(() => parseChart('hola')).toThrow(t().imports.noNotes);
+  expect(() => parseChart(': 0 4 0 La')).toThrow(t().imports.noNotes);
 });
 
 test('reads the video from VIDEOURL, as UltraSinger writes it', () => {

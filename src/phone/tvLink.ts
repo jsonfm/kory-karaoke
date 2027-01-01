@@ -2,6 +2,7 @@ import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 import type { Song } from '../game/songs';
 import { joinRoom } from '../shared/connection';
+import { deviceLanguage, setLanguage } from '../shared/language';
 import { initialTvState, type PhoneMessage, type PhoneView, type TvInfo, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import { pairToken, phoneId, phoneName, savePairToken, savePhoneName } from './identity';
@@ -21,6 +22,7 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
   const [roundTrip, setRoundTrip] = createSignal<number | null>(null);
   const [tv, setTv] = createStore<PhoneView>({
     isHost: false,
+    language: deviceLanguage,
     people: [],
     color: '#fff',
     me: null,
@@ -70,6 +72,7 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
           }
           // The TV ignores everything sent before the PIN, and the microphone may have been open since before
           if (locked()) sendMicrophone();
+          setLanguage(view.language);
           setTv(reconcile(view));
           setJoined(true);
           setLocked(false);
@@ -122,13 +125,13 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
     pair(name: string, pin: string) {
       savePhoneName(name);
       setPinCheck('checking');
-      send({ type: 'hello', phoneId: id, name: phoneName(), pin, token: token() });
+      send({ type: 'hello', phoneId: id, name: phoneName(), language: deviceLanguage, pin, token: token() });
     },
     /** This phone's singer while their song is playing. */
     performer: () => (tv.state.hasChart && tv.state.playing ? tv.me : null),
     rename(name: string) {
       savePhoneName(name);
-      send({ type: 'hello', phoneId: id, name: phoneName(), token: token() });
+      send({ type: 'hello', phoneId: id, name: phoneName(), language: deviceLanguage, token: token() });
     },
     // These two show the change right away, without waiting for the TV
     seek(time: number) {

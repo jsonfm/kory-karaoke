@@ -1,6 +1,7 @@
 import type { Award } from '../game/awards';
 import type { Rating } from '../game/scoring';
 import type { Song } from '../game/songs';
+import type { AppLanguage } from './language';
 
 export type EffectsLevel = 'off' | 'medium' | 'high';
 /** How much the voices stand out from the music on the TV. */
@@ -12,12 +13,15 @@ export const MAX_SINGERS = 4;
 export const DRUM_ROLL_MS = 3500;
 
 export const REACTIONS = [
-  { emoji: '👏', label: 'Aplauso' },
-  { emoji: '❤️', label: 'Corazón' },
-  { emoji: '🔥', label: 'Fuego' },
-  { emoji: '😂', label: 'Risa' },
-  { emoji: '🎉', label: 'Fiesta' },
-];
+  { emoji: '👏', name: 'applause' },
+  { emoji: '❤️', name: 'heart' },
+  { emoji: '🔥', name: 'fire' },
+  { emoji: '😂', name: 'laugh' },
+  { emoji: '🎉', name: 'party' },
+] as const;
+
+/** Why the video does not play: a code from YouTube, or a reason of ours. */
+export type VideoError = number | 'blockedByIp' | 'needsPress' | 'cutByYouTube' | 'stalled' | 'noYouTube';
 
 /** A song with its UltraStar text, from a file that someone imported. */
 export type ImportedSong = { song: Song; text: string };
@@ -40,6 +44,7 @@ export type HostMessage =
   | { type: 'effects'; level: EffectsLevel }
   | { type: 'light'; on: boolean }
   | { type: 'voiceLevel'; level: VoiceLevel }
+  | { type: 'language'; language: AppLanguage }
   | { type: 'calibrate' }
   | { type: 'handOver'; to: number }
   | { type: 'addSongs'; songs: ImportedSong[] }
@@ -49,7 +54,7 @@ export type HostMessage =
 export type PhoneMessage =
   | HostMessage
   /** `pin` is only needed the first time; after that `token` is what the TV gave back and proves who this phone is. */
-  | { type: 'hello'; phoneId: string; name: string; pin?: string; token?: string }
+  | { type: 'hello'; phoneId: string; name: string; language: AppLanguage; pin?: string; token?: string }
   | { type: 'power' }
   /** Index into REACTIONS, so nobody can put free text on the screen. */
   | { type: 'reaction'; index: number }
@@ -104,7 +109,7 @@ export type TvState = {
   light: boolean;
   /** Unless it is off, the TV plays the voices of whoever is singing. */
   voiceLevel: VoiceLevel;
-  error: string | null;
+  error: VideoError | null;
   hasChart: boolean;
   singers: Singer[];
   /** Names of the people singing this song. Empty: anyone. */
@@ -148,6 +153,8 @@ export type Person = { id: number; name: string; color: string; isHost: boolean 
 /** What one phone knows about the TV. `color`, `me`, `award` and `canSing` are about that phone. */
 export type PhoneView = {
   isHost: boolean;
+  /** Of the whole room. */
+  language: AppLanguage;
   people: Person[];
   color: string;
   me: Singer | null;

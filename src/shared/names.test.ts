@@ -4,8 +4,8 @@ import { deviceName, funnyName } from './names';
 
 const ids = Array.from({ length: 2000 }, (_, index) => `phone${index}`);
 
-test('funny names vary and fit where people type theirs', () => {
-  const names = new Set(ids.map(funnyName));
+test.each(['es', 'en'] as const)('funny names in %s vary and fit where people type theirs', (language) => {
+  const names = new Set(ids.map((id) => funnyName(id, language)));
   expect(names.size).toBeGreaterThan(200);
   for (const name of names) expect(name.length).toBeLessThanOrEqual(NAME_LENGTH);
 });
@@ -25,5 +25,9 @@ test.each([
   [chrome('Windows NT 10.0; Win64; x64'), '', 'PC #90'],
   ['Something else', '', 'TV #90'],
 ])('%s with model "%s" is %s', (userAgent, model, name) => {
-  expect(deviceName(userAgent, model, 'ROOM')).toBe(name);
+  expect(deviceName(userAgent, model, 'ROOM', 'es')).toBe(name);
+});
+
+test('the brand of a TV goes where each language puts it', () => {
+  expect(deviceName(chrome('SMART-TV; LINUX; Tizen 6.0'), '', 'ROOM', 'en')).toBe('Samsung TV #90');
 });

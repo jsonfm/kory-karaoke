@@ -3,8 +3,9 @@ import type { Song } from '../game/songs';
 import { celebrates, verdictOf } from '../game/verdict';
 import Artwork from '../shared/Artwork';
 import Kory, { GOLD, type Heard } from '../shared/Kory';
+import { t } from '../shared/language';
 import { DRUM_ROLL_MS, type Singer, type TvState } from '../shared/protocol';
-import { formatPoints, formatTime, joinNames } from '../shared/text';
+import { formatPoints, formatTime, joinNames, videoErrorText } from '../shared/text';
 import { playShow } from './showMusic';
 
 const SILENCE: Heard = { level: 0, pitch: null };
@@ -14,9 +15,9 @@ const LONG_NOTE: Heard = { level: 1, pitch: 60 };
 export function WaitingScreen(props: { song: Song; state: TvState; videoReady: boolean; connected: boolean }) {
   const silentNames = () => props.state.invited.filter((name) => !props.state.singers.some((singer) => singer.name === name));
   const status = () => {
-    if (props.state.error) return props.state.error;
-    if (!props.videoReady) return 'Preparando el video…';
-    return `En pausa, ${formatTime(props.state.time)} de ${formatTime(props.state.duration)}`;
+    if (props.state.error) return videoErrorText(props.state.error);
+    if (!props.videoReady) return t().tv.loadingVideo;
+    return t().tv.pausedAt(formatTime(props.state.time), formatTime(props.state.duration));
   };
   return (
     <section class="tv-waiting">
@@ -31,14 +32,14 @@ export function WaitingScreen(props: { song: Song; state: TvState; videoReady: b
       <div class="tv-status">
         <Show when={props.state.invited.length}>
           <p class="tv-invited">
-            {props.state.invited.length > 1 ? 'Cantan' : 'Canta'} {joinNames(props.state.invited)}
+            {t().tv.sings(joinNames(props.state.invited), props.state.invited.length)}
           </p>
         </Show>
         <Show when={props.state.hasChart && silentNames().length}>
-          <p class="tv-silent">Falta abrir el micrófono: {joinNames(silentNames())}</p>
+          <p class="tv-silent">{t().tv.silent(joinNames(silentNames()))}</p>
         </Show>
         <Show when={props.connected && props.state.hasChart && !props.state.invited.length && !props.state.singers.length}>
-          <p class="tv-silent">Abre el micrófono en tu teléfono para cantar</p>
+          <p class="tv-silent">{t().tv.openMicrophone}</p>
         </Show>
         <p class="tv-says" role="status">{status()}</p>
       </div>
@@ -93,10 +94,10 @@ export function Results(props: { state: TvState }) {
     return revealed() ? singers.sort((a, b) => b.score - a.score) : singers;
   };
   const headline = () => {
-    if (!revealed()) return solo() ? 'Y la nota es…' : '¿Quién gana?';
+    if (!revealed()) return solo() ? t().tv.gradeIs : t().tv.whoWins;
     if (solo()) return verdict().message;
     const [first, second] = ranking();
-    return first?.score === second?.score ? '¡Empate!' : `¡Gana ${first.name}!`;
+    return first?.score === second?.score ? t().tv.tie : t().tv.wins(first.name);
   };
   const count = createCount(() => winner()?.grade ?? 0);
   const Grade = (grade: { value: number | null }) => (
@@ -138,7 +139,7 @@ export function Results(props: { state: TvState }) {
                   <div>
                     <span class="tv-result-name tinted" style={{ '--color': singer.color }}>{singer.name}</span>
                     <Show when={revealed()}>
-                      <span class="tv-result-points">{formatPoints(singer.score)} puntos</span>
+                      <span class="tv-result-points">{t().points(formatPoints(singer.score))}</span>
                     </Show>
                     <Show when={!solo()}>
                       <strong><Grade value={singer.grade} /></strong>
@@ -157,7 +158,7 @@ export function Results(props: { state: TvState }) {
         <Show when={revealed() && props.state.turns[0]}>
           {(next) => (
             <p class="tv-next">
-              Sigue {next().song.title}{next().singers.length ? `, con ${joinNames(next().singers)}` : ''}
+              {t().tv.upNext(next().song.title, joinNames(next().singers))}
             </p>
           )}
         </Show>

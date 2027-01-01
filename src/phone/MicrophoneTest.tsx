@@ -1,5 +1,6 @@
 import { Show, createEffect, createSignal } from 'solid-js';
 import { GOLD, type Heard } from '../shared/Kory';
+import { t } from '../shared/language';
 import { NOTE_LEVEL, decibels } from './microphone';
 import type { TvLink } from './tvLink';
 
@@ -8,11 +9,10 @@ const FRAMES = 250;
 const RECENT_FRAMES = 25;
 const WIDTH = FRAMES * 3;
 const HEIGHT = 220;
-const NOTES = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
 
 const noteName = (pitch: number) => {
   const midi = Math.round(pitch);
-  return `${NOTES[midi % 12]} ${Math.floor(midi / 12) - 1}`;
+  return `${t().microphoneTest.noteNames[midi % 12]} ${Math.floor(midi / 12) - 1}`;
 };
 const loudest = (frames: Heard[]) => Math.max(0, ...frames.map(({ level }) => level));
 
@@ -41,10 +41,10 @@ function Reading(props: { microphone: TvLink['microphone'] }) {
   });
 
   const verdict = () => {
-    if (dead()) return 'No llega ningún sonido. Cierra otras apps que usen el micrófono, apágalo y enciéndelo otra vez.';
-    if (singing()) return 'Te oigo y reconozco la nota.';
-    if (loudest(history().slice(-RECENT_FRAMES)) > NOTE_LEVEL) return 'Oigo sonido, pero no una nota. Canta una vocal larga.';
-    return 'Se oye muy bajo. Las barras deben pasar la línea roja.';
+    if (dead()) return t().microphoneTest.dead;
+    if (singing()) return t().microphoneTest.note;
+    if (loudest(history().slice(-RECENT_FRAMES)) > NOTE_LEVEL) return t().microphoneTest.noNote;
+    return t().microphoneTest.quiet;
   };
 
   return (
@@ -52,14 +52,14 @@ function Reading(props: { microphone: TvLink['microphone'] }) {
       <canvas ref={canvas} width={WIDTH} height={HEIGHT} aria-hidden="true" />
       <p class="phone-error" role="status">{verdict()}</p>
       <dl>
-        <dt>Más fuerte</dt>
-        <dd>{decibels(loudest(history()))} dB en 10 s, mínimo {decibels(NOTE_LEVEL)} dB</dd>
-        <dt>Última nota</dt>
-        <dd>{note() === null ? 'Ninguna' : noteName(note()!)}</dd>
-        <dt>Entrada</dt>
+        <dt>{t().microphoneTest.loudest}</dt>
+        <dd>{t().microphoneTest.loudestValue(decibels(loudest(history())), decibels(NOTE_LEVEL))}</dd>
+        <dt>{t().microphoneTest.lastNote}</dt>
+        <dd>{note() === null ? t().microphoneTest.noLastNote : noteName(note()!)}</dd>
+        <dt>{t().microphoneTest.input}</dt>
         <dd>{input()?.label}, {input()?.sampleRate} Hz</dd>
-        <dt>Filtros</dt>
-        <dd>{input()?.filters.join(', ') || 'Ninguno'}</dd>
+        <dt>{t().microphoneTest.filters}</dt>
+        <dd>{input()?.filters.map((name) => t().microphoneTest.filterNames[name]).join(', ') || t().none}</dd>
       </dl>
     </>
   );
@@ -70,9 +70,9 @@ export default function MicrophoneTest(props: { microphone: TvLink['microphone']
   const { open, opening, error, toggle } = props.microphone;
   return (
     <section class="mic-test">
-      <h2>Probar el micrófono</h2>
-      <p>Canta una nota larga. Las barras son el volumen, y se ponen amarillas cuando reconozco la nota.</p>
-      <button class="calibrate" disabled={opening()} onClick={toggle}>{open() ? 'Apagar micrófono' : 'Encender micrófono'}</button>
+      <h2>{t().microphoneTest.title}</h2>
+      <p>{t().microphoneTest.help}</p>
+      <button class="calibrate" disabled={opening()} onClick={toggle}>{open() ? t().microphoneTest.turnOff : t().microphoneTest.turnOn}</button>
       <Show when={error()}>
         <p class="phone-error" role="alert">{error()}</p>
       </Show>

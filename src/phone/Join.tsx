@@ -1,6 +1,7 @@
 import { For, Show, onCleanup } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 import { findTvs, type NearbyTv } from '../shared/discovery';
+import { t } from '../shared/language';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import { paintPage } from './paintPage';
 
@@ -22,9 +23,9 @@ export default function Join() {
       <section class="phone-message">
         <img class="phone-logo" src="logo.svg" alt="Kory Karaoke" />
         <Show when={lastRoom}>
-          <a class="join-back" href={`#${lastRoom}`}>Volver a {lastTv()?.name ?? 'la TV'}</a>
+          <a class="join-back" href={`#${lastRoom}`}>{t().join.backTo(lastTv()?.name)}</a>
         </Show>
-        <h1>{lastRoom ? 'Otras TV en tu red' : 'Elige tu TV'}</h1>
+        <h1>{lastRoom ? t().join.otherTvs : t().join.chooseTv}</h1>
         <ul class="tv-list">
           <For each={otherTvs()}>
             {(tv) => (
@@ -37,9 +38,9 @@ export default function Join() {
             )}
           </For>
         </ul>
-        <p role="status">{otherTvs().length ? '' : 'Buscando en tu red…'}</p>
-        <p>¿No aparece? Abre el karaoke en la pantalla grande y usa el mismo wifi, o escanea su QR.</p>
-        <a class="phone-link" href={TV_HASH}>Usar esta pantalla como TV</a>
+        <p role="status">{otherTvs().length ? '' : t().join.searching}</p>
+        <p>{t().join.help}</p>
+        <a class="phone-link" href={TV_HASH}>{t().join.useAsTv}</a>
       </section>
     </main>
   );

@@ -3,6 +3,7 @@ import { renderSVG } from 'uqr';
 import type { Song } from '../game/songs';
 import Artwork from '../shared/Artwork';
 import Icon from '../shared/Icon';
+import { t } from '../shared/language';
 import { turnSingers } from '../shared/text';
 import type { Session } from './session';
 
@@ -47,7 +48,7 @@ export function RoomQr(props: { roomId: string }) {
     <div
       class="tv-qr"
       role="img"
-      aria-label="Código QR para entrar"
+      aria-label={t().tv.qr}
       innerHTML={renderSVG(`${phoneUrl()}#${props.roomId}`, { border: 1 })}
     />
   );
@@ -56,20 +57,18 @@ export function RoomQr(props: { roomId: string }) {
 function Welcome(props: { session: Session }) {
   const { state, roomId, tvName, pin, status, phones, host, soundReady } = props.session;
   const message = () => {
-    if (status() === 'unsupported') return 'Este navegador no puede conectarse con teléfonos. Prueba con otro.';
-    if (status() === 'connecting') return 'Preparando la sala…';
-    if (phones().length === 0 && state.turns.length && soundReady()) return 'Pulsa OK para empezar. Quien entre con su teléfono canta con puntaje.';
-    if (phones().length === 0) return 'Usa la cámara de tu teléfono. Quien entra primero controla el karaoke.';
-    if (!phones().some((phone) => phone.id === host())) return 'Falta quien controla el karaoke. Elige a otra persona en la lista.';
-    if (state.turns.length) return 'Todo listo. Empieza el siguiente turno desde el teléfono.';
-    return phones().length === 1
-      ? 'Un teléfono conectado. Elige la primera canción.'
-      : `${phones().length} teléfonos conectados. Elijan la primera canción.`;
+    if (status() === 'unsupported') return t().tv.unsupported;
+    if (status() === 'connecting') return t().tv.connecting;
+    if (phones().length === 0 && state.turns.length && soundReady()) return t().tv.pressToStart;
+    if (phones().length === 0) return t().tv.useCamera;
+    if (!phones().some((phone) => phone.id === host())) return t().tv.noHost;
+    if (state.turns.length) return t().tv.ready;
+    return t().tv.connected(phones().length);
   };
   return (
     <section class="tv-hero">
       <p class="tv-brand">
-        <img src="logo.svg" alt="Kory Karaoke" /> en <strong class="tv-name">{tvName()}</strong>
+        <img src="logo.svg" alt="Kory Karaoke" /> {t().tv.on} <strong class="tv-name">{tvName()}</strong>
       </p>
       <div class="tv-entry">
         <RoomQr roomId={roomId()} />
@@ -77,10 +76,10 @@ function Welcome(props: { session: Session }) {
           PIN <strong>{pin()}</strong>
         </p>
       </div>
-      <h1>Escanea y entra</h1>
+      <h1>{t().tv.scan}</h1>
       <p role="status">{message()}</p>
       <p class="tv-code">
-        O abre {phoneUrl().replace(/\/$/, '')} y elige <strong class="tv-name">{tvName()}</strong>
+        {t().tv.orOpen(phoneUrl().replace(/\/$/, ''))} <strong class="tv-name">{tvName()}</strong>
       </p>
     </section>
   );
@@ -91,7 +90,7 @@ function NextTurns(props: { session: Session }) {
   return (
     <Show when={state.turns.length > 0}>
       <section class="tv-turns">
-        <h2>Próximos turnos</h2>
+        <h2>{t().tv.nextTurns}</h2>
         <ol>
           <For each={state.turns.slice(0, TURNS_ON_SCREEN)}>
             {(turn) => (
@@ -106,7 +105,7 @@ function NextTurns(props: { session: Session }) {
           </For>
         </ol>
         <Show when={state.turns.length > TURNS_ON_SCREEN}>
-          <p>Y {state.turns.length - TURNS_ON_SCREEN} más</p>
+          <p>{t().tv.more(state.turns.length - TURNS_ON_SCREEN)}</p>
         </Show>
       </section>
     </Show>
@@ -119,9 +118,9 @@ export function People(props: { session: Session }) {
   return (
     <Show when={phones().length > 0}>
       <section class="tv-people">
-        <h2>En la sala</h2>
+        <h2>{t().inTheRoom}</h2>
         <Show when={phones().some((phone) => phone.id !== host())}>
-          <p>Elige quién controla el karaoke</p>
+          <p>{t().tv.chooseHost}</p>
         </Show>
         <ul>
           <For each={phones()}>
@@ -137,7 +136,7 @@ export function People(props: { session: Session }) {
                   <Show when={phone.id === host()} fallback={<button class="tv-person" onClick={() => giveControl(phone.id)}>{person}</button>}>
                     <div class="tv-person">
                       {person}
-                      <span class="tv-host">Controla</span>
+                      <span class="tv-host">{t().tv.host}</span>
                     </div>
                   </Show>
                 </li>
@@ -164,7 +163,7 @@ export default function Lobby(props: { session: Session; songs: Song[]; onOpenCa
         <div class="tv-controls">
           {/* Browsers only allow sound after a press on this screen, and the phone cannot do it */}
           <Show when={!props.session.soundReady()}>
-            <p class="tv-sound">Pulsa OK para activar el sonido</p>
+            <p class="tv-sound">{t().tv.pressForSound}</p>
           </Show>
           <button
             class="tv-open-catalog"
@@ -175,7 +174,7 @@ export default function Lobby(props: { session: Session; songs: Song[]; onOpenCa
             }}
           >
             <Icon name="search" />
-            <span>Canciones</span>
+            <span>{t().songs}</span>
           </button>
         </div>
       </div>

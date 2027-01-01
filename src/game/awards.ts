@@ -1,52 +1,43 @@
+import { t } from '../shared/language';
 import { wasHeard, type Performance } from './scoring';
 
 export type Award = { title: string; detail: string };
 
-const seconds = (ms: number) => `${(ms / 1000).toFixed(1).replace('.', ',')} segundos`;
 const longestNote = ({ hits }: Performance) =>
   Math.max(0, ...[...hits.values()].flatMap((segments) => segments.map(([from, to]) => to - from)));
 
 /** `measure` says how much someone deserves it: 1 is the minimum to win. */
-const AWARDS: { title: string; measure(performance: Performance): number; detail(performance: Performance): string }[] = [
+const AWARDS: { measure(performance: Performance): number; write(performance: Performance): Award }[] = [
   {
-    title: 'Afinación de oro',
     // No deviation means the song had no pitched notes
     measure: ({ stats }) => (stats.hits > 100 && stats.deviation > 0 ? 0.45 / Math.max(0.1, stats.deviation / stats.hits) : 0),
-    detail: () => 'La voz más cerca de cada nota',
+    write: () => t().awards.pitch,
   },
   {
-    title: 'Racha imparable',
     measure: ({ stats }) => stats.bestStreak / 6,
-    detail: ({ stats }) => `${stats.bestStreak} frases seguidas sin fallar`,
+    write: ({ stats }) => t().awards.streak(stats.bestStreak),
   },
   {
-    title: 'Pulmones de acero',
     measure: (performance) => longestNote(performance) / 1500,
-    detail: (performance) => `Una nota de ${seconds(longestNote(performance))}`,
+    write: (performance) => t().awards.longNote(longestNote(performance)),
   },
   {
-    title: 'Cazador de oro',
     measure: ({ stats }) => stats.goldenMs / 2000,
-    detail: ({ stats }) => `${seconds(stats.goldenMs)} sobre notas doradas`,
+    write: ({ stats }) => t().awards.golden(stats.goldenMs),
   },
   {
-    title: 'Remontada épica',
     measure: ({ stats }) => stats.comebacks / 3,
-    detail: ({ stats }) => `${stats.comebacks} frases recortando distancia`,
+    write: ({ stats }) => t().awards.comeback(stats.comebacks),
   },
   {
-    title: 'A todo poder',
     measure: ({ stats }) => stats.powers / 2,
-    detail: ({ stats }) => `Usó el poder ${stats.powers} veces`,
+    write: ({ stats }) => t().awards.power(stats.powers),
   },
   {
-    title: 'Versión libre',
     measure: ({ stats }) => (stats.hits + stats.strays > 100 ? stats.strays / (stats.hits + stats.strays) / 0.5 : 0),
-    detail: () => 'Inventó su propia melodía',
+    write: () => t().awards.freestyle,
   },
 ];
-const CONSOLATION: Award = { title: 'Alma de la fiesta', detail: 'Sin esa voz no es lo mismo' };
-const UNHEARD: Award = { title: 'Casi no se te oyó', detail: 'Acerca el teléfono o prueba el micrófono' };
 
 /** A different award for each person. Only whoever was truly the best at something wins its award. */
 export function giveAwards(performances: Performance[]): Award[] {
@@ -56,9 +47,10 @@ export function giveAwards(performances: Performance[]): Award[] {
     return best >= 1 ? [{ award, merit: best, winner: merits.indexOf(best) }] : [];
   }).sort((a, b) => b.merit - a.merit);
 
-  const given = performances.map((performance): Award => (wasHeard(performance) ? CONSOLATION : UNHEARD));
+  const { consolation, unheard } = t().awards;
+  const given = performances.map((performance): Award => (wasHeard(performance) ? consolation : unheard));
   for (const { award, winner } of candidates) {
-    if (given[winner] === CONSOLATION) given[winner] = { title: award.title, detail: award.detail(performances[winner]) };
+    if (given[winner] === consolation) given[winner] = award.write(performances[winner]);
   }
   return given;
 }

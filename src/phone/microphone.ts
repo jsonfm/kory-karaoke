@@ -1,5 +1,7 @@
 import type { Heard } from '../shared/Kory';
 import { createSignal, onCleanup } from 'solid-js';
+import { t } from '../shared/language';
+import type { Texts } from '../shared/texts/es';
 import { detectPitch, volume } from './pitch';
 
 const FRAME_MS = 40;
@@ -18,8 +20,9 @@ const NOTE_HOLD_MS = 1200;
 /** Session storage: the room where the microphone was open, to notice a reload mid-song. */
 const OPEN_KEY = 'karaoke.microphone-open';
 
+type FilterName = keyof Texts['microphoneTest']['filterNames'];
 /** What the browser really opened, which may differ from what was asked. */
-type Input = { label: string; sampleRate: number; filters: string[] };
+type Input = { label: string; sampleRate: number; filters: FilterName[] };
 type Frame = { time: number; pitch: number | null; volume: number };
 type Capture = { input: Input; voice: MediaStream; stop(): void };
 
@@ -36,7 +39,7 @@ export const NOTE_LEVEL = loudness(MIN_VOLUME);
 /** Must be called from a tap. */
 async function startCapture(measuring: () => boolean, onFrame: (frame: Frame) => void): Promise<Capture> {
   if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error('El micrófono necesita una página segura (https). Escanea de nuevo el QR de la pantalla.');
+    throw new Error(t().microphone.needsHttps);
   }
   const context = new AudioContext();
   const stream = await navigator.mediaDevices
@@ -46,8 +49,8 @@ async function startCapture(measuring: () => boolean, onFrame: (frame: Frame) =>
       void context.close();
       throw new Error(
         error.name === 'NotAllowedError'
-          ? 'No hay permiso para el micrófono. Actívalo en los ajustes del navegador.'
-          : 'No se pudo abrir el micrófono. Cierra otras apps que lo estén usando.',
+          ? t().microphone.notAllowed
+          : t().microphone.failed,
       );
     });
   await context.resume();
@@ -91,11 +94,12 @@ async function startCapture(measuring: () => boolean, onFrame: (frame: Frame) =>
 
   const [track] = stream.getAudioTracks();
   const { echoCancellation, noiseSuppression, autoGainControl } = track.getSettings();
-  const filters = Object.entries({ eco: echoCancellation, ruido: noiseSuppression, volumen: autoGainControl });
+  const active = { echo: echoCancellation, noise: noiseSuppression, volume: autoGainControl };
+  const filters = (Object.keys(active) as FilterName[]).filter((name) => active[name]);
 
   return {
     voice: output.stream,
-    input: { label: track.label, sampleRate: context.sampleRate, filters: filters.filter(([, on]) => on).map(([name]) => name) },
+    input: { label: track.label, sampleRate: context.sampleRate, filters },
     stop() {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', keepScreenOn);

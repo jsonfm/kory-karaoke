@@ -1,5 +1,6 @@
 import { Show, createSignal } from 'solid-js';
 import Icon from '../shared/Icon';
+import { t } from '../shared/language';
 import { motion } from '../shared/motion';
 import { REACTIONS } from '../shared/protocol';
 import HapticButton from './HapticButton';
@@ -35,10 +36,10 @@ function launch(button: HTMLElement, emoji: string) {
 export default function Reactions(props: { link: TvLink }) {
   return (
     <Show when={props.link.tv.state.song}>
-      <div class="reactions" role="group" aria-label="Enviar una reacción a la pantalla">
-        {REACTIONS.map(({ emoji, label }, index) => (
+      <div class="reactions" role="group" aria-label={t().reactions.send}>
+        {REACTIONS.map(({ emoji, name }, index) => (
           <HapticButton
-            label={label}
+            label={t().reactions.names[name]}
             onTap={(button) => {
               props.link.send({ type: 'reaction', index });
               launch(button, emoji);
@@ -60,7 +61,7 @@ export function ReactionMenu(props: { link: TvLink }) {
       <Show when={open()}>
         <Reactions link={props.link} />
       </Show>
-      <HapticButton label="Reacciones" expanded={open()} onTap={() => setOpen(!open())}>
+      <HapticButton label={t().reactions.open} expanded={open()} onTap={() => setOpen(!open())}>
         <Icon name={open() ? 'close' : 'smile'} />
       </HapticButton>
     </div>

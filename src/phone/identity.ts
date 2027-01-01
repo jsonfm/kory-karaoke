@@ -1,4 +1,5 @@
 import { storedId } from '../shared/ids';
+import { deviceLanguage } from '../shared/language';
 import { funnyName } from '../shared/names';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 
@@ -15,7 +16,7 @@ export function phoneId() {
   return id;
 }
 
-export const phoneName = () => localStorage.getItem(STORAGE_KEYS.phoneName) || funnyName(phoneId());
+export const phoneName = () => localStorage.getItem(STORAGE_KEYS.phoneName) || funnyName(phoneId(), deviceLanguage);
 export const savePhoneName = (name: string) => localStorage.setItem(STORAGE_KEYS.phoneName, name.trim());
 
 const readTokens = (): Record<string, string> => {

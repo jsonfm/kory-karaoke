@@ -1,22 +1,13 @@
+import type { VideoError } from '../shared/protocol';
 import type { VideoTime } from './singing';
 
 const START_TIMEOUT_MS = 8000;
 
-const BLOCKED = /^[\d.]+$/.test(location.hostname)
-  ? 'YouTube bloquea este video porque la página se abrió con una IP. Ábrela con localhost o desde la web publicada.'
-  : 'Este video no existe o su dueño no permite usarlo fuera de YouTube.';
+/** YouTube gives 101 and 150 for the same thing. */
+const BLOCKED: VideoError = /^[\d.]+$/.test(location.hostname) ? 'blockedByIp' : 101;
 
 /** The browser's own player failed. A lighter video may still work. */
 export const PLAYER_FAILED = 5;
-
-const ERRORS: Record<number, string> = {
-  2: 'El enlace del video no es válido.',
-  [PLAYER_FAILED]: 'El navegador de la TV no pudo reproducir este video.',
-  100: 'El video ya no existe o es privado.',
-  101: BLOCKED,
-  150: BLOCKED,
-  153: 'YouTube no reconoció el origen de la página (error 153).',
-};
 
 const RESOLUTIONS: Record<string, string> = {
   tiny: '144p', small: '240p', medium: '360p', large: '480p', hd720: '720p', hd1080: '1080p', hd1440: '1440p', hd2160: '2160p',
@@ -28,7 +19,7 @@ function loadApi(): Promise<typeof YT> {
     (window as unknown as { onYouTubeIframeAPIReady(): void }).onYouTubeIframeAPIReady = () => resolve(window.YT);
     const script = document.createElement('script');
     script.src = 'https://www.youtube.com/iframe_api';
-    script.onerror = () => reject(new Error('No se pudo cargar YouTube. Revisa el internet de la TV.'));
+    script.onerror = () => reject(new Error('YouTube did not load'));
     document.head.appendChild(script);
   });
 }
@@ -52,7 +43,7 @@ export type VideoPlayer = {
 
 export async function createVideoPlayer(
   element: HTMLElement,
-  events: { onError(message: string, code?: number): void; onBlocked(): void; onStalled(): void; onPlaying(video: { title: string; author: string }): void; onEnded(): void; onChange(): void },
+  events: { onError(error: VideoError): void; onBlocked(): void; onStalled(): void; onPlaying(video: { title: string; author: string }): void; onEnded(): void; onChange(): void },
 ): Promise<VideoPlayer> {
   const api = await loadApi();
   let startTimer: number | undefined;
@@ -88,7 +79,7 @@ export async function createVideoPlayer(
         },
         onError: ({ data }) => {
           clearTimeout(startTimer);
-          events.onError(ERRORS[data] ?? `YouTube devolvió el error ${data}.`, data);
+          events.onError(data === 101 || data === 150 ? BLOCKED : data);
         },
       },
     });

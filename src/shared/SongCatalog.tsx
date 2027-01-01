@@ -1,9 +1,10 @@
 import { For, Show, createEffect, createMemo, on, type JSX } from 'solid-js';
 import type { SetStoreFunction } from 'solid-js/store';
-import { GENRES, LANGUAGES, type Genre, type Language, type Song } from '../game/songs';
+import type { Genre, Language, Song } from '../game/songs';
 import Artwork from './Artwork';
 import type { Library } from './createLibrary';
 import Icon from './Icon';
+import { t } from './language';
 import { filterSongs, isImported, NO_FILTER, type SongFilter } from './library';
 
 const artistsOf = (songs: Song[]) => [...new Set(songs.map((song) => song.artist))];
@@ -12,8 +13,8 @@ const letterOf = (artist: string) => artist.normalize('NFD').toUpperCase().match
 /** Songs with notes stand out with the bars that the big screen draws for them. */
 function Scoring(props: { song: Song }) {
   return (
-    <Show when={props.song.chart} fallback={props.song.lrclib_id && <span class="scoring">Ritmo</span>}>
-      <span class="scoring pitch"><Icon name="notes" />Afinación</span>
+    <Show when={props.song.chart} fallback={props.song.lrclib_id && <span class="scoring">{t().catalog.rhythm}</span>}>
+      <span class="scoring pitch"><Icon name="notes" />{t().catalog.pitch}</span>
     </Show>
   );
 }
@@ -39,8 +40,8 @@ function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStore
       <div class="search">
         <Icon name="search" />
         <input
-          aria-label="Buscar canción o artista"
-          placeholder="Canción o artista"
+          aria-label={t().catalog.search}
+          placeholder={t().catalog.searchHint}
           value={props.filter.query}
           onInput={(event) => props.setFilter('query', event.currentTarget.value)}
           onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
@@ -48,40 +49,40 @@ function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStore
           autocomplete="off"
         />
         <Show when={props.filter.query}>
-          <button aria-label="Borrar búsqueda" onClick={() => props.setFilter('query', '')}>
+          <button aria-label={t().catalog.clearSearch} onClick={() => props.setFilter('query', '')}>
             <Icon name="close" />
           </button>
         </Show>
       </div>
-      <div class="filters" role="group" aria-label="Filtros">
+      <div class="filters" role="group" aria-label={t().catalog.filters}>
         <button aria-pressed={props.filter.scored} onClick={() => props.setFilter('scored', !props.filter.scored)}>
           <Icon name="notes" />
-          Con afinación
+          {t().catalog.withPitch}
         </button>
         <Show when={props.songs.some(isImported)}>
           <button aria-pressed={props.filter.imported} onClick={() => props.setFilter('imported', !props.filter.imported)}>
-            Mis letras
+            {t().catalog.myLyrics}
           </button>
         </Show>
         <FilterSelect
-          label="Idioma"
-          all="Todos los idiomas"
+          label={t().catalog.language}
+          all={t().catalog.allLanguages}
           value={props.filter.language}
           onChange={(value) => props.setFilter('language', value as Language | '')}
         >
-          <For each={Object.entries(LANGUAGES)}>{([code, name]) => <option value={code}>{name}</option>}</For>
+          <For each={Object.entries(t().songLanguages)}>{([code, name]) => <option value={code}>{name}</option>}</For>
         </FilterSelect>
         <FilterSelect
-          label="Género"
-          all="Todos los géneros"
+          label={t().catalog.genre}
+          all={t().catalog.allGenres}
           value={props.filter.genre}
           onChange={(value) => props.setFilter('genre', value as Genre | '')}
         >
-          <For each={Object.entries(GENRES)}>{([code, name]) => <option value={code}>{name}</option>}</For>
+          <For each={Object.entries(t().genres)}>{([code, name]) => <option value={code}>{name}</option>}</For>
         </FilterSelect>
         <FilterSelect
-          label="Artista"
-          all="Todos los artistas"
+          label={t().catalog.artist}
+          all={t().catalog.allArtists}
           value={props.filter.artist}
           onChange={(value) => props.setFilter('artist', value)}
         >
@@ -95,7 +96,7 @@ function Filters(props: { songs: Song[]; filter: SongFilter; setFilter: SetStore
 function Letters(props: { songs: Song[]; onJump(letter: string): void }) {
   const letters = () => [...new Set(artistsOf(props.songs).map(letterOf))];
   return (
-    <nav class="letters" aria-label="Ir a los artistas con la letra">
+    <nav class="letters" aria-label={t().catalog.letters}>
       <For each={letters()}>{(letter) => <button onClick={() => props.onJump(letter)}>{letter}</button>}</For>
     </nav>
   );
@@ -130,7 +131,7 @@ function SearchResults(props: { songs: Song[]; onPick(song: Song): void; onAddLi
   return (
     <>
       <p class="result-count" role="status">
-        {props.songs.length === 1 ? '1 canción' : `${props.songs.length} canciones`}
+        {t().catalog.count(props.songs.length)}
       </p>
       <ul class="results">
         <For each={props.songs}>
@@ -148,13 +149,13 @@ function SearchResults(props: { songs: Song[]; onPick(song: Song): void; onAddLi
         </For>
       </ul>
       <Show when={!props.songs.length}>
-        <p class="no-results">Ninguna canción coincide. Prueba con otra palabra o agrégala de YouTube.</p>
+        <p class="no-results">{t().catalog.noResults}</p>
         <button class="add-link" onClick={props.onAddLink}>
           <Icon name="plus" />
-          Agregar de YouTube
+          {t().addFromYouTube}
         </button>
       </Show>
-      <button class="clear-filters" onClick={props.onClear}>Ver todas</button>
+      <button class="clear-filters" onClick={props.onClear}>{t().catalog.showAll}</button>
     </>
   );
 }

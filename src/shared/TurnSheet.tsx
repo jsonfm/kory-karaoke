@@ -1,6 +1,7 @@
 import { For, Show, createSignal, onCleanup, onMount } from 'solid-js';
 import type { Song } from '../game/songs';
 import Artwork from './Artwork';
+import { t } from './language';
 import { MAX_SINGERS, type Person } from './protocol';
 import { joinNames } from './text';
 
@@ -20,9 +21,9 @@ export default function TurnSheet(props: {
   const scored = () => Boolean(props.song.chart || props.song.lrclib_id);
   const whoSings = () => {
     const names = reserved().map(({ name }) => name);
-    if (names.length) return `Solo ${names.length > 1 ? 'cantan' : 'canta'} ${joinNames(names)}`;
-    if (!scored()) return 'Este video no da puntos';
-    return props.people.length ? 'Canta cualquiera que abra su micrófono' : 'Escanea el QR para cantar con puntos';
+    if (names.length) return t().turns.onlySings(joinNames(names), names.length);
+    if (!scored()) return t().turns.noPoints;
+    return props.people.length ? t().turns.anyoneSings : t().turns.scanForPoints;
   };
   let dialog!: HTMLDialogElement;
   onMount(() => dialog.showModal());
@@ -47,7 +48,7 @@ export default function TurnSheet(props: {
         </div>
         <p class="sheet-who" role="status">{whoSings()}</p>
         <Show when={props.people.length}>
-          <h3 id="turn-reserve">Reservar para</h3>
+          <h3 id="turn-reserve">{t().turns.reserveFor}</h3>
           <div class="chips" role="group" aria-labelledby="turn-reserve">
             <For each={props.people}>
               {(person) => (
@@ -63,8 +64,8 @@ export default function TurnSheet(props: {
             </For>
           </div>
         </Show>
-        <button class="sheet-main" onClick={() => add(true)}>Cantar ahora</button>
-        <button class="sheet-second" onClick={() => add(false)}>Agregar a los turnos</button>
+        <button class="sheet-main" onClick={() => add(true)}>{t().turns.singNow}</button>
+        <button class="sheet-second" onClick={() => add(false)}>{t().turns.addToTurns}</button>
       </div>
     </dialog>
   );

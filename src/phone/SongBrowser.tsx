@@ -1,6 +1,7 @@
 import type { Song } from '../game/songs';
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
+import { t } from '../shared/language';
 import SongCatalog from '../shared/SongCatalog';
 import Turns from '../shared/Turns';
 import MicrophoneButton from './MicrophoneButton';
@@ -19,20 +20,20 @@ export default function SongBrowser(props: {
   return (
     <div class="library" classList={{ 'with-mini': props.link.tv.state.song !== null }}>
       <header class="library-header">
-        <h1>Canciones</h1>
+        <h1>{t().songs}</h1>
         <button onClick={props.onOpenSettings}>
           <Icon name="settings" />
-          Ajustes
+          {t().settings}
         </button>
       </header>
-      <p class="role">Tú controlas el karaoke</p>
+      <p class="role">{t().phone.youControl}</p>
 
       <SongCatalog library={props.library} error={props.error} onPick={props.onPick} onAddLink={props.onAddLink}>
         <MicrophoneButton link={props.link} onSing={props.onSing} />
         <Turns controls={props.link} />
         <button class="add-link" onClick={props.onAddLink}>
           <Icon name="plus" />
-          Agregar de YouTube
+          {t().addFromYouTube}
         </button>
       </SongCatalog>
     </div>

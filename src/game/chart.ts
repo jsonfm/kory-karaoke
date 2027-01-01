@@ -1,3 +1,4 @@
+import { t } from '../shared/language';
 import { parseVideoId } from './songs';
 
 export type NoteKind = 'normal' | 'golden' | 'rap' | 'freestyle';
@@ -60,10 +61,10 @@ export function parseChart(text: string): Chart {
   closePhrase();
 
   if (!phrases.length || !Number.isFinite(phrases[0].start)) {
-    throw new Error('Este archivo no tiene notas UltraStar.');
+    throw new Error(t().imports.noNotes);
   }
   return {
-    title: headers.get('TITLE') ?? 'Sin título',
+    title: headers.get('TITLE') ?? t().imports.untitled,
     artist: headers.get('ARTIST') ?? '',
     video: headers.get('VIDEO')?.match(/(?:^|[,\s])v=([\w-]{11})/)?.[1] ?? parseVideoId(headers.get('VIDEOURL') ?? ''),
     phrases,

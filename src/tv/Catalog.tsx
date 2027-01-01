@@ -3,8 +3,9 @@ import type { Song } from '../game/songs';
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
 import { NAME_LENGTH } from '../shared/ids';
+import { t } from '../shared/language';
 import { newTurn } from '../shared/library';
-import { Confetti, EndSession, ImportCharts, LightMode, LiveVoice, MicrophoneDelay } from '../shared/settings';
+import { Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay } from '../shared/settings';
 import SongCatalog from '../shared/SongCatalog';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
@@ -23,11 +24,11 @@ function TvName(props: { session: Session }) {
   };
   return (
     <form onSubmit={rename}>
-      <label for="tv-name">Nombre de esta TV</label>
-      <p>Así la ven los teléfonos al elegir dónde entrar.</p>
+      <label for="tv-name">{t().tv.name}</label>
+      <p>{t().tv.nameHelp}</p>
       <div class="link-row">
         <input id="tv-name" ref={input} value={tvName()} maxlength={NAME_LENGTH} autocomplete="off" />
-        <button type="submit">Guardar</button>
+        <button type="submit">{t().save}</button>
       </div>
     </form>
   );
@@ -64,20 +65,20 @@ export default function Catalog(props: { session: Session; library: Library; onC
   };
 
   return (
-    <dialog ref={dialog} class="tv-catalog" aria-label="Canciones y ajustes" onClose={props.onClose}>
+    <dialog ref={dialog} class="tv-catalog" aria-label={t().tv.catalog} onClose={props.onClose}>
       <div class="tv-catalog-columns">
         <Switch>
           <Match when={view() === 'songs'}>
             <div class="library">
               <header class="library-header">
-                <h1>Canciones</h1>
+                <h1>{t().songs}</h1>
                 <button onClick={() => open('links')}>
                   <Icon name="plus" />
-                  Agregar de YouTube
+                  {t().addFromYouTube}
                 </button>
                 <button onClick={() => open('settings')}>
                   <Icon name="settings" />
-                  Ajustes
+                  {t().settings}
                 </button>
               </header>
               <SongCatalog library={props.library} error={error()} onPick={setPicking} onAddLink={() => open('links')} />
@@ -92,10 +93,11 @@ export default function Catalog(props: { session: Session; library: Library; onC
             <div class="library settings">
               <button class="settings-back" onClick={backToSongs}>
                 <Icon name="back" />
-                Canciones
+                {t().songs}
               </button>
-              <h1>Ajustes</h1>
+              <h1>{t().settings}</h1>
               <TvName session={props.session} />
+              <LanguageSetting controls={controls} />
               <ImportCharts library={props.library} />
               <LiveVoice controls={controls} />
               <LightMode controls={controls} />
@@ -116,11 +118,11 @@ export default function Catalog(props: { session: Session; library: Library; onC
         <aside>
           <button class="tv-catalog-close" onClick={() => dialog.close()}>
             <Icon name="close" />
-            Cerrar
+            {t().close}
           </button>
           <RoomQr roomId={roomId()} />
           <p>
-            Escanea para cantar y escribe el PIN <strong>{pin()}</strong>
+            {t().tv.scanToSing} <strong>{pin()}</strong>
           </p>
           <People session={props.session} />
           <Turns controls={controls} />

@@ -1,10 +1,8 @@
 import { Show, createSignal } from 'solid-js';
 import type { Library } from './createLibrary';
-import type { EffectsLevel, HostControls, VoiceLevel } from './protocol';
+import { language, LANGUAGE_NAMES, t } from './language';
+import type { HostControls } from './protocol';
 import Segments from './Segments';
-
-const CONFETTI: Record<EffectsLevel, string> = { off: 'Nada', medium: 'Poco', high: 'Mucho' };
-const VOICE: Record<VoiceLevel, string> = { off: 'No', normal: 'Normal', high: 'Alta', max: 'Máxima' };
 
 function Confirm(props: { label: string; question: string; detail: string; action: string; onConfirm(): void }) {
   const [confirming, setConfirming] = createSignal(false);
@@ -14,7 +12,7 @@ function Confirm(props: { label: string; question: string; detail: string; actio
         <h2>{props.question}</h2>
         <p>{props.detail}</p>
         <button class="solid-button" onClick={props.onConfirm}>{props.action}</button>
-        <button class="quiet-button" onClick={() => setConfirming(false)}>Cancelar</button>
+        <button class="quiet-button" onClick={() => setConfirming(false)}>{t().cancel}</button>
       </Show>
     </div>
   );
@@ -24,11 +22,26 @@ export function EndSession(props: { onEnd(): void }) {
   return (
     <section>
       <Confirm
-        label="Cerrar la sesión"
-        question="¿Cerrar la sesión para todos?"
-        detail="Se desconectan todos los teléfonos y la TV muestra un PIN nuevo."
-        action="Cerrar para todos"
+        label={t().session.end}
+        question={t().session.endQuestion}
+        detail={t().session.endDetail}
+        action={t().session.endForAll}
         onConfirm={props.onEnd}
+      />
+    </section>
+  );
+}
+
+export function LanguageSetting(props: { controls: HostControls }) {
+  return (
+    <section>
+      <h2 id="app-language">{t().appLanguage.title}</h2>
+      <p>{t().appLanguage.help}</p>
+      <Segments
+        labelledby="app-language"
+        labels={LANGUAGE_NAMES}
+        value={language()}
+        onChoose={(chosen) => props.controls.send({ type: 'language', language: chosen })}
       />
     </section>
   );
@@ -41,16 +54,15 @@ export function ImportCharts(props: { library: Library }) {
     const { added, errors } = await importFiles([...(input.files ?? [])]);
     input.value = '';
     const messages = [...errors];
-    if (added.length === 1) messages.unshift(`${added[0].song.title}: ahora puntúa afinación.`);
-    else if (added.length) messages.unshift(`${added.length} canciones ahora puntúan afinación.`);
+    if (added.length) messages.unshift(t().imports.added(added.map(({ song }) => song.title)));
     setNotice(messages.join(' '));
   };
   return (
     <section class="import">
-      <h2>Agregar letras</h2>
-      <p>Elige un .zip con archivos UltraStar, o los .txt sueltos. La TV las guarda para quien controle el karaoke.</p>
+      <h2>{t().imports.title}</h2>
+      <p>{t().imports.help}</p>
       <label class="file-button">
-        Elegir archivos
+        {t().imports.choose}
         <input type="file" accept=".zip,.txt,application/zip,text/plain" multiple onChange={(event) => importFrom(event.currentTarget)} />
       </label>
       <Show when={notice()}>
@@ -58,13 +70,13 @@ export function ImportCharts(props: { library: Library }) {
       </Show>
       <Show when={importedCount() > 0}>
         <Confirm
-          label="Borrar letras importadas"
-          question={importedCount() === 1 ? '¿Borrar la canción importada?' : `¿Borrar las ${importedCount()} canciones importadas?`}
-          detail="Se borran de la TV y del teléfono que controla el karaoke. Tus archivos no cambian."
-          action="Borrar"
+          label={t().imports.clear}
+          question={t().imports.clearQuestion(importedCount())}
+          detail={t().imports.clearDetail}
+          action={t().imports.clearAction}
           onConfirm={() => {
             clearImported();
-            setNotice('Letras borradas.');
+            setNotice(t().imports.cleared);
           }}
         />
       </Show>
@@ -76,10 +88,10 @@ export function MicrophoneDelay(props: { controls: HostControls }) {
   const { tv, send } = props.controls;
   return (
     <section>
-      <h2>Retraso del micrófono</h2>
-      <p>Abre los micrófonos, acerca los teléfonos a la TV y guarda silencio unos segundos.</p>
+      <h2>{t().microphoneDelay.title}</h2>
+      <p>{t().microphoneDelay.help}</p>
       <button class="calibrate" disabled={tv.state.calibration !== null} onClick={() => send({ type: 'calibrate' })}>
-        Medir retraso
+        {t().microphoneDelay.measure}
       </button>
       <Show when={tv.state.calibration}>
         <p class="phone-error" role="status">{tv.state.calibration}</p>
@@ -92,9 +104,9 @@ export function LiveVoice(props: { controls: HostControls }) {
   const { tv, send } = props.controls;
   return (
     <section>
-      <h2 id="live-voice">Voz en la TV</h2>
-      <p>La TV reproduce a quien canta, con algo de retraso. Alta y Máxima bajan la música para que la voz destaque. Si chilla, baja el volumen de la TV o aleja el teléfono.</p>
-      <Segments labelledby="live-voice" labels={VOICE} value={tv.state.voiceLevel} onChoose={(level) => send({ type: 'voiceLevel', level })} />
+      <h2 id="live-voice">{t().liveVoice.title}</h2>
+      <p>{t().liveVoice.help}</p>
+      <Segments labelledby="live-voice" labels={t().liveVoice.levels} value={tv.state.voiceLevel} onChoose={(level) => send({ type: 'voiceLevel', level })} />
     </section>
   );
 }
@@ -103,8 +115,8 @@ export function Confetti(props: { controls: HostControls }) {
   const { tv, send } = props.controls;
   return (
     <section>
-      <h2 id="confetti">Confeti sobre el video</h2>
-      <Segments labelledby="confetti" labels={CONFETTI} value={tv.state.effects} onChoose={(level) => send({ type: 'effects', level })} />
+      <h2 id="confetti">{t().confetti.title}</h2>
+      <Segments labelledby="confetti" labels={t().confetti.levels} value={tv.state.effects} onChoose={(level) => send({ type: 'effects', level })} />
     </section>
   );
 }
@@ -113,11 +125,11 @@ export function LightMode(props: { controls: HostControls }) {
   const { tv, send } = props.controls;
   return (
     <section>
-      <h2 id="light">Modo ligero</h2>
-      <p>Baja la calidad del video y quita animaciones y confeti. En las TVs viene activado.</p>
+      <h2 id="light">{t().lightMode.title}</h2>
+      <p>{t().lightMode.help}</p>
       <Segments
         labelledby="light"
-        labels={{ off: 'No', on: 'Sí' }}
+        labels={t().lightMode.options}
         value={tv.state.light ? 'on' : 'off'}
         onChoose={(choice) => send({ type: 'light', on: choice === 'on' })}
       />

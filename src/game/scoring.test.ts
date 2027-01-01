@@ -1,4 +1,6 @@
 import { expect, test } from 'vitest';
+import { en } from '../shared/texts/en';
+import { setLanguage } from '../shared/language';
 import { giveAwards } from './awards';
 import type { Chart, Note } from './chart';
 import {
@@ -109,13 +111,14 @@ test('golden notes fill the power, and the power doubles points for 10 seconds',
 });
 
 test('each person gets a different award they truly earned', () => {
+  setLanguage('en');
   const judge = createJudge(steady);
   const [tuned, wild, plain, silent] = [newPerformance(), newPerformance(), newPerformance(), newPerformance()];
   run(judge, [tuned, wild, plain, silent], 0, 20000, [64, 67, 64, null]);
   const titles = giveAwards([tuned, wild, plain, silent]).map((award) => award.title);
-  expect(titles[1]).toBe('Versión libre');
-  expect(titles[2]).toBe('Alma de la fiesta');
-  expect(titles[3]).toBe('Casi no se te oyó');
+  expect(titles[1]).toBe(en.awards.freestyle.title);
+  expect(titles[2]).toBe(en.awards.consolation.title);
+  expect(titles[3]).toBe(en.awards.unheard.title);
   expect(new Set(titles).size).toBe(4);
 });
 

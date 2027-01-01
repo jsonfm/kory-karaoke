@@ -31,6 +31,7 @@ void main() {
 export type FrameStats = { fps: number; worstFrameMs: number };
 
 export type Effects = {
+  /** Empty without WebGL. */
   gpu: string;
   setLevel(level: EffectsLevel): void;
   /** Covers the time since the last call, then starts over. */
@@ -83,7 +84,7 @@ export function startEffects(canvas: HTMLCanvasElement): Effects {
   request = requestAnimationFrame(draw);
 
   return {
-    gpu: gl ? gpuName(gl) : 'Sin WebGL',
+    gpu: gl ? gpuName(gl) : '',
     setLevel(level) {
       count = PARTICLES[level];
       // An empty layer would still be blended over the video on every frame

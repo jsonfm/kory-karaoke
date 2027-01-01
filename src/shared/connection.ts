@@ -1,5 +1,6 @@
 import Peer, { type DataConnection } from 'peerjs';
 import { NAME_LENGTH } from './ids';
+import { deviceLanguage, type AppLanguage } from './language';
 import type { PhoneMessage, TvInfo, TvMessage } from './protocol';
 
 const RETRY_MS = 3000;
@@ -14,7 +15,7 @@ const peerIdFor = (roomId: string) => `kory-karaoke-${roomId}`;
 
 export type RoomStatus = 'connecting' | 'ready' | 'unsupported';
 
-export type ConnectedPhone = { id: string; name: string };
+export type ConnectedPhone = { id: string; name: string; language: AppLanguage };
 
 export type Room = {
   send(phoneId: string, message: TvMessage): void;
@@ -37,12 +38,12 @@ export function openRoom(
   },
   tv: () => TvInfo,
 ): Room {
-  const phones = new Map<string, { connection: DataConnection; name: string }>();
+  const phones = new Map<string, { connection: DataConnection; name: string; language: AppLanguage }>();
   let peer: Peer | undefined;
   let retry: number | undefined;
   let closed = false;
 
-  const reportPhones = () => handlers.onPhones(Array.from(phones, ([id, { name }]) => ({ id, name })));
+  const reportPhones = () => handlers.onPhones(Array.from(phones, ([id, { name, language }]) => ({ id, name, language })));
 
   if (!('RTCPeerConnection' in window)) {
     handlers.onStatus('unsupported');
@@ -103,7 +104,7 @@ export function openRoom(
           if (closed || !connection.open) return;
           if (!ok) return lock(message.pin !== undefined);
           phoneId = message.phoneId;
-          phones.set(phoneId, { connection, name: message.name.slice(0, NAME_LENGTH) });
+          phones.set(phoneId, { connection, name: message.name.slice(0, NAME_LENGTH), language: message.language });
           if (token) connection.send({ type: 'paired', token } satisfies TvMessage);
           reportPhones();
         }
@@ -180,7 +181,7 @@ export function joinRoom(
         clearTimeout(attempt);
         connection = next;
         voiceSender = undefined;
-        next.send({ type: 'hello', phoneId, name: name(), token: token() } satisfies PhoneMessage);
+        next.send({ type: 'hello', phoneId, name: name(), language: deviceLanguage, token: token() } satisfies PhoneMessage);
         handlers.onConnected(true);
       });
       next.on('data', (data) => {

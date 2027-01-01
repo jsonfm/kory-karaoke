@@ -1,6 +1,7 @@
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
-import { Confetti, EndSession, ImportCharts, LightMode, LiveVoice, MicrophoneDelay } from '../shared/settings';
+import { t } from '../shared/language';
+import { Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay } from '../shared/settings';
 import MicrophoneTest from './MicrophoneTest';
 import MotionSetting from './MotionSetting';
 import People from './People';
@@ -12,10 +13,11 @@ export default function Settings(props: { link: TvLink; library: Library; onClos
     <div class="library settings" classList={{ 'with-mini': tv.state.song !== null }}>
       <button class="settings-back" onClick={props.onClose}>
         <Icon name="back" />
-        Canciones
+        {t().songs}
       </button>
-      <h1>Ajustes</h1>
+      <h1>{t().settings}</h1>
       <People link={props.link} onHandOver={props.onClose} />
+      <LanguageSetting controls={props.link} />
       <EndSession onEnd={() => send({ type: 'end' })} />
       <ImportCharts library={props.library} />
       <MicrophoneTest microphone={props.link.microphone} />
@@ -26,22 +28,22 @@ export default function Settings(props: { link: TvLink; library: Library; onClos
       <MotionSetting />
 
       <section>
-        <h2>Medición</h2>
+        <h2>{t().diagnostics.title}</h2>
         <dl>
-          <dt>Fluidez</dt>
-          <dd>{tv.state.diagnostics.fps} fps, peor cuadro {tv.state.diagnostics.worstFrameMs} ms</dd>
-          <dt>Video</dt>
-          <dd>{tv.state.diagnostics.quality || 'Sin video'}, fallos: {tv.state.diagnostics.videoFailures}</dd>
-          <dt>Voces en la TV</dt>
-          <dd>{tv.state.diagnostics.voicesReceived} recibidas, {tv.state.diagnostics.voicesPlaying} sonando{tv.state.diagnostics.voicesDb === null ? '' : `, ${tv.state.diagnostics.voicesDb} dB`}</dd>
-          <dt>Ida y vuelta</dt>
-          <dd>{roundTrip() === null ? 'Midiendo…' : `${roundTrip()} ms`}</dd>
-          <dt>Navegador</dt>
+          <dt>{t().diagnostics.smoothness}</dt>
+          <dd>{t().diagnostics.frames(tv.state.diagnostics.fps, tv.state.diagnostics.worstFrameMs)}</dd>
+          <dt>{t().diagnostics.video}</dt>
+          <dd>{tv.state.diagnostics.quality || t().diagnostics.noVideo}, {t().diagnostics.failures(tv.state.diagnostics.videoFailures)}</dd>
+          <dt>{t().diagnostics.voices}</dt>
+          <dd>{t().diagnostics.voicesCount(tv.state.diagnostics.voicesReceived, tv.state.diagnostics.voicesPlaying)}{tv.state.diagnostics.voicesDb === null ? '' : `, ${tv.state.diagnostics.voicesDb} dB`}</dd>
+          <dt>{t().diagnostics.roundTrip}</dt>
+          <dd>{roundTrip() === null ? t().diagnostics.measuring : `${roundTrip()} ms`}</dd>
+          <dt>{t().diagnostics.browser}</dt>
           <dd>{tv.state.diagnostics.browser}</dd>
-          <dt>Pantalla</dt>
+          <dt>{t().diagnostics.screen}</dt>
           <dd>{tv.state.diagnostics.screen}</dd>
-          <dt>Gráficos</dt>
-          <dd>{tv.state.diagnostics.gpu}</dd>
+          <dt>{t().diagnostics.graphics}</dt>
+          <dd>{tv.state.diagnostics.gpu || t().diagnostics.noWebgl}</dd>
         </dl>
       </section>
     </div>

@@ -5,10 +5,11 @@ import { openRoom, type ConnectedPhone, type Room, type RoomStatus } from '../sh
 import { announceTv } from '../shared/discovery';
 import type { Library } from '../shared/createLibrary';
 import { ROOM_CODE_LENGTH, storedId } from '../shared/ids';
+import { deviceLanguage, language, setLanguage, t, type AppLanguage } from '../shared/language';
 import { isImported } from '../shared/library';
 import { chooseMotion, motionChoice } from '../shared/motion';
 import { deviceModel, deviceName, isComputer } from '../shared/names';
-import { DRUM_ROLL_MS, initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState, type VoiceLevel } from '../shared/protocol';
+import { DRUM_ROLL_MS, initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState, type VideoError, type VoiceLevel } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import type { Effects } from './effects';
 import { createPairing } from './pairing';
@@ -25,15 +26,11 @@ const MAX_RETRIES = 3;
 const RETRY_STEP_MS = 2000;
 /** Failures further apart than this are not counted together. */
 const CALM_MS = 60000;
-const NEEDS_PRESS = 'Pulsa OK en el control, o activa Reproducción automática en los ajustes de TV Bro y reinícialo.';
-const CUT_BY_YOUTUBE =
-  'YouTube corta el video al minuto en el navegador de la TV. En TV Bro, abre Ajustes del sitio, pon la vista en Móvil y recarga. Si no es TV Bro, prueba otro navegador.';
 /** Browsers that YouTube does not trust only get this much of each video. TV Bro is one, because it pretends to be Chrome on a tablet. */
 const CUT_SECONDS = 60;
 const CUT_MARGIN = 1.5;
 /** The voices already play as loud as they can without distortion, so the music makes room for them: 6 and 12 dB. */
 const MUSIC_VOLUME: Record<VoiceLevel, number> = { off: 100, normal: 100, high: 50, max: 25 };
-const STALLED = 'El video tarda en cargar. Revisa el internet de la TV.';
 
 function browserName() {
   const match = navigator.userAgent.match(/(?:Chrome|Firefox|Version)\/[\d.]+/);
@@ -63,12 +60,23 @@ export function createSession(library: Library) {
   const [savedTvName, setSavedTvName] = createSignal(localStorage.getItem(STORAGE_KEYS.tvName));
   const [model, setModel] = createSignal('');
   deviceModel().then(setModel);
-  const tvName = () => savedTvName() || deviceName(navigator.userAgent, model(), roomId());
+  const tvName = () => savedTvName() || deviceName(navigator.userAgent, model(), roomId(), deviceLanguage);
   const tvInfo = () => ({ name: tvName(), origin: location.origin });
   const [status, setStatus] = createSignal<RoomStatus>('connecting');
   const [phones, setPhones] = createSignal<ConnectedPhone[]>([]);
   const [justJoined, setJustJoined] = createSignal<string[]>([]);
   const [host, setHost] = createSignal(localStorage.getItem(STORAGE_KEYS.host));
+  /** Kept after the host leaves, so the room does not change language when their phone locks. */
+  const [hostLanguage, setHostLanguage] = createSignal(localStorage.getItem(STORAGE_KEYS.hostLanguage) as AppLanguage | null);
+  /** Picked in the settings, over the one of the host. */
+  const [chosenLanguage, setChosenLanguage] = createSignal(localStorage.getItem(STORAGE_KEYS.language) as AppLanguage | null);
+  createEffect(() => {
+    const spoken = phones().find(({ id }) => id === host())?.language;
+    if (!spoken) return;
+    localStorage.setItem(STORAGE_KEYS.hostLanguage, spoken);
+    setHostLanguage(spoken);
+  });
+  createEffect(() => setLanguage(chosenLanguage() ?? hostLanguage() ?? deviceLanguage));
   const [chart, setChart] = createSignal<Chart | null>(null);
   const [soundReady, setSoundReady] = createSignal(false);
   const [videoVisible, setVideoVisible] = createSignal(false);
@@ -86,10 +94,10 @@ export function createSession(library: Library) {
     },
   });
 
-  const needsPress = () => state.error === NEEDS_PRESS;
+  const needsPress = () => state.error === 'needsPress';
 
   let player: VideoPlayer | undefined;
-  let playerError: string | null = null;
+  let playerError: VideoError | null = null;
   let failures = 0;
   let failedAt = -Infinity;
   let loadedUntil = 0;
@@ -119,6 +127,7 @@ export function createSession(library: Library) {
       room?.send(id, {
         type: 'state',
         isHost: id === host(),
+        language: language(),
         people: people(),
         color: colorOf(id),
         me: state.singers[position] ?? null,
@@ -182,7 +191,7 @@ export function createSession(library: Library) {
     setState('light', on);
   };
 
-  const recoverVideo = (message: string) => {
+  const recoverVideo = () => {
     const now = performance.now();
     failures = now - failedAt > CALM_MS ? 1 : failures + 1;
     failedAt = now;
@@ -192,14 +201,14 @@ export function createSession(library: Library) {
     if (cutByYouTube) {
       // Loading it again would stop at the same second
       setParked(true);
-      setState('error', CUT_BY_YOUTUBE);
+      setState('error', 'cutByYouTube');
       return refresh();
     }
     if (!state.light) setLight(true);
     if (failures > MAX_RETRIES) {
       failures = 0;
       setParked(true);
-      setState('error', message);
+      setState('error', PLAYER_FAILED);
     } else {
       const turn = current;
       setTimeout(() => current === turn && startVideo(), (failures - 1) * RETRY_STEP_MS);
@@ -322,13 +331,13 @@ export function createSession(library: Library) {
   };
 
   const measureDelays = async () => {
-    if (!soundReady()) return 'Pulsa OK en el control de la TV y mide otra vez.';
-    if (!state.singers.length) return 'Abre primero el micrófono de los teléfonos que van a cantar.';
-    showCalibration('Silencio un momento. Midiendo el retraso…');
+    if (!soundReady()) return t().microphoneDelay.pressFirst;
+    if (!state.singers.length) return t().microphoneDelay.openFirst;
+    showCalibration(t().microphoneDelay.measuring);
     const results = await voices.calibrate();
     return Array.from(results, ([phoneId, delay]) => {
-      const name = names.get(phoneId) ?? 'Un teléfono';
-      return delay === null ? `${name}: no oyó los pitidos. Sube el volumen y acércalo.` : `${name}: listo, ${delay} ms.`;
+      const name = names.get(phoneId) ?? t().microphoneDelay.unnamed;
+      return delay === null ? t().microphoneDelay.unheard(name) : t().microphoneDelay.measured(name, delay);
     }).join(' ');
   };
 
@@ -374,6 +383,10 @@ export function createSession(library: Library) {
     changeQueue([]);
     localStorage.removeItem(STORAGE_KEYS.voiceLevel);
     setState('voiceLevel', 'off');
+    localStorage.removeItem(STORAGE_KEYS.language);
+    setChosenLanguage(null);
+    localStorage.removeItem(STORAGE_KEYS.hostLanguage);
+    setHostLanguage(null);
     members.length = 0;
     names.clear();
     save();
@@ -466,6 +479,10 @@ export function createSession(library: Library) {
         localStorage.setItem(STORAGE_KEYS.voiceLevel, message.level);
         setState('voiceLevel', message.level);
         break;
+      case 'language':
+        localStorage.setItem(STORAGE_KEYS.language, message.language);
+        setChosenLanguage(message.language);
+        break;
     }
     broadcast();
   };
@@ -499,21 +516,21 @@ export function createSession(library: Library) {
 
     onSoundAllowed(() => setSoundReady(true));
 
-    const showError = (message: string) => {
+    const showError = (error: VideoError) => {
       setVideoVisible(false);
-      setState('error', message);
+      setState('error', error);
       refresh();
     };
     createVideoPlayer(videoElement, {
-      onError(message, code) {
-        if (code === PLAYER_FAILED) recoverVideo(message);
-        else showError(message);
+      onError(error) {
+        if (error === PLAYER_FAILED) recoverVideo();
+        else showError(error);
       },
       onBlocked() {
         setSoundReady(false);
-        showError(NEEDS_PRESS);
+        showError('needsPress');
       },
-      onStalled: () => showError(!soundReady() ? NEEDS_PRESS : cutByYouTube ? CUT_BY_YOUTUBE : STALLED),
+      onStalled: () => showError(!soundReady() ? 'needsPress' : cutByYouTube ? 'cutByYouTube' : 'stalled'),
       onPlaying(video) {
         setSoundReady(true);
         setVideoVisible(true);
@@ -530,7 +547,7 @@ export function createSession(library: Library) {
         player = created;
         if (state.song && !state.finished && !parked()) startVideo();
       },
-      (error: Error) => setState('error', (playerError = error.message)),
+      () => setState('error', (playerError = 'noYouTube')),
     );
   };
 

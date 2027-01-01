@@ -1,6 +1,7 @@
 import { For, Show } from 'solid-js';
 import Artwork from './Artwork';
 import Icon from './Icon';
+import { t } from './language';
 import type { HostControls } from './protocol';
 import { turnSingers } from './text';
 
@@ -10,7 +11,7 @@ export default function Turns(props: { controls: HostControls }) {
   return (
     <Show when={tv.state.turns.length > 0}>
       <section class="turns">
-        <h2>Turnos</h2>
+        <h2>{t().turns.title}</h2>
         <ol>
           <For each={tv.state.turns}>
             {(turn, place) => (
@@ -22,13 +23,13 @@ export default function Turns(props: { controls: HostControls }) {
                 </div>
                 <Show when={tv.isHost}>
                   <button
-                    aria-label={`Adelantar ${turn.song.title}`}
+                    aria-label={t().turns.moveUp(turn.song.title)}
                     disabled={place() === 0}
                     onClick={() => send({ type: 'moveTurn', id: turn.id, to: place() - 1 })}
                   >
                     <Icon name="up" />
                   </button>
-                  <button aria-label={`Quitar ${turn.song.title}`} onClick={() => send({ type: 'removeTurn', id: turn.id })}>
+                  <button aria-label={t().turns.remove(turn.song.title)} onClick={() => send({ type: 'removeTurn', id: turn.id })}>
                     <Icon name="close" />
                   </button>
                 </Show>
@@ -37,7 +38,7 @@ export default function Turns(props: { controls: HostControls }) {
           </For>
         </ol>
         <Show when={tv.isHost && (!tv.state.song || tv.state.finished)}>
-          <button class="solid-button" onClick={() => send({ type: 'next' })}>Empezar el siguiente</button>
+          <button class="solid-button" onClick={() => send({ type: 'next' })}>{t().turns.startNext}</button>
         </Show>
       </section>
     </Show>

@@ -1,5 +1,6 @@
 import { Show } from 'solid-js';
 import Kory from '../shared/Kory';
+import { videoErrorText } from '../shared/text';
 import { colorOf, microphoneSwitch, whoSings } from './MicrophoneButton';
 import type { TvLink } from './tvLink';
 
@@ -8,7 +9,7 @@ export default function KoryStage(props: { link: TvLink; onSing(): void }) {
   const { tv, microphone } = props.link;
   const { open, heard, error } = microphone;
   const { title, hint, inSong, press } = microphoneSwitch(props.link, props.onSing);
-  const alert = () => tv.state.error ?? error();
+  const alert = () => (tv.state.error ? videoErrorText(tv.state.error) : error());
   const says = () => {
     if (alert()) return alert();
     if (!tv.canSing) return whoSings(props.link);

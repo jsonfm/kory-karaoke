@@ -1,5 +1,6 @@
 import { Show } from 'solid-js';
 import { NAME_LENGTH, PIN_LENGTH } from '../shared/ids';
+import { t } from '../shared/language';
 import { phoneName } from './identity';
 import { JOIN_HASH } from './Join';
 import type { TvLink } from './tvLink';
@@ -17,11 +18,11 @@ export default function EnterPin(props: { link: TvLink }) {
   return (
     <form class="phone-message enter-pin" onSubmit={enter}>
       <img class="phone-logo" src="logo.svg" alt="Kory Karaoke" />
-      <h1>Entrar a {tvInfo()?.name}</h1>
+      <h1>{t().join.enterTv(tvInfo()?.name ?? 'TV')}</h1>
       <p>{tvInfo()?.origin}</p>
-      <label for="singer-name">Tu nombre</label>
+      <label for="singer-name">{t().join.yourName}</label>
       <input id="singer-name" ref={nameInput} required pattern=".*\S.*" value={phoneName()} maxlength={NAME_LENGTH} autocomplete="given-name" />
-      <label for="tv-pin">PIN de la TV</label>
+      <label for="tv-pin">{t().join.pin}</label>
       <input
         id="tv-pin"
         class="pin"
@@ -30,16 +31,16 @@ export default function EnterPin(props: { link: TvLink }) {
         inputmode="numeric"
         maxlength={PIN_LENGTH}
         pattern={`[0-9]{${PIN_LENGTH}}`}
-        title={`${PIN_LENGTH} números`}
+        title={t().join.pinFormat(PIN_LENGTH)}
         autocomplete="off"
         aria-describedby="pin-help"
       />
-      <p id="pin-help">Está en la pantalla grande, junto al QR.</p>
+      <p id="pin-help">{t().join.pinHelp}</p>
       <Show when={pinCheck() === 'wrong'}>
-        <p class="phone-error" role="alert">Ese no es el PIN. Míralo otra vez en la TV.</p>
+        <p class="phone-error" role="alert">{t().join.wrongPin}</p>
       </Show>
-      <button class="solid-button" disabled={pinCheck() === 'checking'}>Entrar</button>
-      <a class="phone-link" href={JOIN_HASH}>Ver otras TV</a>
+      <button class="solid-button" disabled={pinCheck() === 'checking'}>{t().join.enter}</button>
+      <a class="phone-link" href={JOIN_HASH}>{t().join.seeOtherTvs}</a>
     </form>
   );
 }

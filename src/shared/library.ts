@@ -1,6 +1,7 @@
 import { parseChart } from '../game/chart';
 import { lrcToUltraStar } from '../game/lrc';
 import type { Genre, Language, Song } from '../game/songs';
+import { t } from './language';
 import type { ImportedSong, NewTurn } from './protocol';
 import { STORAGE_KEYS } from './storageKeys';
 import { unzipCharts } from './unzip';
@@ -44,7 +45,7 @@ function toSong(text: string, catalog: Song[]): Song {
   const chart = parseChart(text);
   const known = catalog.find((song) => plain(song.title) === plain(chart.title) && plain(song.artist) === plain(chart.artist));
   const video = chart.video ?? known?.youtube_video_id;
-  if (!video) throw new Error(`"${chart.title}" no dice qué video de YouTube usa. Agrégale la línea #VIDEOURL: con el enlace.`);
+  if (!video) throw new Error(t().imports.noVideo(chart.title));
   return {
     id: known?.id ?? plain(chart.artist + chart.title),
     title: known?.title ?? chart.title,
@@ -90,7 +91,7 @@ export async function importCharts(files: Iterable<File>, catalog: Song[]): Prom
   try {
     saveSongs(mergeSongs(savedSongs(), added));
   } catch {
-    return { added: [], errors: ['No caben tantas letras en este dispositivo. No se guardó ninguna.'] };
+    return { added: [], errors: [t().imports.noSpace] };
   }
   // The new notes have other times, so an old adjustment would move them out of place
   const shifts = read<number>(STORAGE_KEYS.lyricsShifts);
@@ -144,7 +145,7 @@ async function chartText(song: Song): Promise<string | null> {
   const source = song.chart ?? (song.lrclib_id && `https://lrclib.net/api/get/${song.lrclib_id}`);
   if (!source) return null;
   const response = await fetch(source).catch(() => null);
-  if (!response?.ok) throw new Error('No se pudo descargar la letra. Revisa la conexión a internet.');
+  if (!response?.ok) throw new Error(t().lyricsFailed);
   return song.chart ? response.text() : lrcToUltraStar((await response.json()).syncedLyrics);
 }
 

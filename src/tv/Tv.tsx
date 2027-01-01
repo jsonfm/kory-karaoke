@@ -2,6 +2,7 @@ import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from 's
 import { createLibrary } from '../shared/createLibrary';
 import { celebrates, verdictOf } from '../game/verdict';
 import Icon from '../shared/Icon';
+import { t } from '../shared/language';
 import { songColor } from '../shared/songColor';
 import Catalog from './Catalog';
 import { startEffects } from './effects';
@@ -82,7 +83,7 @@ function SongControls(props: { session: Session }) {
       {/* A press on this button would not reach YouTube's frame */}
       <Show when={!needsPress()}>
         <button
-          aria-label={state.playing ? 'Pausar' : state.finished ? 'Cantar otra vez' : 'Reproducir'}
+          aria-label={state.playing ? t().pause : state.finished ? t().singAgain : t().play}
           onClick={(event) => {
             togglePlay();
             event.currentTarget.blur();
@@ -93,12 +94,12 @@ function SongControls(props: { session: Session }) {
       </Show>
       <Show when={state.turns.length > 0}>
         <button onClick={nextTurn}>
-          <span>Siguiente turno</span>
+          <span>{t().tv.nextTurn}</span>
         </button>
       </Show>
-      <button class="tv-exit" aria-label="Salir de la canción" onClick={exitSong}>
+      <button class="tv-exit" aria-label={t().exitSong} onClick={exitSong}>
         <Icon name="close" />
-        <span>Salir de la canción</span>
+        <span>{t().exitSong}</span>
       </button>
     </div>
   );
@@ -108,7 +109,7 @@ function FullscreenButton() {
   return (
     <button
       class="tv-fullscreen"
-      aria-label={fullscreen() ? 'Salir de pantalla completa' : 'Pantalla completa'}
+      aria-label={fullscreen() ? t().tv.exitFullscreen : t().tv.fullscreen}
       onClick={(event) => {
         toggleFullscreen();
         // Without focus, Enter goes back to pausing the song
@@ -193,7 +194,7 @@ export default function Tv() {
         <For each={session.justJoined()}>
           {(id) => (
             <Show when={phones().find((phone) => phone.id === id)}>
-              {(phone) => <p style={{ '--color': session.colorOf(id) }}>{phone().name} se unió</p>}
+              {(phone) => <p style={{ '--color': session.colorOf(id) }}>{t().tv.joined(phone().name)}</p>}
             </Show>
           )}
         </For>

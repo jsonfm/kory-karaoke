@@ -1,6 +1,7 @@
 import { Match, Show, Switch, createEffect, createSignal, on } from 'solid-js';
 import type { Song } from '../game/songs';
 import Artwork from '../shared/Artwork';
+import { t } from '../shared/language';
 import { newTurn } from '../shared/library';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
@@ -26,10 +27,10 @@ function Ended() {
   return (
     <section class="phone-message">
       <div role="status">
-        <h1>La sesión terminó</h1>
-        <p>Para cantar otra vez, escanea el QR nuevo de la TV.</p>
+        <h1>{t().join.ended}</h1>
+        <p>{t().join.endedHelp}</p>
       </div>
-      <a class="phone-link" href={JOIN_HASH}>Ver las TV disponibles</a>
+      <a class="phone-link" href={JOIN_HASH}>{t().join.seeTvs}</a>
     </section>
   );
 }
@@ -39,10 +40,10 @@ function Searching() {
     <section class="phone-message">
       <img class="phone-logo" src="logo.svg" alt="Kory Karaoke" />
       <div role="status">
-        <h1>Buscando la TV…</h1>
-        <p>Deja abierto el karaoke en la pantalla grande.</p>
+        <h1>{t().join.searchingTv}</h1>
+        <p>{t().join.searchingTvHelp}</p>
       </div>
-      <a class="phone-link" href={JOIN_HASH}>Ver las TV disponibles</a>
+      <a class="phone-link" href={JOIN_HASH}>{t().join.seeTvs}</a>
     </section>
   );
 }
@@ -51,13 +52,13 @@ function ResumeSinging(props: { microphone: TvLink['microphone'] }) {
   const { toggle, close, error } = props.microphone;
   return (
     <section class="phone-message resume">
-      <h1>¿Sigues cantando?</h1>
-      <p>La página se recargó y se cerró el micrófono.</p>
-      <button class="solid-button" onClick={toggle}>Toca para seguir cantando</button>
+      <h1>{t().phone.stillSinging}</h1>
+      <p>{t().phone.reloaded}</p>
+      <button class="solid-button" onClick={toggle}>{t().phone.keepSinging}</button>
       <Show when={error()}>
         <p class="phone-error" role="alert">{error()}</p>
       </Show>
-      <button class="quiet-button" onClick={close}>Ahora no</button>
+      <button class="quiet-button" onClick={close}>{t().phone.notNow}</button>
     </section>
   );
 }
@@ -67,12 +68,12 @@ function Guest(props: { link: TvLink; onSing(): void }) {
   const subtitle = () => {
     if (tv.state.song) return tv.state.song.artist;
     const host = tv.people.find((person) => person.isHost);
-    return host ? `${host.name} controla el karaoke.` : 'Falta quien controla el karaoke. Elijan a alguien en la TV.';
+    return host ? t().phone.hostControls(host.name) : t().phone.noHost;
   };
   return (
     <section class="phone-message">
       <Show when={tv.state.song}>{(song) => <Artwork song={song()} large />}</Show>
-      <h1>{tv.state.song?.title ?? 'Ya estás dentro'}</h1>
+      <h1>{tv.state.song?.title ?? t().phone.joined}</h1>
       <p>{subtitle()}</p>
       <Show when={tv.state.finished}>
         <MyResult tv={tv} />
@@ -89,7 +90,7 @@ function Guest(props: { link: TvLink; onSing(): void }) {
 function MiniPlayer(props: { link: TvLink; song: Song; onOpen(): void }) {
   return (
     <div class="mini">
-      <button class="mini-open" aria-label={`Abrir ${props.song.title}`} onClick={props.onOpen}>
+      <button class="mini-open" aria-label={t().phone.openSong(props.song.title)} onClick={props.onOpen}>
         <Artwork song={props.song} />
         <span>
           <strong>{props.song.title}</strong>
