@@ -138,6 +138,12 @@ export const es = {
     adjusts: (level: string) => `Sube o baja sola según lo fluido que va. Ahora: ${level}.`,
     help: 'Bájala si va lento o se calienta. Sin 3D, los cantantes son imágenes fijas.',
   },
+  about: {
+    title: 'Acerca de Kory Karaoke',
+    summary: 'Sin cuentas. No grabamos tu voz.',
+    accept: 'No grabamos tu voz. Al entrar aceptas los términos y la privacidad.',
+    version: (version: string) => `Versión ${version}`,
+  },
   diagnostics: {
     title: 'Medición',
     smoothness: 'Fluidez',

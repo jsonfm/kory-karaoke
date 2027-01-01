@@ -1,6 +1,7 @@
 import { Show } from 'solid-js';
 import { NAME_LENGTH, PIN_LENGTH } from '../shared/ids';
 import { t } from '../shared/language';
+import LegalLinks from '../shared/Legal';
 import { phoneName } from './identity';
 import { JOIN_HASH } from './Join';
 import type { TvLink } from './tvLink';
@@ -40,6 +41,8 @@ export default function EnterPin(props: { link: TvLink }) {
         <p class="phone-error" role="alert">{t().join.wrongPin}</p>
       </Show>
       <button class="solid-button" disabled={pinCheck() === 'checking'}>{t().join.enter}</button>
+      <p>{t().about.accept}</p>
+      <LegalLinks />
       <a class="phone-link" href={JOIN_HASH}>{t().join.seeOtherTvs}</a>
     </form>
   );

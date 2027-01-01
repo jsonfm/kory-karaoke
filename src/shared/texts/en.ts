@@ -134,6 +134,12 @@ export const en: Texts = {
     adjusts: (level) => `Goes up or down by itself depending on how smoothly it runs. Now: ${level}.`,
     help: 'Lower it if it runs slowly or gets hot. With no 3D, the singers are still pictures.',
   },
+  about: {
+    title: 'About Kory Karaoke',
+    summary: 'No accounts. We do not record your voice.',
+    accept: 'We do not record your voice. By joining you accept the terms and the privacy page.',
+    version: (version) => `Version ${version}`,
+  },
   diagnostics: {
     title: 'Measurements',
     smoothness: 'Smoothness',

@@ -1,7 +1,7 @@
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
 import { t } from '../shared/language';
-import { Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay, PhoneGraphics, TvGraphics } from '../shared/settings';
+import { About, Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay, PhoneGraphics, TvGraphics } from '../shared/settings';
 import MicrophoneTest from './MicrophoneTest';
 import People from './People';
 import type { TvLink } from './tvLink';
@@ -46,6 +46,7 @@ export default function Settings(props: { link: TvLink; library: Library; onClos
           <dd>{tv.state.diagnostics.gpu || t().diagnostics.noWebgl}</dd>
         </dl>
       </section>
+      <About />
     </div>
   );
 }

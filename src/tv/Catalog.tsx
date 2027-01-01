@@ -5,7 +5,7 @@ import Icon from '../shared/Icon';
 import { NAME_LENGTH } from '../shared/ids';
 import { t } from '../shared/language';
 import { newTurn } from '../shared/library';
-import { Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay, TvGraphics } from '../shared/settings';
+import { About, Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay, TvGraphics } from '../shared/settings';
 import SongCatalog from '../shared/SongCatalog';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
@@ -112,6 +112,7 @@ export default function Catalog(props: { session: Session; library: Library; onC
                   dialog.close();
                 }}
               />
+              <About />
             </div>
           </Match>
         </Switch>
