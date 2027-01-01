@@ -54,6 +54,14 @@ E
 3. Correct the `.txt` files by hand. They are drafts.
 4. Run it again to update `songs.zip`. It keeps your corrections.
 
+## Score the public songs
+
+The public catalog has no notes. It only says which notes each song uses every 15 seconds, in no order, so a voice can be scored without publishing the melody. This updates it from the UltraStar files of a folder:
+
+```bash
+bun tools/pitch-masks.ts songs
+```
+
 ## Code
 
 - `src/game`: songs, lyrics and scoring
@@ -61,6 +69,7 @@ E
 - `src/phone`: the phone screen
 - `src/shared`: code used by both
 - `tools/ultrastar`: creates songs from audio
+- `tools/pitch-masks.ts`: adds to the catalog the notes that score
 - `tools/show-music`: composes the music of the results
 - `tools/characters`: builds the 3D models of the singers. Run `bun tools/characters/build.ts` after changing a shape
 

@@ -25,7 +25,8 @@ export const en: Texts = {
     searchHint: 'Song or artist',
     clearSearch: 'Clear search',
     filters: 'Filters',
-    rhythm: 'Rhythm',
+    rhythm: 'Rhythm and style',
+    harmony: 'Harmony',
     pitch: 'Pitch',
     withPitch: 'With pitch',
     myLyrics: 'My lyrics',
@@ -255,6 +256,7 @@ export const en: Texts = {
     powerReady: 'Tap me! Double points for 10 seconds',
     start: 'Sing and I will sing with you',
     goldenNotes: 'Golden notes fill me with power',
+    goldenChorus: 'Sing the chorus the same for power',
   },
 
   tv: {
@@ -326,6 +328,7 @@ export const en: Texts = {
     streak: (phrases) => ({ title: 'Unstoppable streak', detail: `${phrases} phrases in a row without a miss` }),
     longNote: (ms) => ({ title: 'Lungs of steel', detail: `A note of ${seconds(ms)}` }),
     golden: (ms) => ({ title: 'Gold hunter', detail: `${seconds(ms)} on golden notes` }),
+    onTime: (lines) => ({ title: 'Swiss watch', detail: `${lines} lines started on time` }),
     comeback: (phrases) => ({ title: 'Epic comeback', detail: `${phrases} phrases closing the gap` }),
     power: (times) => ({ title: 'Full power', detail: `Used the power ${times} times` }),
     freestyle: { title: 'Free version', detail: 'Made up their own melody' },

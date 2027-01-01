@@ -1,5 +1,5 @@
-import type { Chart, Note } from '../game/chart';
-import { isPowered, type Performance } from '../game/scoring';
+import type { Chart, Note, Phrase } from '../game/chart';
+import { chorusMelody, isPowered, nearestOctave, type Performance } from '../game/scoring';
 import { characterOf } from '../shared/band/characters';
 import { facesOf } from '../shared/band/pictures';
 import { GOLD, INK } from '../shared/Kory';
@@ -68,11 +68,22 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
     };
   };
 
+  /** In a song without notes: the ones that score, for the voices to land on. */
+  const drawGuides = ({ time, thickness, xOf, yOf }: View) => {
+    context.fillStyle = GOLD;
+    context.globalAlpha = 0.5;
+    for (const { start, end, pitches } of chart.pitchBlocks ?? []) {
+      if (end < time - WINDOW_MS || start > time + WINDOW_MS) continue;
+      for (const pitch of pitches) context.fillRect(xOf(start), yOf(nearestOctave(pitch, 0)) - thickness * 0.07, xOf(end) - xOf(start), thickness * 0.14);
+    }
+    context.globalAlpha = 1;
+  };
+
   const drawNote = ({ thickness, xOf, yOf }: View, note: Note, voices: Voice[]) => {
     const x = xOf(note.start);
     const y = yOf(note.pitch) - thickness / 2;
     const width = Math.max(thickness * 0.6, xOf(note.end) - x - 3);
-    const golden = note.kind === 'golden';
+    const golden = note.kind === 'golden' || note.kind === 'chorus';
     pill(x, y, width, thickness);
     context.fillStyle = INK;
     context.fill();
@@ -93,6 +104,23 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
     context.lineWidth = thickness * (golden ? 0.2 : 0.12);
     context.strokeStyle = golden ? GOLD : '#fff';
     context.stroke();
+  };
+
+  /** In a song without notes: a dot where each singer started the line on time, and the melody they have to repeat. */
+  const drawLine = ({ thickness, xOf, yOf }: View, phrase: Phrase, voices: Voice[]) => {
+    voices.forEach(({ color, performance }, i) => {
+      context.fillStyle = color;
+      if (performance.entries.has(phrase)) {
+        context.beginPath();
+        context.arc(xOf(phrase.start), yOf(0) - thickness * (1 + i * 0.6), thickness * 0.25, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.globalAlpha = 0.6;
+      for (const { at, pitch } of chorusMelody(performance, phrase)) {
+        context.fillRect(xOf(phrase.start + at), yOf(nearestOctave(pitch, 0)) - thickness * 0.14, thickness * 0.28, thickness * 0.28);
+      }
+      context.globalAlpha = 1;
+    });
   };
 
   const faces = new Map<string, HTMLImageElement>();
@@ -176,9 +204,11 @@ export function createLane(canvas: HTMLCanvasElement, chart: Chart) {
       context.fillStyle = '#fff';
       context.fillRect(width * NOW_AT - view.thickness / 20, 0, view.thickness / 10, height);
 
+      drawGuides(view);
       for (const phrase of chart.phrases) {
         if (view.xOf(phrase.end) < 0 || view.xOf(phrase.start) > width) continue;
         for (const note of phrase.notes) drawNote(view, note, voices);
+        drawLine(view, phrase, voices);
       }
       drawSparks(view.thickness, now);
       for (const voice of voices) drawVoice(view, voice, now);

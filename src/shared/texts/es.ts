@@ -29,7 +29,8 @@ export const es = {
     searchHint: 'Canción o artista',
     clearSearch: 'Borrar búsqueda',
     filters: 'Filtros',
-    rhythm: 'Ritmo',
+    rhythm: 'Ritmo y estilo',
+    harmony: 'Armonía',
     pitch: 'Afinación',
     withPitch: 'Con afinación',
     myLyrics: 'Mis letras',
@@ -259,6 +260,7 @@ export const es = {
     powerReady: '¡Tócame! Puntos dobles 10 segundos',
     start: 'Canta y yo canto contigo',
     goldenNotes: 'Las notas doradas me llenan de poder',
+    goldenChorus: 'Repite igual el coro y dame poder',
   },
 
   tv: {
@@ -331,6 +333,7 @@ export const es = {
     streak: (phrases: number) => ({ title: 'Racha imparable', detail: `${phrases} frases seguidas sin fallar` }),
     longNote: (ms: number) => ({ title: 'Pulmones de acero', detail: `Una nota de ${seconds(ms)}` }),
     golden: (ms: number) => ({ title: 'Cazador de oro', detail: `${seconds(ms)} sobre notas doradas` }),
+    onTime: (lines: number) => ({ title: 'Reloj suizo', detail: `${lines} líneas empezadas a tiempo` }),
     comeback: (phrases: number) => ({ title: 'Remontada épica', detail: `${phrases} frases recortando distancia` }),
     power: (times: number) => ({ title: 'A todo poder', detail: `Usó el poder ${times} veces` }),
     freestyle: { title: 'Versión libre', detail: 'Inventó su propia melodía' },

@@ -36,3 +36,15 @@ test('does not guess from a few notes, or from a note that never changes', () =>
   sing(delays, 400, 30, () => 64);
   expect(delays.of('ana')).toBe(usual);
 });
+
+test.each([60, 420])('deduces a delay of %i ms from the starts of the lines when the song has no notes', (delay) => {
+  const delays = createDelays();
+  const starts = Array.from({ length: 30 }, (_, i) => i * 3000 + ((i * 7) % 5) * 200);
+  const isLineStart = (time: number) => starts.some((start) => Math.abs(time - start) <= 100);
+  starts.forEach((start, i) => {
+    delays.hearStart('ana', start + delay + ((i % 5) - 2) * 40, isLineStart);
+    // A breath in the middle of the line
+    delays.hearStart('ana', start + delay + 900 + ((i * 37) % 11) * 100, isLineStart);
+  });
+  expect(Math.abs(delays.of('ana') - delay)).toBeLessThanOrEqual(40);
+});

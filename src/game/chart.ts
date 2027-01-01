@@ -1,7 +1,9 @@
 import { t } from '../shared/language';
+import type { PitchBlock } from './pitchMasks';
 import { parseVideoId } from './songs';
 
-export type NoteKind = 'normal' | 'golden' | 'rap' | 'freestyle';
+/** `chorus` is a line of a song without notes whose words were sung before. */
+export type NoteKind = 'normal' | 'golden' | 'rap' | 'chorus' | 'freestyle';
 
 export type Note = {
   /** Milliseconds from the start of the video. */
@@ -13,11 +15,33 @@ export type Note = {
   kind: NoteKind;
 };
 
-export type Phrase = { start: number; end: number; notes: Note[] };
-export type Chart = { title: string; artist: string; video: string | null; phrases: Phrase[] };
+export type Phrase = {
+  start: number;
+  end: number;
+  notes: Note[];
+  /** Earlier phrases with the same words, only in songs without notes. */
+  echoes?: Phrase[];
+};
+export type Chart = { title: string; artist: string; video: string | null; phrases: Phrase[]; pitchBlocks?: PitchBlock[] };
 
 const KINDS: Record<string, NoteKind> = { ':': 'normal', '*': 'golden', R: 'rap', G: 'rap', F: 'freestyle' };
 const NOTE = /^([:*RGF])\s*(-?\d+)\s+(\d+)\s+(-?\d+)(?: (.*))?$/;
+
+/** Whether the song says which words to sing, but not which notes. */
+export const isOnlyLyrics = (phrases: Phrase[]) =>
+  phrases.every(({ notes }) => notes.every(({ kind }) => kind === 'rap' || kind === 'chorus'));
+
+function markChoruses(phrases: Phrase[]) {
+  const sameWords = new Map<string, Phrase[]>();
+  for (const phrase of phrases) {
+    const words = phrase.notes.map(({ text }) => text).join('').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const earlier = sameWords.get(words) ?? [];
+    sameWords.set(words, [...earlier, phrase]);
+    if (!words || !earlier.length) continue;
+    phrase.echoes = earlier;
+    for (const note of phrase.notes) note.kind = 'chorus';
+  }
+}
 
 const decimal = (value: string | undefined) => Number((value ?? '').replace(',', '.'));
 
@@ -63,6 +87,7 @@ export function parseChart(text: string): Chart {
   if (!phrases.length || !Number.isFinite(phrases[0].start)) {
     throw new Error(t().imports.noNotes);
   }
+  if (isOnlyLyrics(phrases)) markChoruses(phrases);
   return {
     title: headers.get('TITLE') ?? t().imports.untitled,
     artist: headers.get('ARTIST') ?? '',

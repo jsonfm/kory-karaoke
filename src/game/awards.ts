@@ -26,6 +26,10 @@ const AWARDS: { measure(performance: Performance): number; write(performance: Pe
     write: ({ stats }) => t().awards.golden(stats.goldenMs),
   },
   {
+    measure: ({ stats }) => stats.entries / 15,
+    write: ({ stats }) => t().awards.onTime(stats.entries),
+  },
+  {
     measure: ({ stats }) => stats.comebacks / 3,
     write: ({ stats }) => t().awards.comeback(stats.comebacks),
   },
