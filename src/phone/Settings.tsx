@@ -1,13 +1,13 @@
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
 import { t } from '../shared/language';
-import { About, Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay, PhoneGraphics, TvGraphics } from '../shared/settings';
+import { About, Confetti, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay, PhoneGraphics, TvGraphics } from '../shared/settings';
 import MicrophoneTest from './MicrophoneTest';
 import People from './People';
 import type { TvLink } from './tvLink';
 
 export default function Settings(props: { link: TvLink; library: Library; onClose(): void }) {
-  const { tv, send, roundTrip } = props.link;
+  const { tv, roundTrip } = props.link;
   return (
     <div class="library settings" classList={{ 'with-mini': tv.state.song !== null }}>
       <button class="settings-back" onClick={props.onClose}>
@@ -17,7 +17,6 @@ export default function Settings(props: { link: TvLink; library: Library; onClos
       <h1>{t().settings}</h1>
       <People link={props.link} onHandOver={props.onClose} />
       <LanguageSetting controls={props.link} />
-      <EndSession onEnd={() => send({ type: 'end' })} />
       <ImportCharts library={props.library} />
       <MicrophoneTest microphone={props.link.microphone} />
       <MicrophoneDelay controls={props.link} />

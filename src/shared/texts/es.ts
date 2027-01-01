@@ -189,6 +189,14 @@ export const es = {
     searchingTv: 'Buscando la TV…',
     searchingTvHelp: 'Deja abierto el karaoke en la pantalla grande.',
   },
+  leave: {
+    leave: 'Salir',
+    question: '¿Salir del karaoke?',
+    comeBack: 'Puedes volver cuando quieras, sin el PIN.',
+    whoStays: '¿Quién será Master cuando salgas?',
+    nextMaster: (name: string) => `${name} controlará el karaoke.`,
+    nobodyChosen: 'Si no eliges, cualquiera podrá tomar el control.',
+  },
   people: {
     handOverHelp: 'Toca un nombre para pasarle el control.',
     handOver: 'Pasar el control',

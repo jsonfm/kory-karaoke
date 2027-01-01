@@ -10,6 +10,7 @@ import YouTubeLinks from '../shared/YouTubeLinks';
 import { createSharedLibrary } from './createSharedLibrary';
 import EnterPin from './EnterPin';
 import { JOIN_HASH } from './Join';
+import Leave from './Leave';
 import { MicrophoneIcon } from './MicrophoneButton';
 import MicrophoneTest from './MicrophoneTest';
 import MyResult from './MyResult';
@@ -72,6 +73,9 @@ function Guest(props: { link: TvLink; onSing(): void }) {
   };
   return (
     <section class="phone-message">
+      <div class="top-bar">
+        <Leave link={props.link} />
+      </div>
       <Show when={tv.state.song}>{(song) => <Artwork song={song()} large />}</Show>
       <h1>{tv.state.song?.title ?? t().phone.joined}</h1>
       <p>{subtitle()}</p>

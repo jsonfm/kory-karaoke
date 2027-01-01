@@ -185,6 +185,14 @@ export const en: Texts = {
     searchingTv: 'Looking for the TV…',
     searchingTvHelp: 'Keep the karaoke open on the big screen.',
   },
+  leave: {
+    leave: 'Leave',
+    question: 'Leave the karaoke?',
+    comeBack: 'You can come back anytime, without the PIN.',
+    whoStays: 'Who will be Master when you leave?',
+    nextMaster: (name) => `${name} will control the karaoke.`,
+    nobodyChosen: 'If you choose nobody, anyone can take control.',
+  },
   people: {
     handOverHelp: 'Tap a name to hand over control.',
     handOver: 'Hand over control',

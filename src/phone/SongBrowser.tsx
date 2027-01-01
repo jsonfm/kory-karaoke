@@ -4,6 +4,7 @@ import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
 import { t } from '../shared/language';
 import Turns from '../shared/Turns';
+import Leave from './Leave';
 import MicrophoneButton from './MicrophoneButton';
 import SongCatalog from './SongCatalog';
 import type { TvLink } from './tvLink';
@@ -20,13 +21,14 @@ export default function SongBrowser(props: {
 }) {
   return (
     <div class="library" classList={{ 'with-mini': props.link.tv.state.song !== null }}>
-      <header class="library-header">
-        <h1>{t().songs}</h1>
+      <header class="top-bar">
+        <Leave link={props.link} />
         <button onClick={props.onOpenSettings}>
           <Icon name="settings" />
           {t().settings}
         </button>
       </header>
+      <h1>{t().songs}</h1>
       <p class="role">
         {t().phone.youControl}
         <Show when={props.link.tv.people.length > 1}>
