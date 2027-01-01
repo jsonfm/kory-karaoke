@@ -15,11 +15,12 @@ export function volume(samples: Float32Array) {
  * McLeod method: normalized autocorrelation and the first clear peak. Written from scratch, with no code from aubio.
  */
 export function detectPitch(input: Float32Array, inputRate: number): number | null {
-  // Half the sample rate is precise enough for a voice and costs four times less
-  const size = input.length >> 1;
+  // Half the sample rate is precise enough for a voice and costs four times less, unless the microphone is already slow, like some Bluetooth ones
+  const step = inputRate < 32000 ? 1 : 2;
+  const size = Math.floor(input.length / step);
   const samples = new Float32Array(size);
-  for (let i = 0; i < size; i++) samples[i] = (input[2 * i] + input[2 * i + 1]) / 2;
-  const rate = inputRate / 2;
+  for (let i = 0; i < size; i++) samples[i] = (input[step * i] + input[step * i + step - 1]) / 2;
+  const rate = inputRate / step;
 
   const maxLag = Math.min(size >> 1, Math.ceil(rate / LOWEST_HZ));
   const minLag = Math.floor(rate / HIGHEST_HZ);
