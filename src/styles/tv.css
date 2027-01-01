@@ -369,6 +369,15 @@
 .select-join p { margin-top: calc(2 * var(--u)); font-size: calc(2.4 * var(--u)); font-weight: 800; }
 .select-join strong { font-family: var(--display); font-weight: 400; font-size: calc(3.8 * var(--u)); letter-spacing: 0.03em; color: var(--gold); }
 
+/* Upwards from the QR, and short enough for the covers */
+.tv-people { position: absolute; right: 0; bottom: 100%; width: calc(27 * var(--u)); max-height: calc(34 * var(--u)); margin-bottom: calc(2 * var(--u)); overflow-y: auto; text-align: left; }
+.tv-people h2 { font-family: var(--display); font-weight: 400; font-size: calc(3 * var(--u)); }
+.tv-people button { display: flex; align-items: center; width: 100%; margin-top: calc(0.8 * var(--u)); padding: calc(0.6 * var(--u)) calc(1.8 * var(--u)) calc(0.6 * var(--u)) calc(1 * var(--u)); border-radius: calc(3 * var(--u)); font-size: calc(2.3 * var(--u)); text-align: left; background: var(--panel); box-shadow: var(--vinyl); }
+.tv-people button:disabled { opacity: 1; }
+.tv-people .face { margin-right: 0.4em; }
+.tv-people .tv-people-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
+.tv-people .tv-people-host { margin-left: 0.6em; font-size: calc(1.9 * var(--u)); font-weight: 700; color: var(--gold); }
+
 /* A big screen that waits for the video, and its singer in front */
 .links { position: relative; height: 100%; overflow: hidden; }
 .links .settings-back { position: absolute; top: calc(4 * var(--u)); left: var(--side); height: calc(7 * var(--u)); margin: 0; padding: 0 calc(3 * var(--u)) 0 calc(2 * var(--u)); border-radius: calc(3.5 * var(--u)); font-size: calc(2.6 * var(--u)); font-weight: 700; background: var(--panel); box-shadow: var(--vinyl); }
@@ -408,6 +417,8 @@
   .select-singer { right: 0; width: calc(34 * var(--u)); height: calc(38 * var(--u)); }
   .select-join { right: auto; left: var(--side); bottom: calc(3 * var(--u)); }
   .select-join .tv-qr { --qr: calc(17 * var(--u)); }
+  /* No room here, and the lobby shows them too */
+  .tv-people { display: none; }
   .links { height: auto; min-height: 100%; padding: calc(4 * var(--u)) var(--side) calc(40 * var(--u)); }
   .links .settings-back, .tv-catalog .links h1, .links form, .links .video-preview { position: relative; top: 0; right: 0; left: 0; width: auto; }
   .tv-catalog .links h1, .links form, .links .video-preview { margin-top: calc(4 * var(--u)); }

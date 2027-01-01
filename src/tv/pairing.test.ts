@@ -38,6 +38,12 @@ test('a phone with its token enters without the PIN, even after a reload', async
   expect((await createPairing().authorize('ana', { token: 'x'.repeat(32) })).ok).toBe(false);
 });
 
+test('a phone that paired in another tab enters without the PIN', async () => {
+  const thisTab = createPairing();
+  const { token } = await createPairing().authorize('ana', { pin: thisTab.pin() });
+  expect((await thisTab.authorize('ana', { token })).ok).toBe(true);
+});
+
 test('a TV with a shorter PIN from an older version gets a new one, and keeps it', () => {
   localStorage.setItem('karaoke.pin', '4821');
   const pin = createPairing().pin();

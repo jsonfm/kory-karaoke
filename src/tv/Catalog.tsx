@@ -14,7 +14,7 @@ import { songColor } from '../shared/songColor';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
 import YouTubeLinks from '../shared/YouTubeLinks';
-import { RoomQr } from './Lobby';
+import { People, RoomQr } from './Lobby';
 import type { Session } from './session';
 import SongSelect, { createSelection, Filters } from './SongSelect';
 
@@ -117,6 +117,7 @@ export default function Catalog(props: { session: Session; library: Library; onC
             </header>
             <SongSelect library={props.library} selection={selection} error={error()} onPick={setPicking} onAddLink={() => setView('links')} />
             <div class="select-join">
+              <People session={props.session} />
               <RoomQr roomId={roomId()} />
               <p>PIN <strong>{pin()}</strong></p>
             </div>
