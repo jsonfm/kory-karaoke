@@ -16,6 +16,7 @@ export const STORAGE_KEYS = {
   phoneId: 'karaoke.telefono',
   pairTokens: 'karaoke.fichas',
   phoneName: 'karaoke.nombre',
+  favorite: 'karaoke.personaje',
   lastRoom: 'karaoke.ultima-sala',
   importedCharts: 'karaoke.letras',
   lyricsShifts: 'karaoke.ajustes-letra',

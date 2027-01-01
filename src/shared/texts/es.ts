@@ -197,6 +197,17 @@ export const es = {
     nextMaster: (name: string) => `${name} controlará el karaoke.`,
     nobodyChosen: 'Si no eliges, cualquiera podrá tomar el control.',
   },
+  character: {
+    change: 'Cambiar personaje',
+    choose: 'Elige tu personaje',
+    onTv: 'Así te verán en la TV.',
+    nextSong: 'Saldrás así desde la próxima canción.',
+    taken: (character: string, person: string) => `${character}, ocupado por ${person}`,
+    done: 'Listo',
+    names: {
+      gala: 'Gala', pop: 'Pop', urbano: 'Urbano', balada: 'Balada', disco: 'Disco', cabaret: 'Cabaret', tropical: 'Tropical', rockera: 'Rockera',
+    },
+  },
   people: {
     handOverHelp: 'Toca un nombre para pasarle el control.',
     handOver: 'Pasar el control',

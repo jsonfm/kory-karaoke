@@ -19,6 +19,10 @@ export function phoneId() {
 export const phoneName = () => localStorage.getItem(STORAGE_KEYS.phoneName) || funnyName(phoneId(), deviceLanguage);
 export const savePhoneName = (name: string) => localStorage.setItem(STORAGE_KEYS.phoneName, name.trim());
 
+/** The color of the singer they chose last. */
+export const favorite = () => localStorage.getItem(STORAGE_KEYS.favorite) ?? undefined;
+export const saveFavorite = (color: string) => localStorage.setItem(STORAGE_KEYS.favorite, color);
+
 const readTokens = (): Record<string, string> => {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEYS.pairTokens) ?? '{}');

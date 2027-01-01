@@ -11,7 +11,7 @@ import { createDelays } from './delays';
 import { createOwnVoice } from './ownVoice';
 import { createSongClock } from './songClock';
 
-/** One per person, in order of arrival. */
+/** One per singer of the band. */
 export const COLORS = BAND.map(({ color }) => color);
 
 /** Voices arrive late, by the microphone's delay plus the network. */

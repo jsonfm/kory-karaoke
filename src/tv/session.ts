@@ -12,11 +12,12 @@ import { chooseMotion, motion, motionChoice, startLow } from '../shared/motion';
 import { deviceModel, deviceName, isComputer } from '../shared/names';
 import { DRUM_ROLL_MS, initialTvState, type HostControls, type HostMessage, type MicrophoneStatus, type NewTurn, type Person, type PhoneMessage, type TvState, type VideoError, type VoiceLevel } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
+import { createCast } from './cast';
 import type { Effects } from './effects';
 import { createPairing } from './pairing';
 import { createReactions } from './Reactions';
 import { readGame, saveGame, type QueuedTurn, type SavedTurn } from './savedGame';
-import { COLORS, createSinging } from './singing';
+import { createSinging } from './singing';
 import { createVideoPlayer, PLAYER_FAILED, type VideoPlayer } from './youtube';
 
 const TICK_MS = 1000;
@@ -113,7 +114,8 @@ export function createSession(library: Library) {
 
   /** Phones that have joined this session. The position is the number the others know them by. */
   const members: string[] = [];
-  const colorOf = (phoneId: string) => COLORS[members.indexOf(phoneId) % COLORS.length];
+  const cast = createCast(() => phones().map(({ id }) => id));
+  const { colorOf } = cast;
   const voices = createSinging(() => player?.videoTime(), colorOf);
   /** Includes people who already left, for the results. */
   const names = new Map<string, string>();
@@ -139,6 +141,7 @@ export function createSession(library: Library) {
         language: language(),
         people: people(),
         color: colorOf(id),
+        freeColors: cast.freeFor(id),
         me: state.singers[position] ?? null,
         award: state.awards[position] ?? null,
         canSing: !current?.singers.length || current.singers.includes(members.indexOf(id)),
@@ -161,7 +164,10 @@ export function createSession(library: Library) {
     // A locked phone reconnects when it is opened again: only its first arrival is announced
     const arrived = connected.map(({ id }) => id).filter((id) => !members.includes(id));
     members.push(...arrived);
-    for (const { id, name } of connected) names.set(id, name);
+    for (const { id, name, favorite } of connected) {
+      names.set(id, name);
+      if (!phones().some((phone) => phone.id === id)) cast.arrive(id, favorite);
+    }
     setPhones(connected);
     updateSingers();
     for (const id of arrived) {
@@ -311,7 +317,7 @@ export function createSession(library: Library) {
 
   const save = () =>
     saveGame({
-      members: members.map((id) => ({ id, name: names.get(id)! })),
+      members: members.map((id) => ({ id, name: names.get(id)!, color: colorOf(id) })),
       queue,
       effects: state.effects,
       current: state.song && {
@@ -328,9 +334,10 @@ export function createSession(library: Library) {
   const restore = () => {
     const game = readGame();
     if (!game) return;
-    for (const { id, name } of game.members) {
+    for (const { id, name, color } of game.members) {
       members.push(id);
       names.set(id, name);
+      cast.give(id, color);
     }
     nextTurnId = Math.max(-1, ...game.queue.map(({ id }) => id)) + 1;
     setState('effects', game.effects);
@@ -405,6 +412,7 @@ export function createSession(library: Library) {
     setHostLanguage(null);
     members.length = 0;
     names.clear();
+    cast.clear();
     save();
     localStorage.removeItem(STORAGE_KEYS.host);
     setHost(null);
@@ -425,6 +433,11 @@ export function createSession(library: Library) {
       case 'takeControl':
         if (!phones().some(({ id }) => id === host())) giveControl(phoneId);
         return;
+      case 'character':
+        cast.choose(phoneId, message.color);
+        // Open microphones keep their color until the next start, which only a song needs
+        if (!state.song) voices.start(null);
+        return updateSingers();
       case 'voice':
         return voices.hear(phoneId, message);
       case 'microphone':

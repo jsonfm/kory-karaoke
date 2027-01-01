@@ -4,6 +4,7 @@ import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
 import { t } from '../shared/language';
 import Turns from '../shared/Turns';
+import CharacterButton from './CharacterButton';
 import Leave from './Leave';
 import MicrophoneButton from './MicrophoneButton';
 import SongCatalog from './SongCatalog';
@@ -38,6 +39,7 @@ export default function SongBrowser(props: {
 
       <SongCatalog library={props.library} error={props.error} onPick={props.onPick} onAddLink={props.onAddLink}>
         <MicrophoneButton link={props.link} onSing={props.onSing} />
+        <CharacterButton link={props.link} />
         <Turns controls={props.link} />
         <button class="add-link" onClick={props.onAddLink}>
           <Icon name="plus" />

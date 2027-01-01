@@ -193,6 +193,17 @@ export const en: Texts = {
     nextMaster: (name) => `${name} will control the karaoke.`,
     nobodyChosen: 'If you choose nobody, anyone can take control.',
   },
+  character: {
+    change: 'Change character',
+    choose: 'Choose your character',
+    onTv: 'This is how the TV shows you.',
+    nextSong: 'The TV shows this one from the next song.',
+    taken: (character, person) => `${character}, taken by ${person}`,
+    done: 'Done',
+    names: {
+      gala: 'Gala', pop: 'Pop', urbano: 'Urban', balada: 'Ballad', disco: 'Disco', cabaret: 'Cabaret', tropical: 'Tropical', rockera: 'Rocker',
+    },
+  },
   people: {
     handOverHelp: 'Tap a name to hand over control.',
     handOver: 'Hand over control',
