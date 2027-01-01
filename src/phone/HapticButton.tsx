@@ -2,8 +2,8 @@ import { Show, type JSX } from 'solid-js';
 
 const TAP_MS = 20;
 
-/** A button that vibrates. Safari cannot vibrate, but an iPhone does it for its own switches, so there an invisible one takes the taps. */
-export default function HapticButton(props: { label: string; expanded?: boolean; onTap(button: HTMLElement): void; children: JSX.Element }) {
+/** A button that vibrates. Safari cannot vibrate, but an iPhone does it for its own switches, so there an invisible one takes the taps. Its label covers the button instead of the switch itself, which would block scrolling. */
+export default function HapticButton(props: { class?: string; label?: string; expanded?: boolean; onTap(button: HTMLElement): void; children: JSX.Element }) {
   const canVibrate = 'vibrate' in navigator;
   let button!: HTMLButtonElement;
   const tap = () => {
@@ -11,10 +11,12 @@ export default function HapticButton(props: { label: string; expanded?: boolean;
     props.onTap(button);
   };
   return (
-    <div class="haptic" onClick={tap}>
-      <button ref={button} aria-label={props.label} aria-expanded={props.expanded}>{props.children}</button>
+    <div class="haptic">
+      <button ref={button} class={props.class} aria-label={props.label} aria-expanded={props.expanded} onClick={tap}>{props.children}</button>
       <Show when={!canVibrate}>
-        <input ref={(input) => input.setAttribute('switch', '')} type="checkbox" tabindex="-1" aria-hidden="true" />
+        <label aria-hidden="true">
+          <input ref={(input) => input.setAttribute('switch', '')} type="checkbox" tabindex="-1" onClick={tap} />
+        </label>
       </Show>
     </div>
   );

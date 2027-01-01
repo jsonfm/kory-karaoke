@@ -1,6 +1,7 @@
 import { Show } from 'solid-js';
 import Kory, { BUST } from '../shared/Kory';
 import { videoErrorText } from '../shared/text';
+import HapticButton from './HapticButton';
 import { colorOf, microphoneSwitch, whoSings } from './MicrophoneButton';
 import type { TvLink } from './tvLink';
 
@@ -19,10 +20,10 @@ export default function KoryStage(props: { link: TvLink; onSing(): void }) {
   return (
     <div class="kory-stage">
       <Show when={tv.canSing} fallback={<div>{kory()}</div>}>
-        <button onClick={press}>
+        <HapticButton onTap={press}>
           {kory()}
           <strong>{title()}</strong>
-        </button>
+        </HapticButton>
       </Show>
       <Show when={says()}>
         <p role={alert() ? 'alert' : 'status'}>{says()}</p>
