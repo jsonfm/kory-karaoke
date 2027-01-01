@@ -1,6 +1,7 @@
 import { For, Show, createSignal, onCleanup, onMount } from 'solid-js';
 import type { Song } from '../game/songs';
 import Artwork from './Artwork';
+import Face from './band/Face';
 import { t } from './language';
 import { MAX_SINGERS, type Person } from './protocol';
 import { joinNames } from './text';
@@ -53,11 +54,10 @@ export default function TurnSheet(props: {
             <For each={props.people}>
               {(person) => (
                 <button
-                  class="tinted"
-                  style={{ '--color': person.color }}
                   aria-pressed={singers().includes(person.id)}
                   onClick={() => toggle(person.id)}
                 >
+                  <Face color={person.color} singing={singers().includes(person.id)} />
                   {person.name}
                 </button>
               )}

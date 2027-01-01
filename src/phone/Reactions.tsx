@@ -1,14 +1,14 @@
 import { Show, createSignal } from 'solid-js';
 import Icon from '../shared/Icon';
 import { t } from '../shared/language';
-import { motion } from '../shared/motion';
+import { motion, reducedMotion } from '../shared/motion';
 import { REACTIONS } from '../shared/protocol';
 import HapticButton from './HapticButton';
 import type { TvLink } from './tvLink';
 
 /** The emoji jumps, and a copy flies away towards the TV. Several can fly at once. */
 function launch(button: HTMLElement, emoji: string) {
-  if (motion() === 'low') return;
+  if (reducedMotion || motion() === 'low' || motion() === 'pictures') return;
   button.animate(
     [
       { transform: 'scale(0.7)' },

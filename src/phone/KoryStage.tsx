@@ -1,5 +1,5 @@
 import { Show } from 'solid-js';
-import Kory from '../shared/Kory';
+import Kory, { BUST } from '../shared/Kory';
 import { videoErrorText } from '../shared/text';
 import { colorOf, microphoneSwitch, whoSings } from './MicrophoneButton';
 import type { TvLink } from './tvLink';
@@ -15,7 +15,7 @@ export default function KoryStage(props: { link: TvLink; onSing(): void }) {
     if (!tv.canSing) return whoSings(props.link);
     return open() && inSong() ? null : hint();
   };
-  const kory = () => <Kory heard={heard} me={tv.me} color={colorOf(props.link)} asleep={!open()} />;
+  const kory = () => <Kory heard={heard} me={tv.me} color={colorOf(props.link)} asleep={!open()} framing={BUST} />;
   return (
     <div class="kory-stage">
       <Show when={tv.canSing} fallback={<div>{kory()}</div>}>

@@ -1,6 +1,7 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 import type { Chart, Phrase } from '../game/chart';
+import Face from '../shared/band/Face';
 import { createLane } from './lane';
 import { t } from '../shared/language';
 import type { Singer } from '../shared/protocol';
@@ -20,20 +21,6 @@ const fontSize = (phrase: Phrase) => {
   const letters = phrase.notes.reduce((sum, note) => sum + note.text.length, 0);
   return `${Math.min((MAX_FONT_VH * window.innerHeight) / 100, (0.88 * window.innerWidth) / (letters * LETTER_WIDTH))}px`;
 };
-
-/** The singer's Kory, as in the lane: it opens its mouth when the TV hears them. */
-function Face() {
-  return (
-    <svg class="stage-face" viewBox="-1 -1 2 2" aria-hidden="true">
-      <circle r="1" />
-      <g>
-        <circle cx="-0.38" cy="-0.24" r="0.14" />
-        <circle cx="0.38" cy="-0.24" r="0.14" />
-        <path d="M-0.38 0.12A0.38 0.38 0 0 0 0.38 0.12" />
-      </g>
-    </svg>
-  );
-}
 
 export default function Stage(props: { chart: Chart; voices: Singing; singers: Singer[]; visible: boolean; light: boolean; onScored(): void }) {
   let canvas!: HTMLCanvasElement;
@@ -80,10 +67,10 @@ export default function Stage(props: { chart: Chart; voices: Singing; singers: S
           {(singer, i) => (
             <div
               class="stage-singer"
-              classList={{ powered: singer.powered, heard: live[i()]?.heard, hit: live[i()]?.hit }}
+              classList={{ powered: singer.powered, hit: live[i()]?.hit }}
               style={{ '--color': singer.color }}
             >
-              <Face />
+              <Face class="stage-face" color={singer.color} singing={live[i()]?.heard} powered={singer.powered} />
               <strong>{singer.name}</strong>
               <span class="stage-score"><Score value={live[i()]?.score ?? singer.score} /></span>
               <Show when={singer.multiplier > 1 && singer.multiplier} keyed>

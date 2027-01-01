@@ -5,6 +5,7 @@ import {
   createJudge, isPowered, newPerformance, restorePerformance, savePerformance, usePower,
   type Judge, type Performance, type SavedPerformance,
 } from '../game/scoring';
+import { BAND } from '../shared/band/characters';
 import { MAX_SINGERS, type Singer } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import { createOwnVoice } from './ownVoice';
@@ -12,8 +13,8 @@ import { createSongClock } from './songClock';
 
 /** Guess for phones not measured yet: TV speaker plus microphone. */
 const TYPICAL_DELAY_MS = 180;
-/** One per person, in order of arrival. No white or yellow: those are the notes and the power. */
-export const COLORS = ['#ff5d73', '#43d3ff', '#6fe37c', '#a98bff', '#ff8a2b', '#ff9fe5', '#6e9cff', '#1fc7a6'];
+/** One per person, in order of arrival. */
+export const COLORS = BAND.map(({ color }) => color);
 
 /** Voices arrive late, by the microphone's delay plus the network. */
 const HEARD_MS = 450;

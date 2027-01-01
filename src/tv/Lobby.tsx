@@ -1,46 +1,22 @@
-import { For, Show, createMemo } from 'solid-js';
+import { For, Show, createMemo, createSignal, onCleanup } from 'solid-js';
 import { renderSVG } from 'uqr';
-import type { Song } from '../game/songs';
 import Artwork from '../shared/Artwork';
+import { CALM } from '../shared/band/acting';
+import Band from '../shared/band/Band';
+import { BAND, KORY } from '../shared/band/characters';
+import Face from '../shared/band/Face';
 import Icon from '../shared/Icon';
 import { t } from '../shared/language';
 import { turnSingers } from '../shared/text';
 import type { Session } from './session';
 
-const WALL_COLUMNS = 3;
-/** The animation has a fixed duration: more covers would move faster. */
-const WALL_COVERS = 9;
-const TURNS_ON_SCREEN = 4;
+const TURNS_ON_SCREEN = 3;
 
 /** In development the screen runs on localhost, and the local server adds ?lan= with the address for phones. */
 function phoneUrl() {
   const lan = new URLSearchParams(location.search).get('lan');
   if (lan && /^[\d.]+:\d+$/.test(lan)) return `https://${lan}/`;
   return `${location.origin}${location.pathname}`;
-}
-
-function CoverWall(props: { songs: Song[]; light: boolean }) {
-  const columns = createMemo(() => {
-    // Spread over the catalog, which is sorted by artist
-    const step = Math.ceil(props.songs.length / WALL_COVERS);
-    const covers = props.songs.filter((_, index) => index % step === 0);
-    return Array.from({ length: WALL_COLUMNS }, (_, column) => {
-      const songs = covers.filter((_, index) => index % WALL_COLUMNS === column);
-      // Two copies in a row: when the first one ends, the animation restarts without a visible jump
-      return [...songs, ...songs];
-    });
-  });
-  return (
-    <div class="wall" aria-hidden="true">
-      <For each={columns()}>
-        {(songs) => (
-          <div class="wall-column">
-            <For each={songs}>{(song) => <Artwork song={song} large={!props.light} />}</For>
-          </div>
-        )}
-      </For>
-    </div>
-  );
 }
 
 export function RoomQr(props: { roomId: string }) {
@@ -67,20 +43,70 @@ function Welcome(props: { session: Session }) {
   };
   return (
     <section class="tv-hero">
-      <p class="tv-brand">
-        <img src="logo.svg" alt="Kory Karaoke" /> {t().tv.on} <strong class="tv-name">{tvName()}</strong>
-      </p>
-      <div class="tv-entry">
-        <RoomQr roomId={roomId()} />
+      <RoomQr roomId={roomId()} />
+      <div>
+        <p class="tv-brand">
+          <img src="logo.svg" alt="Kory Karaoke" /> {t().tv.on} <strong class="tv-name">{tvName()}</strong>
+        </p>
+        <h1>{t().tv.scan}</h1>
         <p class="tv-pin">
           PIN <strong>{pin()}</strong>
         </p>
+        <p role="status">{message()}</p>
+        <p class="tv-code">
+          {t().tv.orOpen(phoneUrl().replace(/\/$/, ''))} <strong class="tv-name">{tvName()}</strong>
+        </p>
       </div>
-      <h1>{t().tv.scan}</h1>
-      <p role="status">{message()}</p>
-      <p class="tv-code">
-        {t().tv.orOpen(phoneUrl().replace(/\/$/, ''))} <strong class="tv-name">{tvName()}</strong>
-      </p>
+    </section>
+  );
+}
+
+const upright = matchMedia('(max-aspect-ratio: 1/1)');
+
+/** The singers of whoever is in the room, each one on stage from the moment its person joins. Until then, Kory waits alone. */
+function LineUp(props: { session: Session }) {
+  const { phones, host, colorOf, justJoined, giveControl } = props.session;
+  const [perRow, setPerRow] = createSignal(BAND.length);
+  const arrange = () => setPerRow(upright.matches ? BAND.length / 2 : BAND.length);
+  arrange();
+  // Old browsers lack addEventListener here
+  upright.addListener(arrange);
+  onCleanup(() => upright.removeListener(arrange));
+  const peopleWith = (color: string) => phones().filter((phone) => colorOf(phone.id) === color);
+  const onStage = createMemo(() => {
+    const singers = BAND.filter(({ color }) => peopleWith(color).length);
+    return singers.length ? singers : [KORY];
+  });
+  const columns = () => Math.min(onStage().length, perRow());
+  const rows = () => Math.ceil(onStage().length / columns());
+  return (
+    <section class="lineup" aria-label={t().inTheRoom} style={{ '--columns': columns(), '--rows': rows() }}>
+      <Band
+        framing={{ columns: columns(), rows: rows(), sides: 0.25, width: 3, height: 4.5, bottom: 0, floor: phones().length ? 0.21 : 0.06 }}
+        actors={onStage().map((character) => ({
+          key: character.id,
+          character,
+          live: () => ({ ...CALM, pose: peopleWith(character.color).some(({ id }) => justJoined().includes(id)) ? 'happy' : undefined }),
+        }))}
+      />
+      <ul>
+        <For each={onStage()}>
+          {({ color }) => (
+            <li style={{ '--color': color }}>
+              <For each={peopleWith(color)}>
+                {(phone) => (
+                  <Show when={phone.id === host()} fallback={<button aria-label={t().people.handOver(phone.name)} onClick={() => giveControl(phone.id)}>{phone.name}</button>}>
+                    <p>
+                      {phone.name}
+                      <span>{t().tv.host}</span>
+                    </p>
+                  </Show>
+                )}
+              </For>
+            </li>
+          )}
+        </For>
+      </ul>
     </section>
   );
 }
@@ -114,7 +140,6 @@ function NextTurns(props: { session: Session }) {
 
 export function People(props: { session: Session }) {
   const { phones, host, colorOf, giveControl } = props.session;
-  const initial = (name: string) => Array.from(name)[0]?.toUpperCase();
   return (
     <Show when={phones().length > 0}>
       <section class="tv-people">
@@ -127,7 +152,7 @@ export function People(props: { session: Session }) {
             {(phone) => {
               const person = (
                 <>
-                  <span class="tv-initial" aria-hidden="true" style={{ '--color': colorOf(phone.id) }}>{initial(phone.name)}</span>
+                  <Face color={colorOf(phone.id)} />
                   <strong>{phone.name}</strong>
                 </>
               );
@@ -150,34 +175,29 @@ export function People(props: { session: Session }) {
 }
 
 /** What the TV shows between songs. */
-export default function Lobby(props: { session: Session; songs: Song[]; onOpenCatalog(): void }) {
+export default function Lobby(props: { session: Session; onOpenCatalog(): void }) {
   return (
-    <>
-      <CoverWall songs={props.songs} light={props.session.state.light} />
-      <div class="tv-lobby">
-        <Welcome session={props.session} />
-        <div class="tv-side">
-          <NextTurns session={props.session} />
-          <People session={props.session} />
-        </div>
-        <div class="tv-controls">
-          {/* Browsers only allow sound after a press on this screen, and the phone cannot do it */}
-          <Show when={!props.session.soundReady()}>
-            <p class="tv-sound">{t().tv.pressForSound}</p>
-          </Show>
-          <button
-            class="tv-open-catalog"
-            onClick={(event) => {
-              // Without focus, Enter goes back to starting the next turn
-              event.currentTarget.blur();
-              props.onOpenCatalog();
-            }}
-          >
-            <Icon name="search" />
-            <span>{t().songs}</span>
-          </button>
-        </div>
+    <div class="tv-lobby">
+      <NextTurns session={props.session} />
+      <Welcome session={props.session} />
+      <LineUp session={props.session} />
+      <div class="tv-controls">
+        {/* Browsers only allow sound after a press on this screen, and the phone cannot do it */}
+        <Show when={!props.session.soundReady()}>
+          <p class="tv-sound">{t().tv.pressForSound}</p>
+        </Show>
+        <button
+          class="tv-open-catalog"
+          onClick={(event) => {
+            // Without focus, Enter goes back to starting the next turn
+            event.currentTarget.blur();
+            props.onOpenCatalog();
+          }}
+        >
+          <Icon name="search" />
+          <span>{t().songs}</span>
+        </button>
       </div>
-    </>
+    </div>
   );
 }

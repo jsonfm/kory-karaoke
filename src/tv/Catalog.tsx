@@ -5,7 +5,7 @@ import Icon from '../shared/Icon';
 import { NAME_LENGTH } from '../shared/ids';
 import { t } from '../shared/language';
 import { newTurn } from '../shared/library';
-import { Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay } from '../shared/settings';
+import { Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay, TvGraphics } from '../shared/settings';
 import SongCatalog from '../shared/SongCatalog';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
@@ -100,6 +100,7 @@ export default function Catalog(props: { session: Session; library: Library; onC
               <LanguageSetting controls={controls} />
               <ImportCharts library={props.library} />
               <LiveVoice controls={controls} />
+              <TvGraphics controls={controls} />
               <LightMode controls={controls} />
               <Confetti controls={controls} />
               <Show when={state.singers.length}>

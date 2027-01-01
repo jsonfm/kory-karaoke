@@ -1,9 +1,8 @@
 import type { Library } from '../shared/createLibrary';
 import Icon from '../shared/Icon';
 import { t } from '../shared/language';
-import { Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay } from '../shared/settings';
+import { Confetti, EndSession, ImportCharts, LanguageSetting, LightMode, LiveVoice, MicrophoneDelay, PhoneGraphics, TvGraphics } from '../shared/settings';
 import MicrophoneTest from './MicrophoneTest';
-import MotionSetting from './MotionSetting';
 import People from './People';
 import type { TvLink } from './tvLink';
 
@@ -23,9 +22,10 @@ export default function Settings(props: { link: TvLink; library: Library; onClos
       <MicrophoneTest microphone={props.link.microphone} />
       <MicrophoneDelay controls={props.link} />
       <LiveVoice controls={props.link} />
+      <TvGraphics controls={props.link} />
+      <PhoneGraphics />
       <LightMode controls={props.link} />
       <Confetti controls={props.link} />
-      <MotionSetting />
 
       <section>
         <h2>{t().diagnostics.title}</h2>
