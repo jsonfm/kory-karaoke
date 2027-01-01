@@ -6,8 +6,10 @@ import { deviceLanguage, setLanguage } from '../shared/language';
 import { initialTvState, type PhoneMessage, type PhoneView, type TvInfo, type TvState } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
 import { pairToken, phoneId, phoneName, savePairToken, savePhoneName } from './identity';
+import { JOIN_HASH } from './Join';
 import { createMicrophone } from './microphone';
 
+const FAREWELL_MS = 300;
 const PING_MS = 2000;
 const CLOCK_SAMPLES = 8;
 
@@ -48,7 +50,7 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
     onMessage(message) {
       switch (message.type) {
         case 'ended':
-          return leave();
+          return end();
         case 'locked':
           setTvInfo(message.tv);
           if (message.wrongPin) setPinCheck('wrong');
@@ -100,7 +102,7 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
   };
   onCleanup(disconnect);
 
-  const leave = () => {
+  const end = () => {
     disconnect();
     microphone.close();
     localStorage.removeItem(STORAGE_KEYS.lastRoom);
@@ -122,6 +124,16 @@ export function createTvLink(roomId: string, onJoined: (state: TvState) => void)
     },
     tvInfo,
     pinCheck,
+    /** Goes back to the list of TVs, after giving control to the person `next`. */
+    leave(next?: number) {
+      if (next !== undefined) send({ type: 'handOver', to: next });
+      microphone.close();
+      // Closing right away would drop messages not sent yet
+      setTimeout(() => {
+        disconnect();
+        location.hash = JOIN_HASH;
+      }, FAREWELL_MS);
+    },
     pair(name: string, pin: string) {
       savePhoneName(name);
       setPinCheck('checking');

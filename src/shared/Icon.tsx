@@ -9,6 +9,7 @@ const PATHS = {
   up: { d: 'M12 19V5.5M6 11l6-5.5 6 5.5', fill: false },
   close: { d: 'M6 6l12 12M18 6L6 18', fill: false },
   back: { d: 'M14.5 5l-7 7 7 7', fill: false },
+  exit: { d: 'M10.5 4.5h-5v15h5M10 12h9.5M15.5 7.5 20 12l-4.5 4.5', fill: false },
   search: { d: 'M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l5 5', fill: false },
   settings: { d: 'M4 7.5h8M18 7.5h2M15 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4 16.5h2M12 16.5h8M9 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', fill: false },
   notes: { d: 'M2.7 15.5h4v2.2h-4zM10 6h4.6v2.2H10zM17.8 11h3.5v2.2h-3.5z', fill: true },

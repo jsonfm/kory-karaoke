@@ -50,6 +50,8 @@
 .lineup ul { position: absolute; top: 0; left: 0; display: flex; flex-wrap: wrap; width: 100%; height: 100%; }
 .lineup li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; width: calc(100% / var(--columns)); height: calc(100% / var(--rows)); padding: 0 0.6vw calc(2.4 * var(--u)); }
 .lineup li > * { max-width: 100%; margin-top: calc(0.8 * var(--u)); padding: calc(0.9 * var(--u)) calc(2.4 * var(--u)) calc(1.5 * var(--u)); overflow: hidden; border-radius: calc(2.8 * var(--u)); white-space: nowrap; text-overflow: ellipsis; font-size: calc(3.2 * var(--u)); font-weight: 800; line-height: 1.15; text-align: center; color: var(--ink); background: var(--color); box-shadow: var(--vinyl); animation: arrive 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.lineup .pickable { cursor: pointer; }
+.lineup .lineup-hand-over { padding: calc(0.7 * var(--u)) calc(1.8 * var(--u)); font-size: calc(2.1 * var(--u)); background: var(--gold); box-shadow: none; }
 .lineup p { border: calc(0.5 * var(--u)) solid var(--gold); }
 .lineup span { display: block; font-size: calc(2.1 * var(--u)); }
 

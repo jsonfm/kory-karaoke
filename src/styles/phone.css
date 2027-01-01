@@ -1,5 +1,5 @@
 /* The settings on the TV share most of these rules. */
-.solid-button, .quiet-button, .join-back, .tv-list a, .chips button, .sheet-main, .sheet-second, .library-header button, .filters button, .filters select, .clear-filters, .add-link,
+.solid-button, .quiet-button, .join-back, .tv-list a, .chips button, .sheet-main, .sheet-second, .top-bar > button, .filters button, .filters select, .clear-filters, .add-link,
 .file-button, .calibrate, .link-row button, .reactions button, .mini, .my-result, .mic-panel { box-shadow: var(--vinyl); }
 .solid-button:active, .quiet-button:active, .join-back:active, .sheet-main:active, .sheet-second:active, .calibrate:active { transform: translateY(2px); box-shadow: inset 0 0.1em 0 rgba(0, 0, 0, 0.2); }
 .phone { position: relative; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
@@ -36,14 +36,19 @@
 .enter-pin .pin { height: 76px; border-radius: 38px; font-size: 36px; font-weight: 800; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
 .enter-pin .solid-button { height: 62px; margin-top: 28px; border-radius: 31px; font-family: var(--display); font-weight: 400; font-size: 22px; background: var(--gold); }
 
-.people li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 17px; font-weight: 600; }
-.people li span { font-weight: 500; }
-.people ul { margin-top: 8px; }
+.people li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; font-size: 17px; font-weight: 600; }
+.people li + li { border-top: 2px solid var(--raised); }
+.people .master { font-weight: 700; color: var(--gold); }
+.people ul { margin-top: 12px; padding: 0 18px; border-radius: 22px; background: var(--panel); }
 .library .role, .people > p, .confirm p { margin-top: 6px; font-size: 16px; }
-.person { flex: 1; margin: -10px 0; padding: 12px 0; text-align: left; font-weight: inherit; background: none; }
+.role button { min-height: 44px; margin-left: 12px; padding: 0; font-weight: 600; text-decoration: underline; background: none; }
+/* The margins keep the row as tall as without it */
+.hand-over { height: 36px; margin: -6px 0; padding: 0 16px; border-radius: 18px; font-size: 15px; font-weight: 700; color: var(--ink); background: var(--gold); }
+.person { flex: 1; margin: -14px 0; padding: 14px 0; text-align: left; font-weight: inherit; background: none; }
 .solid-button, .quiet-button { padding: 14px 22px 17px; border-radius: 26px; font-size: 16px; font-weight: 700; }
 .solid-button { color: var(--ink); background: #fff; }
 .quiet-button { background: var(--panel); }
+.take-control { align-self: flex-start; margin-top: 20px; }
 /* Fills most of the screen: it is tapped without looking, mid-song */
 .resume .solid-button { min-height: 38vh; margin: 28px 0 14px; border-radius: 32px; font-size: 26px; }
 .confirm p + .solid-button { margin: 14px 10px 0 0; }
@@ -156,6 +161,8 @@
 .chips button { display: flex; align-items: center; min-height: 48px; padding: 0 18px 2px 10px; border-radius: 22px; font-size: 16px; font-weight: 600; background: var(--panel); }
 .chips .face { margin: -4px 6px -4px 0; }
 .chips button[aria-pressed='true'] { color: var(--ink); background: #fff; }
+.sheet h2 + .chips { margin-top: 18px; }
+.sheet .leave-detail { margin-top: 14px; font-size: 16px; }
 .sheet-main, .sheet-second { display: block; width: 100%; height: 58px; padding-bottom: 4px; border-radius: 27px; font-size: 17px; font-weight: 700; }
 .sheet .sheet-main { font-family: var(--display); font-weight: 400; font-size: 21px; }
 .sheet-main { margin-top: 28px; color: var(--ink); background: var(--gold); }
@@ -172,10 +179,10 @@
 .lyrics-shift { align-self: center; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .lyrics-shift button { width: 44px; height: 44px; border-radius: 50%; font-size: 22px; font-weight: 700; background: none; }
 
-.library-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.library-header button, .filters button, .filters select, .clear-filters, .add-link { height: 44px; padding: 0 16px; border-radius: 22px; font-size: 15px; font-weight: 600; background: var(--panel); }
-.library-header button, .add-link { display: flex; align-items: center; gap: 8px; }
-.library-header .icon, .add-link .icon { font-size: 20px; }
+.top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.top-bar > button, .filters button, .filters select, .clear-filters, .add-link { height: 44px; padding: 0 16px; border-radius: 22px; font-size: 15px; font-weight: 600; background: var(--panel); }
+.top-bar > button, .add-link { display: flex; align-items: center; gap: 8px; }
+.top-bar .icon, .add-link .icon { font-size: 20px; }
 .add-link { margin-top: 16px; }
 .search-bar { position: -webkit-sticky; position: sticky; top: calc(10px + env(safe-area-inset-top)); z-index: 1; margin-top: 18px; }
 /* Keeps what the keyboard reaches out of the bar */

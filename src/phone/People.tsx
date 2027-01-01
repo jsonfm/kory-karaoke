@@ -44,11 +44,11 @@ export default function People(props: { link: TvLink; onHandOver?(): void }) {
                   {person.name}
                 </button>
                 <Show when={chosen() === person.id}>
-                  <button class="solid-button" onClick={() => handOver(person.id)}>{t().people.handOver(person.name)}</button>
+                  <button class="hand-over" aria-label={t().people.handOverTo(person.name)} onClick={() => handOver(person.id)}>{t().people.handOver}</button>
                 </Show>
               </Show>
               <Show when={person.isHost}>
-                <span>{tv.isHost ? t().people.youControl : t().people.controls}</span>
+                <span class="master">{t().people.master}</span>
               </Show>
             </li>
           )}
