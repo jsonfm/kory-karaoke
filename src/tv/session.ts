@@ -7,7 +7,7 @@ import type { Library } from '../shared/createLibrary';
 import { ROOM_CODE_LENGTH, storedId } from '../shared/ids';
 import { deviceLanguage, language, setLanguage, t, type AppLanguage } from '../shared/language';
 import { isImported } from '../shared/library';
-import { chooseMotion, motionChoice } from '../shared/motion';
+import { chooseMotion, motion, motionChoice, startLow } from '../shared/motion';
 import { deviceModel, deviceName, isComputer } from '../shared/names';
 import { DRUM_ROLL_MS, initialTvState, type HostControls, type HostMessage, type NewTurn, type Person, type PhoneMessage, type TvState, type VideoError, type VoiceLevel } from '../shared/protocol';
 import { STORAGE_KEYS } from '../shared/storageKeys';
@@ -54,7 +54,8 @@ const readRoomCode = () => storedId(STORAGE_KEYS.roomCode, ROOM_CODE_LENGTH);
 
 /** The karaoke itself: the room, the current song, the queue and the scores. The TV owns all of it, and phones only send requests. */
 export function createSession(library: Library) {
-  if (motionChoice() === 'auto' && !isComputer(navigator.userAgent)) chooseMotion('low');
+  const onComputer = isComputer(navigator.userAgent);
+  if (!onComputer) startLow();
   const [roomId, setRoomId] = createSignal(readRoomCode());
   const pairing = createPairing();
   const [savedTvName, setSavedTvName] = createSignal(localStorage.getItem(STORAGE_KEYS.tvName));
@@ -84,7 +85,7 @@ export function createSession(library: Library) {
   const [parked, setParked] = createSignal(false);
   const [state, setState] = createStore<TvState>({
     ...initialTvState(),
-    light: motionChoice() === 'low',
+    light: (localStorage.getItem(STORAGE_KEYS.light) ?? (onComputer ? 'high' : 'low')) === 'low',
     // Not with the saved game, which is lost when the TV's browser closes: the voices would go silent for no visible reason
     voiceLevel: (localStorage.getItem(STORAGE_KEYS.voiceLevel) as VoiceLevel | null) ?? 'off',
     diagnostics: {
@@ -93,6 +94,8 @@ export function createSession(library: Library) {
       screen: `${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}`,
     },
   });
+
+  createEffect(() => setState('graphics', { choice: motionChoice(), level: motion() }));
 
   const needsPress = () => state.error === 'needsPress';
 
@@ -186,8 +189,7 @@ export function createSession(library: Library) {
   };
 
   const setLight = (on: boolean) => {
-    // Not 'auto', which would turn it on again the next time a TV opens the page
-    chooseMotion(on ? 'low' : 'high');
+    localStorage.setItem(STORAGE_KEYS.light, on ? 'low' : 'high');
     setState('light', on);
   };
 
@@ -474,6 +476,9 @@ export function createSession(library: Library) {
         break;
       case 'effects':
         setState('effects', message.level);
+        break;
+      case 'graphics':
+        chooseMotion(message.choice);
         break;
       case 'light':
         setLight(message.on);

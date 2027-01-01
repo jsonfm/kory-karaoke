@@ -1,5 +1,6 @@
 import './polyfills';
 import '@fontsource-variable/figtree';
+import '@fontsource/titan-one';
 import { createEffect } from 'solid-js';
 import { render } from 'solid-js/web';
 import Join, { JOIN_HASH, TV_HASH } from './phone/Join';

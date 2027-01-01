@@ -125,7 +125,6 @@ export default function Tv() {
   const library = createLibrary();
   const session = createSession(library);
   const { state, phones, chart, voices, singing } = session;
-  const { songs } = library;
   const [catalogOpen, setCatalogOpen] = createSignal(false);
   const pointerActive = createPointerActivity();
   listenToPresses(session);
@@ -171,7 +170,7 @@ export default function Tv() {
       <canvas ref={canvas} class="tv-effects" />
 
       <Show when={!state.song}>
-        <Lobby session={session} songs={songs()} onOpenCatalog={() => setCatalogOpen(true)} />
+        <Lobby session={session} onOpenCatalog={() => setCatalogOpen(true)} />
       </Show>
 
       <Show when={chart()} keyed>

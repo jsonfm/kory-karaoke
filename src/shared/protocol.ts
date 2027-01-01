@@ -2,6 +2,7 @@ import type { Award } from '../game/awards';
 import type { Rating } from '../game/scoring';
 import type { Song } from '../game/songs';
 import type { AppLanguage } from './language';
+import type { MotionChoice, MotionLevel } from './motion';
 
 export type EffectsLevel = 'off' | 'medium' | 'high';
 /** How much the voices stand out from the music on the TV. */
@@ -45,6 +46,7 @@ export type HostMessage =
   | { type: 'shift'; ms: number }
   | { type: 'effects'; level: EffectsLevel }
   | { type: 'light'; on: boolean }
+  | { type: 'graphics'; choice: MotionChoice }
   | { type: 'voiceLevel'; level: VoiceLevel }
   | { type: 'language'; language: AppLanguage }
   | { type: 'calibrate' }
@@ -107,8 +109,10 @@ export type TvState = {
   /** Milliseconds the lyrics lag behind the video. */
   shift: number;
   effects: EffectsLevel;
-  /** For slow TVs: a smaller video and fewer animations. */
+  /** For slow TVs: a smaller video and no confetti. */
   light: boolean;
+  /** How the TV draws the singers. `level` is the one in use, which `auto` changes by itself. */
+  graphics: { choice: MotionChoice; level: MotionLevel };
   /** Unless it is off, the TV plays the voices of whoever is singing. */
   voiceLevel: VoiceLevel;
   error: VideoError | null;
@@ -136,6 +140,7 @@ export const initialTvState = (): TvState => ({
   shift: 0,
   effects: 'off',
   light: false,
+  graphics: { choice: 'auto', level: 'high' },
   voiceLevel: 'off',
   error: null,
   hasChart: false,

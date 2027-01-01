@@ -128,14 +128,15 @@ export const es = {
   },
   lightMode: {
     title: 'Modo ligero',
-    help: 'Baja la calidad del video y quita animaciones y confeti. En las TVs viene activado.',
+    help: 'Baja la calidad del video y quita el confeti. En las TVs viene activado.',
     options: { off: 'No', on: 'Sí' },
   },
-  motion: {
-    title: 'Animación en este teléfono',
-    levels: { auto: 'Auto', high: 'Alta', medium: 'Media', low: 'Baja' },
-    adjusts: (level: string) => `Se ajusta sola si el teléfono va lento. Ahora: ${level.toLowerCase()}.`,
-    help: 'Bájala si el teléfono va lento o se calienta.',
+  graphics: {
+    onTv: 'Calidad gráfica de la TV',
+    onPhone: 'Calidad gráfica de este teléfono',
+    levels: { auto: 'Auto', high: 'Alta', medium: 'Media', low: 'Baja', pictures: 'Sin 3D' },
+    adjusts: (level: string) => `Sube o baja sola según lo fluido que va. Ahora: ${level}.`,
+    help: 'Bájala si va lento o se calienta. Sin 3D, los cantantes son imágenes fijas.',
   },
   diagnostics: {
     title: 'Medición',
@@ -261,8 +262,8 @@ export const es = {
     unsupported: 'Este navegador no puede conectarse con teléfonos. Prueba con otro.',
     connecting: 'Preparando la sala…',
     pressToStart: 'Pulsa OK para empezar. Quien entre con su teléfono canta con puntaje.',
-    useCamera: 'Usa la cámara de tu teléfono. Quien entra primero controla el karaoke.',
-    noHost: 'Falta quien controla el karaoke. Elige a otra persona en la lista.',
+    useCamera: 'Usa la cámara de tu teléfono y sube al escenario. Quien entra primero controla el karaoke.',
+    noHost: 'Falta quien controla el karaoke. Elige un nombre aquí abajo.',
     ready: 'Todo listo. Empieza el siguiente turno desde el teléfono.',
     connected: (phones: number) =>
       phones === 1 ? 'Un teléfono conectado. Elige la primera canción.' : `${phones} teléfonos conectados. Elijan la primera canción.`,
@@ -316,7 +317,7 @@ export const es = {
     happy: ['¡La sala pide otra!', '¡Qué nivel!', '¡Hasta los vecinos aplauden!'],
     wink: ['La ducha te extraña', 'Más ganas que notas', '¡A un paso de la fama!'],
     dizzy: ['¿Era esa canción?', 'Los perros te hacen coro', 'Valor no te falta'],
-    asleep: ['Kory se durmió esperando tu voz'],
+    asleep: ['Se durmió esperando tu voz'],
   } satisfies Record<Mood, string[]>,
   awards: {
     pitch: { title: 'Afinación de oro', detail: 'La voz más cerca de cada nota' },

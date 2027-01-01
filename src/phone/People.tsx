@@ -1,4 +1,5 @@
 import { For, Show, createSignal } from 'solid-js';
+import Face from '../shared/band/Face';
 import { NAME_LENGTH } from '../shared/ids';
 import { t } from '../shared/language';
 import { phoneName } from './identity';
@@ -33,13 +34,13 @@ export default function People(props: { link: TvLink; onHandOver?(): void }) {
         <For each={tv.people}>
           {(person) => (
             <li>
-              <Show when={tv.isHost && !person.isHost} fallback={<div class="tinted" style={{ '--color': person.color }}>{person.name}</div>}>
+              <Show when={tv.isHost && !person.isHost} fallback={<div class="with-face"><Face color={person.color} />{person.name}</div>}>
                 <button
-                  class="person tinted"
-                  style={{ '--color': person.color }}
+                  class="person with-face"
                   aria-expanded={chosen() === person.id}
                   onClick={() => setChosen(chosen() === person.id ? null : person.id)}
                 >
+                  <Face color={person.color} />
                   {person.name}
                 </button>
                 <Show when={chosen() === person.id}>
@@ -54,7 +55,7 @@ export default function People(props: { link: TvLink; onHandOver?(): void }) {
         </For>
       </ul>
       <form onSubmit={rename}>
-        <label for="phone-name" class="tinted" style={{ '--color': tv.color }}>{t().join.yourName}</label>
+        <label for="phone-name">{t().join.yourName}</label>
         <div class="link-row">
           <input id="phone-name" ref={nameInput} value={phoneName()} maxlength={NAME_LENGTH} autocomplete="given-name" />
           <button type="submit">{t().save}</button>

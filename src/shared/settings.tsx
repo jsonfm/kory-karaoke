@@ -1,6 +1,7 @@
 import { Show, createSignal } from 'solid-js';
 import type { Library } from './createLibrary';
 import { language, LANGUAGE_NAMES, t } from './language';
+import { chooseMotion, motion, motionChoice, type MotionChoice, type MotionLevel } from './motion';
 import type { HostControls } from './protocol';
 import Segments from './Segments';
 
@@ -119,6 +120,33 @@ export function Confetti(props: { controls: HostControls }) {
       <Segments labelledby="confetti" labels={t().confetti.levels} value={tv.state.effects} onChoose={(level) => send({ type: 'effects', level })} />
     </section>
   );
+}
+
+function GraphicsChoice(props: { id: string; title: string; choice: MotionChoice; level: MotionLevel; onChoose(choice: MotionChoice): void }) {
+  return (
+    <section class="graphics">
+      <h2 id={props.id}>{props.title}</h2>
+      <p>{props.choice === 'auto' ? t().graphics.adjusts(t().graphics.levels[props.level]) : t().graphics.help}</p>
+      <Segments labelledby={props.id} labels={t().graphics.levels} value={props.choice} onChoose={props.onChoose} />
+    </section>
+  );
+}
+
+export function TvGraphics(props: { controls: HostControls }) {
+  const { tv, send } = props.controls;
+  return (
+    <GraphicsChoice
+      id="tv-graphics"
+      title={t().graphics.onTv}
+      choice={tv.state.graphics.choice}
+      level={tv.state.graphics.level}
+      onChoose={(choice) => send({ type: 'graphics', choice })}
+    />
+  );
+}
+
+export function PhoneGraphics() {
+  return <GraphicsChoice id="phone-graphics" title={t().graphics.onPhone} choice={motionChoice()} level={motion()} onChoose={chooseMotion} />;
 }
 
 export function LightMode(props: { controls: HostControls }) {

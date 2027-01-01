@@ -1,6 +1,6 @@
 import { Show } from 'solid-js';
 import Icon from '../shared/Icon';
-import Kory from '../shared/Kory';
+import Kory, { BUST } from '../shared/Kory';
 import { t } from '../shared/language';
 import { joinNames } from '../shared/text';
 import type { TvLink } from './tvLink';
@@ -43,7 +43,7 @@ export default function MicrophoneButton(props: { link: TvLink; onSing(): void }
   return (
     <div class="mic">
       <button class="mic-panel" classList={{ on: open() }} onClick={press}>
-        <Kory heard={heard} me={tv.me} color={colorOf(props.link)} asleep={!open()} />
+        <Kory heard={heard} me={tv.me} color={colorOf(props.link)} asleep={!open()} framing={BUST} />
         <span>
           <strong>{title()}</strong>
           <span>{hint()}</span>

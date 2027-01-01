@@ -3,6 +3,7 @@ import type { Song } from '../game/songs';
 import Artwork from '../shared/Artwork';
 import { t } from '../shared/language';
 import { newTurn } from '../shared/library';
+import { PhoneGraphics } from '../shared/settings';
 import Turns from '../shared/Turns';
 import TurnSheet from '../shared/TurnSheet';
 import YouTubeLinks from '../shared/YouTubeLinks';
@@ -11,7 +12,6 @@ import EnterPin from './EnterPin';
 import { JOIN_HASH } from './Join';
 import { MicrophoneIcon } from './MicrophoneButton';
 import MicrophoneTest from './MicrophoneTest';
-import MotionSetting from './MotionSetting';
 import MyResult from './MyResult';
 import { paintPage } from './paintPage';
 import People from './People';
@@ -82,7 +82,7 @@ function Guest(props: { link: TvLink; onSing(): void }) {
       <Turns controls={props.link} />
       <People link={props.link} />
       <MicrophoneTest microphone={props.link.microphone} />
-      <MotionSetting />
+      <PhoneGraphics />
     </section>
   );
 }
