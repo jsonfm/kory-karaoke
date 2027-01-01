@@ -2,7 +2,11 @@
 
 Karaoke for your TV, with phones as microphones.
 
-Open the site on a TV and scan the QR code with your phone, or open the site on the phone and pick the TV from the list. Press OK once on the TV to allow sound. To skip that press in TV Bro, turn on **Reproducción automática** (Autoplay media) in **Ajustes** > **Sitios** (Settings > Sites) and restart it. The first time, the phone asks for your name and the PIN on the TV. The phone detects the notes you sing and sends only numbers to the TV, not your voice. Whoever controls the session can turn on **Voz en la TV** (Voice on the TV) in **Ajustes** (Settings) to hear the singers on the TV. Then the phone also sends the voice while a song plays, and nothing is recorded.
+1. Open [the site](https://jsonfm.github.io/kory-karaoke/) on a TV and press OK to allow sound.
+2. Scan the QR code with your phone.
+3. Enter your name and the PIN on the TV.
+
+The phone sends the notes you sing, not your voice. If you turn on **Voz en la TV** (Voice on the TV), it also sends your voice during songs. Nothing is recorded.
 
 ## Run it
 
@@ -13,13 +17,13 @@ bun install
 bun run build && bun run preview
 ```
 
-Open http://localhost:4173 on the same computer, then scan the QR code. Phones must be on the same network. The browser will warn about the local certificate, so accept it to continue.
+Open http://localhost:4173 and scan the QR code with a phone on the same network. Accept the certificate warning.
 
 Run the tests with `bun run test`, not `bun test`.
 
 ## Add songs
 
-Songs are [UltraStar](https://usdx.eu/format) `.txt` files with a YouTube link:
+On the TV, or the phone in control, open **Canciones** (Songs) > **Ajustes** (Settings) and choose [UltraStar](https://usdx.eu/format) `.txt` files, or a `.zip` of them. Each one needs a YouTube link:
 
 ```
 #TITLE:My song
@@ -34,30 +38,19 @@ Songs are [UltraStar](https://usdx.eu/format) `.txt` files with a YouTube link:
 E
 ```
 
-1. Put your `.txt` files in a `.zip`.
-2. On the big screen, open **Canciones** (Songs) and then **Ajustes** (Settings). You can also open **Ajustes** on the phone that controls the session.
-3. Tap **Elegir archivos** (Choose files) and select the `.zip`.
-
-The TV keeps the songs, so whoever controls the session sees them. A phone that imports songs also keeps a copy, and sends it again if the TV loses them.
-
 ## Create songs
 
-On a Mac with Apple Silicon, `tools/ultrastar` creates that `.zip` from audio or video files. You need [uv](https://docs.astral.sh/uv/) and [ffmpeg](https://ffmpeg.org).
+`tools/ultrastar` creates those files from audio or video. It needs a Mac with Apple Silicon, [uv](https://docs.astral.sh/uv/) and [ffmpeg](https://ffmpeg.org).
 
-1. Put the files in a folder and name them `Artist - Title [YouTube video id].mp3`.
-2. Run:
+1. Name each file `Artist - Title [YouTube video id].mp3` and put them in a folder, such as `songs`.
+2. Run this. The first time, it downloads about 1.7 GB of models.
 
-```bash
-uv run --project tools/ultrastar ultrastar songs
-```
+   ```bash
+   uv run --project tools/ultrastar ultrastar songs
+   ```
 
-It writes a `.txt` next to each file and `songs.zip` next to the folder. The first run downloads about 1.7 GB of models.
-
-The words and the start of each line come from [LRCLIB](https://lrclib.net), as in the app, and the rest from the audio. If LRCLIB does not have the song, the words are what Whisper hears.
-
-The result is a draft. Correct the `.txt` files by hand and run it again: songs that have a `.txt` are not processed again, only zipped.
-
-You can also add YouTube links after the folder, and it downloads their audio first. Use only videos you have permission to download.
+3. Correct the `.txt` files by hand. They are drafts.
+4. Run it again to update `songs.zip`. It keeps your corrections.
 
 ## Code
 
@@ -66,8 +59,8 @@ You can also add YouTube links after the folder, and it downloads their audio fi
 - `src/phone`: the phone screen
 - `src/shared`: code used by both
 - `tools/ultrastar`: creates songs from audio
-- `tools/show-music`: composes the music of the results with instruments from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)
+- `tools/show-music`: composes the music of the results
 
-The TV and phones connect over WebRTC, and [PeerJS](https://peerjs.com) pairs them. There is no backend. Phones list the TVs that share their public IPv4 address, which a STUN server reveals. Every push to `main` publishes the site to GitHub Pages.
+There is no backend. The TV and phones connect over WebRTC, paired by [PeerJS](https://peerjs.com). Every push to `main` publishes the site to GitHub Pages.
 
 Inspired by [AllKaraoke](https://github.com/Asvarox/allkaraoke).
