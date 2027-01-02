@@ -208,7 +208,7 @@
 
 @media (max-aspect-ratio: 1/1) {
   .tv { --u: 1.2vw; --side: calc(3.4 * var(--u)); }
-  .tv-lobby { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; padding: calc(11 * var(--u)) var(--side) calc(12 * var(--u)); overflow-y: auto; }
+  .tv-lobby { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; padding: calc(11 * var(--u)) var(--side) calc(12 * var(--u)); overflow-x: hidden; overflow-y: auto; }
   .tv-lobby > * { flex: none; }
   .tv-hero, .queued .tv-hero, .title .tv-hero { position: static; width: auto; max-width: none; }
   .tv-hero .tv-qr { --qr: calc(21 * var(--u)); margin-right: calc(2.6 * var(--u)); }
